@@ -3,7 +3,8 @@
 // つながっているかは ping で見る：'{"t":"ping"}' には部屋を起こさずに自動で返事（setWebSocketAutoResponse）。その時刻と入った時刻で「さいごに便りが来た時」を知る
 // 保存は3つに分ける（毎回ぜんぶ書かない）：room＝部屋と試合の数字／art＝いまのセットの絵／gal＝終わったセットの絵
 import { MATCH_V, tick, nextWake, draw, finalArt, answer, vote, again, view } from '../../src/rules/match.js';
-import { newRoom, join, drop, report, roomView, stale, empty, LIMIT } from './logic.js';
+import { NET } from '../../src/data/net.js';
+import { newRoom, setReady, join, drop, report, roomView, stale, empty, LIMIT } from './logic.js';
 import { hash } from './hash.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } });
@@ -128,6 +129,12 @@ export class Room {
 
     if (m.t === 'hello') {
       if (seat !== -1) return;
+      // 旧版には準備ボタンがない。すでに試合中なら元の版での復帰を許す。
+      if (!R.M && m.ver !== NET.ver) {
+        this.send(ws, { t: 'err', err: 'ver' });
+        ws.close(4001, 'ver');
+        return;
+      }
       // はじめて入る人：先にいる人とブロックの間がらなら入れない（「いっぱい」と同じ知らせ）
       const h = typeof m.key === 'string' ? await hash(m.key) : '';
       const other = R.seats.find((s) => s && s.h && s.h !== h);
@@ -159,6 +166,13 @@ export class Room {
       if (R.closed) for (const w of this.socks()) { this.send(w, { t: 'err', err: 'none' }); this.retire(w); try { w.close(4003, 'none'); } catch { /* もう閉じている */ } }
       this.castRoom();
       await this.after(now, hist);
+      return;
+    }
+    if (m.t === 'ready') {
+      if (setReady(R, seat, m.ok, m.lobby, now, Math.random)) {
+        this.castRoom();
+        await this.after(now, 0);
+      }
       return;
     }
     const M = R.M;

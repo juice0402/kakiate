@@ -335,6 +335,13 @@ button:focus-visible,input:focus {outline:3px solid #006a84;outline-offset:2px;}
 .timer {--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%203A9%209%200%201%201%2011.99%203M12%207V12L16%2014%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");}
 .status {--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M16%2016L22%2022M10%202A8%208%200%201%201%209.99%202M6%2010Q6%207%2010%206%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");}
 .scoreline {--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%202L15%209%2022%209%2017%2014%2018%2021%2012%2017%206%2021%207%2014%202%209%209%209Z%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");}
+.lobby-pair {display:grid;grid-template-columns:1fr 1fr;gap:.6rem;}
+.lobby-pair div {display:grid;gap:.25rem;padding:.7rem 0;background:#cff5ed;border:2px solid var(--line);border-radius:var(--radius);}
+.lobby-pair div + div {background:#ffe3b3;}
+.lobby-pair span {font-size:.875rem;font-weight:700;}
+.lobby-pair b {color:var(--muted);}
+.lobby-pair b.ok {color:#07575a;}
+.lobby-pair b.ok::before {content:"✓ ";font-weight:900;}
 </style>
 </head>
 <body>
@@ -363,8 +370,6 @@ button:focus-visible,input:focus {outline:3px solid #006a84;outline-offset:2px;}
     </g>
     <g fill="#ffc845"><ellipse cx="193" cy="175" rx="22" ry="11"/><ellipse cx="263" cy="175" rx="22" ry="11"/></g>
     <path fill="url(#feather)" d="M217 44Q192 18 222 31Q220 3 240 32Q268 20 248 46C278 53 284 91 286 103Q327 157 283 138C275 185 182 187 168 133Q140 116 165 92Q170 50 217 44Z"/>
-    <path d="M174 109Q225 131 280 105L283 119Q228 149 172 122Z" fill="#ff7651"/>
-    <path d="M254 128l14-4 14 27-16 6Z" fill="#ff7651"/>
     <g stroke="none" fill="#ffaf9e"><ellipse cx="191" cy="98" rx="11" ry="6"/><ellipse cx="256" cy="98" rx="11" ry="6"/></g>
     <path d="m196 69 9-3m33 0 9 3" stroke-width="5"/>
     <path d="M202 84v6m39-6v6" stroke-width="7"/>
@@ -377,7 +382,7 @@ button:focus-visible,input:focus {outline:3px solid #006a84;outline-offset:2px;}
         <path d="M139 130h24l-12 24Z" fill="#ffe4ba"/><path d="M147 147h8l-4 7Z"/>
         <path d="M146 78v44" stroke="#fff0a4" stroke-width="5"/>
       </g>
-      <path fill="url(#feather)" d="M180 112Q158 91 145 106C127 129 158 145 180 132"/>
+      <path fill="url(#feather)" d="M166 105Q153 96 144 106C130 123 149 139 170 134"/>
     </g>
     <use href="#spark" x="53" y="165"/><path d="M89 177q31 10 61-2" stroke="#ff7956" fill="none" stroke-width="5"/>
   </svg>
@@ -401,12 +406,17 @@ button:focus-visible,input:focus {outline:3px solid #006a84;outline-offset:2px;}
 
 <section class="scene" id="sc-wait" hidden>
   <div class="card">
-    <h2 data-t="waitTitle"></h2>
+    <h2 data-lobby-title data-t="waitTitle"></h2>
     <p class="code" data-code></p>
     <div class="qr" data-qr hidden></div>
     <p class="sub small" data-qrnote data-t="qrNote" hidden></p>
-    <p class="sub" data-state></p>
+    <p class="sub" data-state role="status"></p>
+    <div class="lobby-pair" data-pair hidden>
+      <div><span data-t="me"></span><b data-self-state></b></div>
+      <div><span data-t="peer"></span><b data-peer-state></b></div>
+    </div>
     <div class="menu">
+      <button class="btn big" data-lobby-ready hidden></button>
       <button class="btn big" data-share data-t="share"></button>
       <button class="btn" data-cancel data-t="cancel"></button>
     </div>
@@ -1517,6 +1527,12 @@ const JA = {
   errOffline: 'このページでは対戦できないよ。ひとりで練習してね',
   waitTitle: '友だちに伝えよう',
   waitText: '参加を待っています…',
+  lobbyTitle: 'ふたりそろったよ！',
+  lobbyGuide: 'ふたりが準備OKを押すと始まるよ',
+  lobbyWaiting: '相手の準備を待っているよ',
+  lobbyReady: '準備OK',
+  lobbyBusy: '準備中',
+  lobbyUndo: '準備を取り消す',
   waitPeer: '相手がもどるのを待っています…',
   share: 'コードを送る',
   qrNote: 'カメラで読むと、そのまま部屋に入れるよ',
@@ -1698,7 +1714,7 @@ return { pickLang, initLang, lang, fill, t, wordName, applyText };
 // src/data/net.js
 __m["src/data/net.js"] = (function () {
 const NET = {
-  ver: 'k3',
+  ver: 'k4',
   api: 'https://kakiate-api.juice-juice-0402.workers.dev',   // 部屋のサーバー（server/）。このページ自体がそこから出ているときは、同じ所を使う
   sendMs: 2000,        // 絵を送る間（約2秒ごと＝12/24 しょーくん「反映が少し遅い気がするから2秒くらいに」。はじめは5秒）
   firstMs: 1000,       // 描きはじめてから、はじめの絵を送るまで（点のような絵が届かないように）
@@ -2150,6 +2166,7 @@ function makeLink(code, key, cb) {
     draw: (lines) => tx({ t: 'draw', r: st.round, lines }),
     final: (lines) => tx({ t: 'fin', r: st.round, lines }),
     answer: (x) => tx({ t: 'ans', r: st.round, x }),
+    ready: (ok, lobby) => tx({ t: 'ready', ok, lobby }),
     vote: (star) => tx({ t: 'vote', r: st.round, star: !!star }),
     again: () => tx({ t: 'again' }),
     leave() { tx({ t: 'leave' }); close(); },
@@ -2378,6 +2395,7 @@ const { qrSvg } = __m["src/game/qr.js"];
 function waitScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
   const codeEl = q('code'), stateEl = q('state'), qrEl = q('qr'), qrNote = q('qrnote');
+  const ready = q('lobby-ready');
   let rev = -1, qrCode = '';
   const show = () => {
     rev = game.rev;
@@ -2385,8 +2403,30 @@ function waitScene(el) {
     codeEl.textContent = code;
     if (qrCode !== code) { qrCode = code; qrEl.innerHTML = qrSvg(inviteUrl(code)); qrEl.hidden = !qrEl.firstChild; qrNote.hidden = qrEl.hidden; }
     const r = game.room;
-    stateEl.textContent = game.net === 'retry' ? t('netRetry') : r && r.n >= 2 ? t('waitPeer') : t('waitText');
+    const paired = !!(r && r.on.every(Boolean) && game.net === 'ok');
+    const mine = paired && r.ready[r.you];
+    qrEl.hidden = paired || !qrEl.firstChild;
+    qrNote.hidden = qrEl.hidden;
+    q('share').hidden = paired;
+    q('pair').hidden = ready.hidden = !paired;
+    q('lobby-title').textContent = t(paired ? 'lobbyTitle' : 'waitTitle');
+    stateEl.textContent = t(paired ? (mine ? 'lobbyWaiting' : 'lobbyGuide')
+      : game.net === 'retry' ? 'netRetry' : r && r.n >= 2 ? 'waitPeer' : 'waitText');
+    if (!paired) return;
+    for (const [el, ok] of [[q('self-state'), mine], [q('peer-state'), r.ready[1 - r.you]]]) {
+      el.textContent = t(ok ? 'lobbyReady' : 'lobbyBusy');
+      el.classList.toggle('ok', ok);
+    }
+    ready.textContent = t(mine ? 'lobbyUndo' : 'lobbyReady');
+    ready.classList.toggle('big', !mine);
+    ready.dataset.lobby = String(r.lobby);
+    ready.dataset.next = mine ? 'off' : 'on';
   };
+  act(ready, () => {
+    const r = game.room;
+    if (game.kind === 'net' && game.net === 'ok' && r && r.on.every(Boolean) && String(r.lobby) === ready.dataset.lobby)
+      game.s.ready(ready.dataset.next === 'on', r.lobby);
+  });
   act(q('share'), async () => {
     const text = t('shareText', game.code);
     const web = `\n${inviteUrl(game.code)}`;
