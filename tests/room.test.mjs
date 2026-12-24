@@ -166,7 +166,7 @@ function fakeRoom(phase, count=2) {
   if (phase !== 'wait') { both(R,seq()); R.M.phase = phase; }
   room.rate = new WeakMap();
   room.state = { getWebSockets:()=>clients, getWebSocketAutoResponseTimestamp:()=>new Date(Date.now()),
-    storage:{ put(p){this.saved=structuredClone(p.room);}, setAlarm(t){this.at=t;}, deleteAll(){this.deleted=true;} } };
+    storage:{ rows:0, put(p){this.rows+=Object.keys(p).length; if(p.room)this.saved=structuredClone(p.room);}, setAlarm(t){this.at=t; this.rows++;}, getAlarm(){return this.at ?? null;}, deleteAll(){this.deleted=true;} } };
   return {room,R,clients};
 }
 
@@ -204,19 +204,62 @@ test('片方の描画・いるよで双方の警告解除。無効な通信は�
   }
 });
 
-test('再戦や直前の操作でも作成60分で閉じる', async t => {
+test('1試合の上限は試合の始まりから60分。もう一度で数えなおし、直前の操作では変わらない', async t => {
   const {room,R,clients} = fakeRoom('done');
   assert.equal(LIMIT.lifetimeMs,3600000);
-  let now = LIMIT.lifetimeMs-2;
+  const began = R.from;
+  let now = began+LIMIT.lifetimeMs-2;
   t.mock.method(Date,'now',()=>now);
   R.activeAt = now-1;
   for (const ws of clients) await room.webSocketMessage(ws, '{"t":"again"}');
   assert.equal(R.M.phase,'play');
-  assert.equal(roomDeadline(R),3600000);
-  now++;
+  assert.equal(R.from,now);   // 新しい試合：ここから60分
+  now += 10;
   await room.webSocketMessage(clients[0], '{"t":"button"}');
+  await room.alarm();
+  assert.ok(!room.state.storage.deleted);
+  // 直前に操作していても、試合の始まりから60分で閉じる
+  now = R.from+LIMIT.lifetimeMs-1; R.activeAt = now-1;
+  await room.webSocketMessage(clients[0], '{"t":"button"}');
+  assert.equal(roomDeadline(R),R.from+LIMIT.lifetimeMs);
   now++;
   await room.alarm();
   assert.ok(room.state.storage.deleted);
   for (const ws of clients) assert.equal(ws.msgs.at(-1).err,'lifetime');
+});
+
+test('サーバーの使用：動きの時刻だけなら30秒に1回だけ書き、同じ目ざましは かけなおさない。絵は絵の行だけ', async t => {
+  const {room,R,clients} = fakeRoom('play');
+  const st = room.state.storage;
+  let now = 100000;
+  t.mock.method(Date,'now',()=>now);
+  await room.webSocketMessage(clients[0], '{"t":"button"}');   // はじめの1回は書く
+  const at = st.at, rows = st.rows;
+  assert.ok(at <= now+LIMIT.pollMs);   // 試合中は見回りの目ざまし
+  for (let i = 0; i < 5; i++) { now += 1000; await room.webSocketMessage(clients[i%2], '{"t":"button"}'); }
+  assert.equal(st.rows,rows); assert.equal(st.at,at);
+  assert.equal(R.activeAt,now);   // メモリでは進んでいる
+  now += 2000;
+  await room.webSocketMessage(clients[0], JSON.stringify({t:'draw',r:1,lines:[[0,0,0,100,100]]}));   // はじめの絵：試合が進むので部屋の行も書く
+  const rows2 = st.rows;
+  now += 2000;
+  await room.webSocketMessage(clients[0], JSON.stringify({t:'draw',r:1,lines:[[0,0,0,100,100],[1,5,5,9,9]]}));
+  assert.equal(st.rows,rows2+1);   // 絵の行だけ
+  now += LIMIT.actSaveMs;
+  await room.webSocketMessage(clients[0], JSON.stringify({t:'draw',r:1,lines:[[0,0,0,100,100],[1,5,5,9,9],[2,1,1,2,2]]}));
+  assert.equal(st.saved.activeAt,now);   // 30秒たったら、動きの時刻も書く
+});
+
+test('待合は見回りの目ざましをかけない（期限だけ）。次のセットでは空の絵を書く', async t => {
+  const w = fakeRoom('wait',1);
+  let now = 5000;
+  t.mock.method(Date,'now',()=>now);
+  await w.room.arm(now);
+  assert.equal(w.room.state.storage.at,roomDeadline(w.R));
+  const {room,R,clients} = fakeRoom('play');
+  const puts = []; const put = room.state.storage.put; room.state.storage.put = function(p){ puts.push(Object.keys(p)); return put.call(this,p); };
+  R.M.phase = 'result'; R.M.history.push({words:[0,1],miss:[0,0]}); R.M.gallery.push([[],[]]);
+  for (const ws of clients) await room.webSocketMessage(ws, JSON.stringify({t:'next',r:R.M.round,ok:true}));
+  assert.equal(R.M.phase,'play'); assert.equal(R.M.round,2);
+  assert.ok(puts.at(-1).includes('art'));
 });

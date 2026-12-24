@@ -307,20 +307,20 @@ if (process.argv.includes('--slow')) {
   ok('75秒を過ぎても答えられる');
   a.tx({ t: 'leave' }); b.tx({ t: 'leave' }); await sleep(200);
 
-  // 電波が切れたふり（閉じる知らせなしで ping が止まる）→ 約12秒で「切れた」・さいごの便りから約20秒で終了
+  // 電波が切れたふり（閉じる知らせなしで ping が止まる）→ 試合中の見回り（30秒ごと・LIMIT.pollMs）で「切れた」。さいごの便りから20秒をこえていたら、その場で終了
   ({ code, a, b } = await pair());
   await afterLead(a);
   a.tx({ t: 'draw', r: 1, lines: LINE }); b.tx({ t: 'draw', r: 1, lines: LINE });
   await a.until((c) => c.s.sent && c.s.available, 3000);
   await sleep(4200);   // ping が1回は届く
   const cut = Date.now(); b.mute = true;
-  await a.until((c) => c.room.on[1] === false, 17000, '便りが来ない席を「切れた」に');
+  await a.until((c) => c.room.on[1] === false, 47000, '便りが来ない席を「切れた」に');
   const noticed = Date.now() - cut;
   await b.until((c) => c.closed, 3000, '静かなつなぎは閉じられる'); assert.equal(b.closeCode, 4008);
-  await a.until((c) => c.s.phase === 'done' && c.s.loser === 1, 14000, '切れたままなら終了');
+  await a.until((c) => c.s.phase === 'done' && c.s.loser === 1, 22000, '切れたままなら終了');
   const lost = Date.now() - cut;
   console.log(`電波が切れたふり：${(noticed / 1000).toFixed(1)}秒で「切れた」・${(lost / 1000).toFixed(1)}秒で終了`);
-  assert.ok(noticed > 7000 && noticed < 17000 && lost > 15000 && lost < 26000);
+  assert.ok(noticed > 7000 && noticed < 47000 && lost > 15000 && lost < 50000);
   ok('閉じる知らせがなくても、便りが止まれば切れたとみなす');
   a.tx({ t: 'leave' }); await sleep(200);
 

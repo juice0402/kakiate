@@ -1,10 +1,11 @@
 // 対戦の部屋（Durable Object・部屋1つに1つ）。ここは通信と保存だけ。きまりは logic.js と src/rules/match.js
 // サーバーの時刻で操作を受け付ける前に、部屋の期限と試合の状態を確認する。
 // つながっているかは ping で見る：'{"t":"ping"}' には部屋を起こさずに自動で返事（setWebSocketAutoResponse）。その時刻と入った時刻で「さいごに便りが来た時」を知る
-// 保存は3つに分ける（毎回ぜんぶ書かない）：room＝部屋と試合の数字／art＝いまのセットの絵／gal＝終わったセットの絵
+// 保存は3つに分ける（毎回ぜんぶ書かない）：room＝部屋と試合の数字／art＝いまのセットの絵／gal＝終わったセットの絵。変わった行だけ書く
+// サーバーを起こす回数と書きこみを数える道具：node tools/servercost.mjs（直したら前とあとをくらべる）
 import { MATCH_V, tick, nextWake, draw, finalArt, answer, reveal, advance, vote, again, view } from '../../src/rules/match.js';
 import { NET } from '../../src/data/net.js';
-import { newRoom, setReady, join, drop, report, roomView, roomDeadline, roomEvent, stale, empty, LIMIT } from './logic.js';
+import { newRoom, setReady, join, drop, report, roomView, roomDeadline, roomEvent, stale, empty, midMatch, LIMIT } from './logic.js';
 import { hash } from './hash.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } });
@@ -13,6 +14,7 @@ const ERR = ['key', 'ver', 'full', 'none'];
 export class Room {
   constructor(state, env) {
     this.state = state; this.env = env; this.room = null; this.rate = new WeakMap();
+    this.coreAt = 0; this.pollAt = 0; this.alarmAt = undefined;   // メモリだけ（眠ると消える）：部屋の行を書いた時・次の見回り・かかっている目ざまし
     state.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}'));
     state.blockConcurrencyWhile(async () => {
       const m = await state.storage.get(['room', 'art', 'gal']);
@@ -21,12 +23,21 @@ export class Room {
       if (this.room && this.room.M) { this.room.M.art = m.get('art') || [[], []]; this.room.M.gallery = m.get('gal') || []; }
     });
   }
+  // what：'core'＝部屋の行だけ／'art'＝いまの絵も／'gal'＝終わったセットの絵も／'all'＝3つとも
   save(what = 'core') {
     const R = this.room, M = R.M, puts = { room: M ? { ...R, M: { ...M, art: null, gallery: null } } : R };
-    if (M && what !== 'core') puts.art = M.art;
-    if (M && what === 'all') puts.gal = M.gallery;
+    if (M && (what === 'art' || what === 'all')) puts.art = M.art;
+    if (M && (what === 'gal' || what === 'all')) puts.gal = M.gallery;
+    this.coreAt = Date.now();
     return this.state.storage.put(puts);
   }
+  // 絵が届いた：絵の行だけ書く。部屋の行（さいごの動きの時刻）は LIMIT.actSaveMs に1回
+  saveArt(now) {
+    if (now - (this.coreAt || 0) >= LIMIT.actSaveMs) return this.save('art');
+    return this.state.storage.put({ art: this.room.M.art });
+  }
+  // ぜんぶ消す。目ざましもいっしょに消えることがあるので、おぼえている時刻をすてる（次の arm で本物を読む）
+  wipe() { this.alarmAt = undefined; return this.state.storage.deleteAll(); }
   // 見張り番（通報・ブロック）にきく。答えないときは null
   ask(path, body) {
     const g = this.env && this.env.GUARD;
@@ -62,28 +73,37 @@ export class Room {
     });
     return changed;
   }
-  // 目ざまし：試合の次の区切り・便りが来ない席を見る時・だれもいない部屋の片づけ
-  arm(now) {
+  // 目ざまし：試合の次の区切り・部屋の期限・試合中だけの見回り（便りが来ない席）・だれもいない部屋の片づけ
+  // かかっている目ざましが同じか少し早いなら、かけなおさない（1回かけるごとに書きこみ1行。鳴ったときに かけなおす）
+  async arm(now) {
     const R = this.room;
     let wake = nextWake(R.M, roomDeadline(R));
-    R.seats.forEach((s, seat) => { if (s && s.on) wake = Math.min(wake, this.seatSeen(seat) + LIMIT.silentMs + 100); });
-    const sweep = empty(R) ? R.seen + LIMIT.idleMs + 500 : now + LIMIT.idleMs;
-    return this.state.storage.setAlarm(Math.max(now + 20, Math.min(wake, sweep)));
+    if (midMatch(R)) { if (!(this.pollAt > now)) this.pollAt = now + LIMIT.pollMs; wake = Math.min(wake, this.pollAt); }
+    if (empty(R)) wake = Math.min(wake, R.seen + LIMIT.idleMs + 500);
+    const at = Math.max(now + 20, wake);
+    if (this.alarmAt === undefined) this.alarmAt = await this.state.storage.getAlarm();
+    if (this.alarmAt !== null && this.alarmAt > now && this.alarmAt <= at && at - this.alarmAt <= LIMIT.alarmSlackMs) return;
+    this.alarmAt = at;
+    await this.state.storage.setAlarm(at);
   }
   // 試合が進んだあと：新しく終わったセットの絵を配り、見せる形を配り、保存して、目ざましをかけなおす
-  async after(now, hist, what = 'all') {
+  // セットが終わった・新しい試合になった（history の数が変わった）ときは3つとも書く。ほかは what だけ
+  async after(now, hist, what = 'core') {
     const M = this.room.M;
     if (M && M.history.length > hist) this.castGal(M.gallery.length - 1);
     this.castView(now);
-    await this.save(what);
+    await this.save(M && M.history.length !== hist ? 'all' : what);
     await this.arm(now);
   }
 
   // 時計を進める（便りを見る前と目ざましで）。便りが来ない席を切れたことにして、進んだら配って保存する
+  // 「まだいる？」を消したら true（そのときは部屋の行をすぐ書く）
   active(now) {
     const R = this.room;
     R.activeAt = now;
-    if (R.warned) { R.warned = false; this.castRoom(); }
+    if (!R.warned) return false;
+    R.warned = false; this.castRoom();
+    return true;
   }
 
   // 未認証の接続も閉じる。閉じた接続の遅延イベントは再利用された部屋に渡さない。
@@ -95,7 +115,7 @@ export class Room {
       this.retire(w);
       try { w.close(reason === 'idle' ? 4010 : 4011, reason); } catch { /* closed */ }
     }
-    await this.state.storage.deleteAll();
+    await this.wipe();
   }
 
   async step(now) {
@@ -114,7 +134,7 @@ export class Room {
     const url = new URL(req.url), now = Date.now();
     if (url.pathname === '/make') {
       if (this.room && !this.room.closed && !stale(this.room, now)) return json({ err: 'taken' }, 409);
-      await this.state.storage.deleteAll();
+      await this.wipe();
       this.room = newRoom(url.searchParams.get('code'), now);
       await this.save();
       await this.arm(now);
@@ -185,9 +205,8 @@ export class Room {
     if (m.t === 'ping') { this.send(ws, { t: 'pong' }); return; }   // ふつうは自動の返事が先に答える（ここには来ない）
     if (m.t === 'here' || m.t === 'button') {
       if (m.t === 'here' && !R.warned) return;
-      this.active(now);
-      await this.save();
-      await this.arm(now);
+      // 動きの時刻だけなら、すぐには書かない（メモリに持つ・LIMIT.actSaveMs に1回）。期限の目ざましは、鳴ったときに かけなおす
+      if (this.active(now) || now - (this.coreAt || 0) >= LIMIT.actSaveMs) { await this.save(); await this.arm(now); }
       return;
     }
     if (m.t === 'leave') {
@@ -234,10 +253,11 @@ export class Room {
         what = 'art';
         for (const w of this.socks(1 - seat)) this.send(w, { t: 'art', r: M.round, keep: d.keep, add: d.add });
         if (d.first) changed = true;
-        else { this.active(now); await this.save('art'); }
+        else if (this.active(now)) await this.save('art');
+        else await this.saveArt(now);
       }
     } else if (m.t === 'fin') {
-      if (finalArt(M, seat, m.r, m.lines, now)) { this.active(now); this.castGal(M.gallery.length - 1); await this.save('all'); }
+      if (finalArt(M, seat, m.r, m.lines, now)) { this.active(now); this.castGal(M.gallery.length - 1); await this.save('gal'); }
     } else if (m.t === 'ans' && m.r === M.round) {
       if (answer(M, seat, m.x, now)) changed = true;
     } else if (m.t === 'reveal') {
@@ -247,10 +267,13 @@ export class Room {
     } else if (m.t === 'vote' && m.r === M.round) {
       if (vote(M, seat, !!m.star)) changed = true;
     } else if (m.t === 'again') {
-      if (again(M, seat, now, Math.random)) changed = true;
+      const g = again(M, seat, now, Math.random);
+      if (g) changed = true;
+      if (g === 'start') R.from = now;   // 新しい試合：1試合の上限を数えなおす
     }
     if (changed) this.active(now);
-    if (changed) await this.after(now, hist, M.history.length !== hist || M.round !== round ? 'all' : what);
+    // 次のセットに進んだら、空にした絵も書く（眠ったあとに前のセットの絵が出てこないように）
+    if (changed) await this.after(now, hist, M.round !== round ? 'art' : what);
   }
 
   async webSocketClose(ws, code) { try { ws.close(code === 1005 || code === 1006 ? 1000 : code, 'bye'); } catch { /* もう閉じている */ } await this.gone(ws); }
@@ -271,8 +294,9 @@ export class Room {
 
   async alarm() {
     const R = this.room, now = Date.now();
+    this.alarmAt = null; this.pollAt = 0;   // 鳴った目ざましは もうない。見回りは、ここから数えなおす
     if (!R) return;
-    if (this.socks().length === 0 && stale(R, now)) { this.room = null; await this.state.storage.deleteAll(); return; }
+    if (this.socks().length === 0 && stale(R, now)) { this.room = null; await this.wipe(); return; }
     await this.step(now);
     if (this.room !== R) return;
     await this.arm(now);

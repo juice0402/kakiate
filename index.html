@@ -1751,6 +1751,7 @@ const NET = {
   sendMs: 2000,        // 絵を送る間（約2秒ごと＝12/24 しょーくん「反映が少し遅い気がするから2秒くらいに」。はじめは5秒）
   firstMs: 1000,       // 描きはじめてから、はじめの絵を送るまで（点のような絵が届かないように）
   pingMs: 5000,        // つながっているかの便り
+  actMs: 30000,        // ボタンを押した「動いている」の知らせは、この間に1回だけ送る（放置の判定は3分）
   deadMs: 12000,       // この間 何も届かなければ つなぎ直す
   giveUpMs: 90000,     // つなぎ直しをあきらめるまで
   roomKeepMs: 15 * 60e3,   // 「対戦にもどる」を出しておく間
@@ -2256,12 +2257,17 @@ const { makeLink, createRoom } = __m["src/game/link.js"];
 const { answerText } = __m["src/rules/answer.js"];
 const game = { s: null, kind: '', code: '', view: null, at: 0, peer: [], peerRev: 0, mine: null, mineRound: 0, mineRev: 0, gallery: [], galRev: 0, room: null, net: 'ok', rev: 0, counted: false, demo: false };
 const idleCheck = document.getElementById('idle-check');
+let actAt = -1e9;
 document.addEventListener('click', (e) => {
   if (game.kind !== 'net' || !game.s || !e.isTrusted) return;
   const b = e.target.closest('button');
   if (!b || b.disabled) return;
   if (b.hasAttribute('data-here')) game.s.activity(true);
-  else if (b.matches('.pen,[data-share],[data-undo],[data-clear],[data-quit],[data-report],[data-exit],#dialog [data-cancel]')) game.s.activity(false);
+  else if (b.matches('.pen,[data-share],[data-undo],[data-clear],[data-quit],[data-report],[data-exit],#dialog [data-cancel]')) {
+    const t = performance.now();
+    if (t - actAt < NET.actMs && !(game.room && game.room.warned)) return;
+    actAt = t; game.s.activity(false);
+  }
 }, true);
 const now = () => performance.now();
 const since = () => (game.view ? now() - game.at : 0);
@@ -2559,7 +2565,8 @@ function makePad(cv, { onChange = () => {}, onFull = () => {} } = {}) {
     if (!s.on || s.active !== null || e.button > 0) return;
     if (s.nums + 3 > RULE.maxNums || s.lines.length >= RULE.maxLines) { onFull(); return; }
     e.preventDefault();
-    const [x, y] = at(e, cv.getBoundingClientRect());
+    s.rect = cv.getBoundingClientRect();   // 紙の位置は、線1本の間おぼえておく（動くたびに はからない。大きさが変わったら はかりなおす）
+    const [x, y] = at(e, s.rect);
     s.active = e.pointerId;
     try { cv.setPointerCapture(e.pointerId); } catch (err) { /* 指がもう はなれた */ }
     s.lines.push([s.color, x, y]);
@@ -2571,7 +2578,7 @@ function makePad(cv, { onChange = () => {}, onFull = () => {} } = {}) {
     if (s.active !== e.pointerId) return;
     const l = s.lines[s.lines.length - 1];
     if (!l) return;
-    const r = cv.getBoundingClientRect();
+    const r = s.rect || (s.rect = cv.getBoundingClientRect());
     const evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
     let moved = false;
     for (const ev of (evs.length ? evs : [e])) {
@@ -2595,7 +2602,7 @@ function makePad(cv, { onChange = () => {}, onFull = () => {} } = {}) {
     undo() { stop(); if (s.lines.pop()) { s.nums = s.lines.reduce((n, l) => n + l.length, 0); s.ink = Math.max(0, inkOf(s.lines)); redraw(); onChange(); } },
     clear() { stop(); if (s.lines.length) { s.lines = []; s.nums = 0; s.ink = 0; redraw(); onChange(); } },
     set(lines) { stop(); s.lines = lines.map((l) => l.slice()); s.nums = s.lines.reduce((n, l) => n + l.length, 0); s.ink = Math.max(0, inkOf(s.lines)); redraw(); },
-    size(w, h) { s.w = w; s.h = h; redraw(); },
+    size(w, h) { s.w = w; s.h = h; s.rect = null; redraw(); },
   };
 }
 return { showArt, fitBox, makePad };
