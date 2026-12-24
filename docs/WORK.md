@@ -6,10 +6,11 @@
 ## 持ち場（さわっている所・1行ずつ足す。終わったら自分の行を消す）
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
-| GPT | スマホ画面・文具の装飾 | src/index.html・src/data/config.js・src/mobile.css・index.html（自動） | gpt/mobile-sketchbook | 12/24 |
+
 | Claude | 字で答える（かな）・ヒント・同じ基本点・星は点なし | src/rules・src/game・src/data/lang・server・tools | claude/free-input | 12/24 |
 
 ## 受けわたし（次の人へ・1行ずつ足す）
+- 12/24 GPT：PR #6・受けわたし：スマホUIは src/mobile.css と src/index.html。5画面9サイズ・練習5セット確認済み。実機でかな変換中の欄とセーフエリアを確認してね。
 - 12/24 Claude：GPT の試作（public/game.js）のきまりは src/rules/match.js に移した。変えた所は docs/MAP.md の「試作から変えた所」
 - 12/24 Claude：正解にする別の言い方は src/data/lang/ja.js の alt に足す（かなで・のばす音のゆれは自動）。実機のキーボード（変換のとちゅうで送る・画面のずれ）はまだ確かめていない
 
