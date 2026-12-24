@@ -1,138 +1,128 @@
-// 見本：遊ぶ場面。出てくる玉をタップしてコイン（canvas に描く・絵はコード）
-// スティックとスワイプは config.js の input に書いたときだけ動く
-import { CONFIG } from '../data/config.js';
-import { ROUND_SEC, SPAWN_SEC, BALL, COLORS, SWIPE_COOL, STICK_SPEED, TEXT } from '../data/game.js';
+// 対戦の場面：上に自分の絵（描く）・下に相手の絵（6つから当てる）。試合のようすは flow.js の game から読む
+import { RULE } from '../rules/match.js';
+import { PEN, HURRY_SEC } from '../data/game.js';
+import { NET } from '../data/net.js';
 import { go } from '../core/scene.js';
 import { act } from '../core/guard.js';
-import { bindInput } from '../core/input.js';
-import { fitCanvas, onResize } from '../core/screen.js';
-import { makeRng, seed } from '../core/rng.js';
-import { data, markDirty } from '../core/save.js';
+import { onResize } from '../core/screen.js';
 import { se, bgm } from '../core/sound.js';
-import { haptic } from '../core/app.js';
-import { point, clearGuide } from '../core/guide.js';
+import { haptic, keepAwake } from '../core/app.js';
 import { ask, closeAsk } from '../core/ui.js';
+import { t, wordName } from './i18n.js';
+import { makePad, showArt, fitBox } from './pad.js';
+import { game, timeLeft, lockLeft, leadLeft, sendDraw, sendFinal, sendAnswer, leaveGame, demo } from './flow.js';
 
 export function playScene(el) {
-  const field = el.querySelector('.field'), cv = field.querySelector('canvas'), cx = cv.getContext('2d');
-  const hudTime = el.querySelector('[data-time]'), hudGot = el.querySelector('[data-got]');
-  const stick = CONFIG.input.includes('stick');
-  const s = { balls: [], fx: [], t: 0, next: 0, got: 0, runId: '', rng: makeRng(1), w: 1, h: 1, k: 1, over: true, hold: false,
-    cool: 0, left: -1, me: { x: 0, y: 0, vx: 0, vy: 0 } };
+  const q = (k) => el.querySelector(`[data-${k}]`);
+  const ui = { set: q('set'), timer: q('timer'), score: q('score'), topic: q('topic'), ink: q('ink'), status: q('status'), hint: q('hint'),
+    ready: q('ready'), tools: q('tools'), choices: q('choices'), other: q('other'), boxMine: el.querySelector('[data-box="mine"]'), boxOther: el.querySelector('[data-box="other"]') };
+  const s = { rev: -1, peerRev: -1, mineRev: -1, round: 0, dirty: false, sentAt: -1e9, sentOnce: false, ow: 80, oh: 50, picked: -1, txt: {}, full: false, asking: 0 };
+  const pad = makePad(q('mine'), { onChange: () => { s.dirty = true; s.full = false; gauge(); }, onFull: () => { s.full = true; } });
+
+  // 字は、変わったときだけ書く（毎こま DOM をさわらない）
+  const put = (name, node, text) => { if (s.txt[name] !== text) { s.txt[name] = text; node.textContent = text; } };
+  const gauge = () => { ui.ink.style.width = `${Math.round(pad.left() * 100)}%`; ui.ink.classList.toggle('low', pad.left() < 0.15); };
+
+  // ペン：色6つ（5は消しゴム）
+  PEN.colors.forEach((col, c) => {
+    const b = document.createElement('button');
+    b.className = 'pen'; b.style.setProperty('--pen', col);
+    b.setAttribute('aria-label', t('colorNames')[c]);
+    if (c === RULE.colors - 1) { b.classList.add('eraser'); b.textContent = t('eraser'); }
+    act(b, () => { pad.setColor(c); pens(); }, { gap: 0, anyTime: true });
+    ui.tools.append(b);
+  });
+  const pens = () => { [...ui.tools.children].forEach((b, c) => b.setAttribute('aria-pressed', String(c === pad.color()))); };
+  act(q('undo'), () => pad.undo(), { gap: 0, anyTime: true });
+  act(q('clear'), () => pad.clear(), { gap: 0, anyTime: true });
 
   const size = () => {
-    const r = field.getBoundingClientRect();
-    s.w = Math.max(1, r.width); s.h = Math.max(1, r.height); s.k = fitCanvas(cv, s.w, s.h);
+    if (el.hidden) return;
+    const a = ui.boxMine.getBoundingClientRect(), b = ui.boxOther.getBoundingClientRect();
+    pad.size(...fitBox(a.width, a.height));
+    [s.ow, s.oh] = fitBox(b.width, b.height);
+    showArt(ui.other, game.peer, s.ow, s.oh);
   };
-  onResize(() => { if (!el.hidden) size(); });
+  onResize(size);
+  // 択やひとことの行数で箱の高さが変わったら、絵の大きさを合わせなおす
+  if (window.ResizeObserver) { const ro = new ResizeObserver(size); ro.observe(ui.boxMine); ro.observe(ui.boxOther); }
 
-  const take = (b) => {
-    const n = b.gold ? BALL.gold : 1;
-    s.got += n;
-    s.fx.push({ x: b.x, y: b.y, age: 0, txt: `+${n}` });
-    se(b.gold ? 'gold' : 'coin');
-    haptic('light');
-    hudGot.textContent = s.got;
-    if (!data.tutorial) { data.tutorial = true; markDirty(); clearGuide(); }
-  };
-  const hit = (x, y) => {
-    for (let i = s.balls.length - 1; i >= 0; i--) {
-      const b = s.balls[i];
-      if (Math.hypot(b.x - x, b.y - y) <= BALL.r + 10) { s.balls.splice(i, 1); take(b); return; }
+  // 答えの択を作りなおす（セットが変わったとき）
+  const choices = (v) => {
+    ui.choices.replaceChildren();
+    for (const w of v.options) {
+      const b = document.createElement('button');
+      b.className = 'btn choice'; b.textContent = wordName(w); b.dataset.w = w;
+      act(b, () => { s.picked = w; b.disabled = true; sendAnswer(w); haptic('light'); }, { gap: 200, anyTime: true });
+      ui.choices.append(b);
     }
   };
-  const ballRect = () => {
-    const b = s.balls[0];
-    if (!b) return null;
-    const r = field.getBoundingClientRect();
-    return { left: r.left + b.x - BALL.r, top: r.top + b.y - BALL.r, width: BALL.r * 2, height: BALL.r * 2 };
+
+  const newRound = (v) => {
+    s.round = v.round; s.dirty = false; s.sentAt = -1e9; s.sentOnce = false; s.picked = -1; s.full = false;
+    pad.set([]); gauge(); choices(v);
+    put('topic', ui.topic, t('topic', wordName(v.word)));
+    se('go');
   };
 
-  bindInput(field, {
-    tap: (x, y) => { if (!s.over && !s.hold) hit(x, y); },
-    swipe: () => {
-      if (s.over || s.hold || s.cool > 0) return;
-      s.cool = SWIPE_COOL;
-      for (const b of s.balls.splice(0)) take(b);
-    },
-    stick: (x, y) => { s.me.vx = x; s.me.vy = y; },
-  });
+  const apply = (v) => {
+    if (v.round !== s.round) newRound(v);
+    if (s.picked >= 0) { if (v.hit) se('ok'); else if (v.wrong.includes(s.picked)) se('ng'); if (v.hit || v.wrong.includes(s.picked)) s.picked = -1; }
+    put('set', ui.set, t('setNo', v.round, RULE.rounds));
+    put('score', ui.score, v.solo ? `${t('score')} ${v.score[0]}` : `${t('me')} ${v.score[v.i]}｜${t('peer')} ${v.score[1 - v.i]}`);
+  };
 
-  // やめる：確かめの窓のあいだは時間を止める（窓は待たない＝ボタンはすぐもどる）
-  act(el.querySelector('[data-quit]'), () => {
-    const my = (s.asking = (s.asking || 0) + 1);   // 連打で窓を開きなおしたときは、新しい窓の答えだけ使う
-    s.hold = true;
-    ask(TEXT.quit, { ok: 'やめる', cancel: 'つづける' }).then((yes) => {
-      if (my !== s.asking) return;
-      s.hold = false;
-      if (yes) go('title');
+  // 約5秒ごとに絵を送る。はじめの1回は「描いた」と数えるインクになってから
+  const send = () => {
+    const v = game.view, now = performance.now();
+    if (!v || v.phase !== 'play' || !s.dirty || leadLeft() > 0 || now - s.sentAt < NET.sendMs) return;
+    if (!s.sentOnce && pad.ink() < RULE.firstInk) return;
+    if (!sendDraw(pad.lines())) return;
+    s.dirty = false; s.sentAt = now; s.sentOnce = true;
+  };
+
+  act(q('quit'), () => {
+    const my = ++s.asking;
+    const solo = game.kind === 'solo';
+    ask(t(solo ? 'quitSolo' : 'quitAsk'), { ok: t('quitOk'), cancel: t('quitNo'), danger: !solo }).then((yes) => {
+      if (my !== s.asking || !yes) return;
+      leaveGame(); go('title');
     });
-  });
-
-  const end = () => {
-    s.over = true;
-    clearGuide();
-    se('end');
-    go('result', { got: s.got, runId: s.runId });
-  };
+  }, { anyTime: true });
 
   return {
     el,
-    enter() {
-      size();
-      Object.assign(s, { balls: [], fx: [], t: 0, next: 0.2, got: 0, over: false, hold: false, cool: 0, left: -1 });
-      s.rng = makeRng(seed() + data.plays);
-      s.runId = `run-${data.plays + 1}`;
-      s.me.x = s.w / 2; s.me.y = s.h * 0.75; s.me.vx = 0; s.me.vy = 0;
-      hudGot.textContent = '0';
-      if (!data.tutorial) point(ballRect, TEXT.tutorial);
-      bgm('play');
+    enter(p) {
+      if (!game.s && p.fixed) demo('play');
+      if (!game.s) { go('title'); return; }
+      s.rev = -1; s.peerRev = -1; s.round = 0; s.txt = {};
+      s.mineRev = -1;
+      pens(); size(); keepAwake(true); bgm('play');
     },
-    leave() { s.over = true; clearGuide(); closeAsk(); },
-    tick(dt) {
-      if (s.over || s.hold) return;
-      s.t += dt;
-      s.cool = Math.max(0, s.cool - dt);
-      if (s.t >= s.next) {
-        s.next += SPAWN_SEC;
-        const r = BALL.r + 8;
-        if (s.w > r * 2 && s.h > r * 2) s.balls.push({ x: s.rng.range(r, s.w - r), y: s.rng.range(r, s.h - r), age: 0, gold: s.rng.next() < BALL.goldRate });
-      }
-      for (const b of s.balls) b.age += dt;
-      s.balls = s.balls.filter((b) => b.age < BALL.life);
-      for (const f of s.fx) f.age += dt;
-      s.fx = s.fx.filter((f) => f.age < 0.6);
-      if (stick) {
-        const m = s.me;
-        m.x = Math.max(16, Math.min(s.w - 16, m.x + m.vx * STICK_SPEED * dt));
-        m.y = Math.max(16, Math.min(s.h - 16, m.y + m.vy * STICK_SPEED * dt));
-        for (let i = s.balls.length - 1; i >= 0; i--) if (Math.hypot(s.balls[i].x - m.x, s.balls[i].y - m.y) < BALL.r + 16) take(s.balls.splice(i, 1)[0]);
-      }
-      const left = Math.max(0, Math.ceil(ROUND_SEC - s.t));
-      if (left !== s.left) { s.left = left; hudTime.textContent = left; }
-      if (s.t >= ROUND_SEC) end();
+    leave() {
+      // セットが終わった：約5秒ごとの送りの間に描いた分を、作品用に1回だけ送る
+      if (s.round && pad.lines().length) sendFinal(pad.lines());
+      pad.enable(false); closeAsk(); s.asking++; keepAwake(false);
     },
-    draw() {
-      cx.setTransform(s.k, 0, 0, s.k, 0, 0);
-      cx.clearRect(0, 0, s.w, s.h);
-      for (const b of s.balls) {
-        const a = Math.min(1, b.age / 0.15, (BALL.life - b.age) / 0.4);
-        cx.globalAlpha = Math.max(0, a);
-        cx.fillStyle = b.gold ? COLORS.gold : (COLORS[data.color] || COLORS.red);
-        cx.beginPath(); cx.arc(b.x, b.y, BALL.r, 0, Math.PI * 2); cx.fill();
-        cx.fillStyle = 'rgba(255,255,255,0.35)';
-        cx.beginPath(); cx.arc(b.x - BALL.r * 0.35, b.y - BALL.r * 0.35, BALL.r * 0.3, 0, Math.PI * 2); cx.fill();
-      }
-      cx.globalAlpha = 1;
-      if (stick) { cx.fillStyle = '#e8edf5'; cx.fillRect(s.me.x - 14, s.me.y - 14, 28, 28); }
-      cx.font = 'bold 18px system-ui, sans-serif';
-      cx.textAlign = 'center';
-      for (const f of s.fx) {
-        cx.globalAlpha = 1 - f.age / 0.6;
-        cx.fillStyle = '#ffe28a';
-        cx.fillText(f.txt, f.x, f.y - 20 - f.age * 40);
-      }
-      cx.globalAlpha = 1;
+    tick() {
+      const v = game.view;
+      if (!v || v.phase !== 'play') return;
+      if (s.rev !== game.rev) { s.rev = game.rev; apply(v); }
+      // 入り直したとき：サーバーが持っている自分の絵をもどす（同じセットの絵だけ・もう描いていたら上書きしない）
+      if (s.mineRev !== game.mineRev) { s.mineRev = game.mineRev; if (game.mine && game.mine.length && game.mineRound === v.round && !pad.lines().length) { pad.set(game.mine); gauge(); s.sentOnce = true; } }
+      if (s.peerRev !== game.peerRev) { s.peerRev = game.peerRev; showArt(ui.other, game.peer, s.ow, s.oh); }
+      const lead = leadLeft(), left = Math.min(timeLeft(), RULE.playMs), lock = lockLeft();
+      const sec = Math.ceil(left / 1000);
+      put('timer', ui.timer, t('sec', sec));
+      ui.timer.classList.toggle('hurry', sec <= HURRY_SEC && lead <= 0);
+      ui.ready.hidden = lead <= 0;
+      pad.enable(lead <= 0 && left > 0);
+      const can = lead <= 0 && !v.hit && v.available && lock <= 0;
+      for (const b of ui.choices.children) { const off = !can || v.wrong.includes(Number(b.dataset.w)); if (b.disabled !== off) b.disabled = off; b.classList.toggle('miss', v.wrong.includes(Number(b.dataset.w))); }
+      put('status', ui.status, v.hit ? t(v.solved || v.solo ? 'stHitBoth' : 'stHit') : lock > 0 ? t('stLock', Math.ceil(lock / 1000)) : !v.available ? t('stWait') : v.solved ? t('stSolved') : t('stGuess'));
+      const drawBy = left - (RULE.playMs - RULE.noDrawMs);
+      put('hint', ui.hint, game.net === 'retry' ? t('netRetry') : s.full ? t('hintInk') : !v.sent && lead <= 0 && drawBy > 0 ? t('hintDraw', Math.ceil(drawBy / 1000)) : '');
+      send();
     },
   };
 }

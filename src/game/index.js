@@ -1,39 +1,64 @@
-// 見本のゲーム：タイトル・遊ぶ・結果・お店・設定（ひな形の部品をぜんぶ使う形）
-// 新しいゲームは src/game/ を消して書く。setupGame（場面を足す）と shotSave（スクショの見本のセーブ）は残す
+// ゲームの入口：ホーム（部屋をつくる・参加する・ひとりで練習・遊び方・設定）と、場面を足す所
 import { addScene, go } from '../core/scene.js';
 import { act } from '../core/guard.js';
 import { data } from '../core/save.js';
-import { coin } from '../core/wallet.js';
 import { bgm } from '../core/sound.js';
 import { ask } from '../core/ui.js';
-import { openRanking } from '../core/app.js';
-import { TEXT } from '../data/game.js';
+import { CODE_LEN, cleanCode, validCode } from '../rules/code.js';
+import { initLang, t } from './i18n.js';
+import { game, startSolo, hostRoom, enterRoom, savedRoom, leaveGame } from './flow.js';
+import { waitScene } from './wait.js';
 import { playScene } from './play.js';
 import { resultScene } from './result.js';
-import { shopScene } from './shop.js';
 import { settingsScene } from './settings.js';
 
 const $ = (id) => document.getElementById(id);
 
 export function setupGame() {
+  initLang();
+  const msg = $('t-msg'), input = $('in-code'), resume = $('b-resume');
+  const say = (key) => { msg.textContent = key ? t(key) : ''; };
+  const enter = async (job, busyKey) => {
+    say(busyKey);
+    const err = await job();
+    say(err);
+  };
+
   addScene('title', {
     el: $('sc-title'),
-    enter() { $('t-coin').textContent = coin(); bgm('title'); },
+    enter(p) {
+      if (game.s) leaveGame();   // ホームに来たら試合は終わり（ボタンからは、先に leaveGame している）
+      say(p.msg || '');
+      const code = savedRoom();
+      resume.hidden = !code;
+      resume.textContent = t('resume', code);
+      const q = cleanCode(new URLSearchParams(location.search).get('room'));
+      if (q && !input.value) input.value = q;
+      bgm('title');
+    },
+    leave() { input.blur(); },
   });
-  act($('b-start'), () => go('play'));
-  act($('b-shop'), () => go('shop'));
+  input.addEventListener('input', () => { const v = cleanCode(input.value); if (v !== input.value) input.value = v; });
+  act($('b-make'), () => enter(hostRoom, 'making'));
+  act($('b-join'), () => {
+    const code = cleanCode(input.value);
+    if (!validCode(code)) { say('codeBad'); return null; }
+    input.blur();
+    return enter(() => enterRoom(code), 'joining');
+  });
+  act(resume, () => { const code = savedRoom(); return code ? enter(() => enterRoom(code), 'joining') : null; });
+  act($('b-solo'), () => { say(''); startSolo(); });
   act($('b-settings'), () => go('settings'));
-  act($('b-howto'), () => { ask(TEXT.howto, { ok: 'とじる', cancel: null }); });
-  act($('b-rank'), () => openRanking());
+  act($('b-howto'), () => { ask(t('howtoText'), { ok: t('close'), cancel: null }); });
+  input.maxLength = CODE_LEN;
+
+  addScene('wait', waitScene($('sc-wait')));
   addScene('play', playScene($('sc-play')));
   addScene('result', resultScene($('sc-result')));
-  addScene('shop', shopScene($('sc-shop')));
   addScene('settings', settingsScene($('sc-settings')));
 }
 
 // スクショ用の見本のセーブ（#shot のときだけ main.js が呼ぶ。セーブには書かない）
 export function shotSave() {
-  Object.assign(data, { best: 58, plays: 12, color: 'blue', tutorial: true });
-  data.wallet.coin = 345;
-  data.items.blue = 1;
+  Object.assign(data, { best: 580, plays: 12, wins: 7, tutorial: true });
 }

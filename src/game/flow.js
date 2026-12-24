@@ -1,0 +1,136 @@
+// 試合の流れ：ひとり練習（solo.js）か部屋（link.js）から届いた物を1か所（game）に持ち、場面を切りかえる
+// 場面（wait・play・result）は、毎こま game.rev を見て、変わっていたら描きなおす
+import { go, current } from '../core/scene.js';
+import { onTick } from '../core/loop.js';
+import { data, markDirty, flush } from '../core/save.js';
+import { NET } from '../data/net.js';
+import { makeSolo } from './solo.js';
+import { makeLink, createRoom } from './link.js';
+
+export const game = { s: null, kind: '', code: '', view: null, at: 0, peer: [], peerRev: 0, mine: null, mineRound: 0, mineRev: 0, gallery: [], galRev: 0, room: null, net: 'ok', rev: 0, counted: false, demo: false };
+
+const now = () => performance.now();
+const since = () => (game.view ? now() - game.at : 0);
+export const timeLeft = () => (game.view ? Math.max(0, game.view.left - since()) : 0);
+export const lockLeft = () => (game.view ? Math.max(0, game.view.lock - since()) : 0);
+export const leadLeft = () => (game.view ? Math.max(0, game.view.lead - since()) : 0);
+
+function route() {
+  if (!game.s || game.demo) return;
+  const v = game.view;
+  const to = !v || v.phase === 'wait' ? 'wait' : v.phase === 'play' ? 'play' : 'result';
+  if (current() !== to) go(to);
+}
+
+function count(v) {
+  if (v.phase !== 'done') { if (v.phase === 'play' && v.round === 1) game.counted = false; return; }
+  if (game.counted || game.demo) return;
+  game.counted = true;
+  data.plays += 1;
+  const me = v.score[v.i], you = v.score[1 - v.i];
+  if (v.solo) data.best = Math.max(data.best, me);
+  else if (v.loser === 1 - v.i || (v.loser === null && me > you)) data.wins += 1;
+  markDirty();
+}
+
+function reset(kind, code) {
+  if (game.s) game.s.leave();
+  Object.assign(game, { s: null, kind, code, view: null, at: 0, peer: [], mine: null, mineRound: 0, gallery: [], room: null, net: 'ok', counted: false, demo: false });
+  game.peerRev++; game.mineRev++; game.rev++;
+}
+
+function forget() { if (data.room) { data.room = ''; data.roomAt = 0; markDirty(); flush(); } }
+
+function callbacks(onFail) {
+  return {
+    view(v) { game.view = v; game.at = now(); game.rev++; count(v); route(); },
+    peer(lines) { game.peer = lines; game.peerRev++; },
+    mine(lines, r) { game.mine = lines; game.mineRound = r || 0; game.mineRev++; },
+    gallery(g) { game.gallery = g; game.galRev++; game.rev++; },
+    room(r) { game.room = r; game.rev++; },
+    net(n) { if (game.net !== n) { game.net = n; game.rev++; } },
+    fail(err) { onFail(err); },
+  };
+}
+
+export function startSolo(opts) {
+  reset('solo', '');
+  game.demo = !!(opts && opts.demo);
+  game.s = makeSolo(callbacks(() => {}), opts);
+  route();
+}
+
+function seatKey() {
+  if (!data.seatKey) {
+    const a = new Uint8Array(16);
+    crypto.getRandomValues(a);
+    data.seatKey = Array.from(a, (x) => x.toString(16).padStart(2, '0')).join('');
+    markDirty();
+  }
+  const p = new URLSearchParams(location.search).get('p');   // 同じブラウザの2つのタブでためすとき：?p=2
+  return p ? `${data.seatKey}-${p.replace(/[^\w]/g, '').slice(0, 8)}` : data.seatKey;
+}
+
+// 部屋に入る。入れたら ''、だめなら言葉の表の名前（errNone など）を返す
+export function enterRoom(code) {
+  reset('net', code);
+  return new Promise((resolve) => {
+    let first = true;
+    const cb = callbacks((err) => {
+      const was = game.s; game.s = null;
+      reset('', '');
+      forget();
+      if (first) { first = false; resolve(err); } else if (was) go('title', { msg: err });
+    });
+    const room = cb.room;
+    cb.room = (r) => {
+      room(r);
+      if (data.room !== code) { data.room = code; data.roomAt = Date.now(); markDirty(); flush(); }
+      if (first) { first = false; resolve(''); route(); }
+    };
+    game.s = makeLink(code, seatKey(), cb);
+  });
+}
+
+export async function hostRoom() {
+  const code = await createRoom();
+  if (!code) return 'errNet';
+  return enterRoom(code);
+}
+
+// もどれる部屋（リロードやアプリを閉じたあと）
+export function savedRoom() {
+  return data.room && Date.now() - data.roomAt < NET.roomKeepMs ? data.room : '';
+}
+
+export function leaveGame() {
+  const wasNet = game.kind === 'net';
+  reset('', '');
+  if (wasNet) forget();
+}
+
+// 確かめ用（?scene=<場面>）：通信なしで、その場面の絵を作る
+export function demo(scene) {
+  let t = 1000;
+  startSolo({ rand: Math.random, now: () => t, demo: true });
+  const s = game.s, M = s.match;
+  const guess = () => { s.draw([[0, 60, 60, 200, 180, 300, 90], [1, 320, 60, 380, 200]]); s.answer(M.players[1].word); t += 200; s.pump(); };
+  t = M.begin + 6000; s.pump();
+  if (scene === 'result') { for (let n = 0; n < 5; n++) { guess(); t = M.end + 1; s.pump(); t = M.begin + 6000; s.pump(); } }
+  game.at = now(); game.rev++;
+}
+
+export const sendDraw = (lines) => (game.s ? game.s.draw(lines) : false);
+export const sendFinal = (lines) => { if (game.s && !game.demo) game.s.final(lines); };
+export const sendAnswer = (w) => { if (game.s) game.s.answer(w); };
+export const sendVote = (star) => { if (game.s) game.s.vote(star); };
+export const sendAgain = () => { if (game.s && game.kind === 'solo') startSolo(); else if (game.s) game.s.again(); };
+
+onTick(() => { if (game.s && !game.demo) game.s.pump(); });
+
+// 確かめの道具（tools/*.py）用：window.__hina.kaki()。ひとり練習のときだけ、見本のお題（答え）も返す
+export function debugState() {
+  const v = game.view, m = game.s && game.s.match;
+  return { kind: game.kind, code: game.code, net: game.net, phase: v ? v.phase : '', round: v ? v.round : 0, view: v, left: timeLeft(), lead: leadLeft(),
+    peer: game.peer.length, gallery: game.gallery.length, room: game.room, answer: m && m.players[1] ? m.players[1].word : null };
+}

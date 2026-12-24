@@ -14,6 +14,10 @@ export const SAVE_SHAPE = {
   items: map(int(0, 99), 200),           // 持っている物
   color: str(16, 'red', ['red', 'blue', 'gold']),   // 見本：玉の色
   tutorial: bool(false),                 // 案内を見たか
+  seatKey: str(64, ''),                  // 席の合鍵（この端末のしるし。部屋にもどるときに使う・サーバーは外に出さない）
+  room: str(8, ''),                      // いま入っている部屋のコード（もどるため）
+  roomAt: int(0, 9999999999999),         // その部屋に入った時刻
+  wins: int(0, 999999999),               // 対戦で勝った回数
   lastAt: int(0, 9999999999999),         // 前にセーブした時刻（留守の時間を数える）
 };
 
@@ -22,4 +26,5 @@ export const OPT_SHAPE = {
   mute: bool(false),
   bgm: int(0, 100, 60),
   se: int(0, 100, 80),
+  lang: str(12, ''),                     // 言語（''＝端末の言語）
 };

@@ -3,71 +3,109 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#1b2230">
+<meta name="theme-color" content="#f6f1e4">
 <title>かきあて！お絵描きバトル</title>
 <!-- @style -->
 </head>
 <body>
 <div id="app">
 
-<!-- タイトル（スクリプトがこけても見えるように、ここだけ hidden なし） -->
+<!-- タイトル（スクリプトがこけても見えるように、ここだけ hidden なし）。字は data-t で言葉の表から入れなおす -->
 <section class="scene" id="sc-title">
-  <h1 class="logo">かきあて！お絵描きバトル</h1>
-  <p class="sub">玉をタップしてコインを集めよう</p>
+  <svg class="mascot" viewBox="0 0 320 155" aria-hidden="true" stroke="#20264a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <g transform="rotate(-12 110 80)"><path fill="#63dcc6" d="M50 75L55 18 90 42Q110 36 130 42L166 18 170 75Q186 138 110 138T50 75Z"/><path d="M84 76v8m52-8v8M96 98q7 13 14 0 7 13 14 0" fill="none"/></g>
+    <g transform="rotate(15 208 85)"><rect x="157" y="35" width="108" height="105" rx="37" fill="#ff8fab"/><path d="M186 80l13 6-13 6m46-12-13 6 13 6M201 108q8 10 16 0" fill="none"/></g>
+    <path fill="#ffd84d" d="M268 20l7 16 17 4-16 8-3 17-9-16-17-3 16-8Z M32 95l5 12 12 5-12 5-5 12-5-12-12-5 12-5Z"/>
+  </svg>
+  <h1 class="logo" data-t="title">かきあて！</h1>
+  <p class="sub" data-t="sub">ふたりで同時に、お絵描きバトル</p>
   <div class="menu">
-    <button class="btn big" id="b-start">はじめる</button>
-    <button class="btn" id="b-shop">お店</button>
-    <button class="btn" id="b-howto">遊び方</button>
-    <button class="btn" id="b-settings">設定</button>
+    <button class="btn" id="b-resume" hidden></button>
+    <button class="btn big" id="b-make" data-t="make">部屋をつくる</button>
+    <div class="joinrow">
+      <input id="in-code" maxlength="5" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" data-t-ph="codeHint" data-t-label="codeHint" placeholder="招待コード">
+      <button class="btn" id="b-join" data-t="join">参加する</button>
+    </div>
+    <button class="btn" id="b-solo" data-t="solo">ひとりで練習</button>
+    <div class="pair">
+      <button class="btn small" id="b-howto" data-t="howto">遊び方</button>
+      <button class="btn small" id="b-settings" data-t="settings">設定</button>
+    </div>
   </div>
-  <p class="coins">コイン <b id="t-coin">0</b></p>
-  <button class="corner" id="b-rank" data-gc hidden>ランキング</button>
+  <p class="msg" id="t-msg" role="status"></p>
+</section>
+
+<section class="scene" id="sc-wait" hidden>
+  <div class="card">
+    <h2 data-t="waitTitle"></h2>
+    <p class="code" data-code></p>
+    <p class="sub" data-state></p>
+    <div class="menu">
+      <button class="btn big" data-share data-t="share"></button>
+      <button class="btn" data-cancel data-t="cancel"></button>
+    </div>
+  </div>
 </section>
 
 <section class="scene" id="sc-play" hidden>
-  <div class="hud">
-    <button class="btn small" data-quit>やめる</button>
-    <span>のこり <b data-time>20</b></span>
-    <span>コイン <b data-got>0</b></span>
+  <div class="bar">
+    <button class="btn small" data-quit data-t="home"></button>
+    <b class="setno" data-set></b>
+    <b class="timer" data-timer></b>
+    <span class="scores" data-score></span>
   </div>
-  <div class="field"><canvas></canvas></div>
+  <div class="sheet mine">
+    <div class="toprow">
+      <div class="topic"><b data-topic></b><span class="gauge" data-t-label="ink"><i data-ink></i></span></div>
+      <button class="tool" data-undo data-t-label="undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h10a5 5 0 0 1 0 10h-3"/></svg></button>
+      <button class="tool" data-clear data-t-label="clear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
+    </div>
+    <div class="paper" data-box="mine"><canvas data-mine></canvas><p class="over" data-ready data-t="ready" hidden></p></div>
+    <div class="tools" data-tools></div>
+  </div>
+  <div class="sheet other">
+    <p class="status" data-status role="status"></p>
+    <div class="paper" data-box="other"><canvas data-other></canvas></div>
+    <div class="choices" data-choices></div>
+  </div>
+  <p class="hint" data-hint></p>
 </section>
 
 <section class="scene" id="sc-result" hidden>
-  <h2>けっか</h2>
-  <p class="big-num"><b data-got>0</b> コイン</p>
-  <p class="sub" data-best></p>
-  <div class="menu">
-    <button class="btn big" data-again>もう一回</button>
-    <button class="btn" data-home>タイトル</button>
-    <button class="btn" data-share hidden>共有</button>
+  <div class="card">
+    <h2 data-title></h2>
+    <p class="scoreline" data-score></p>
+    <p class="sub" data-word></p>
+    <p class="sub" data-gain></p>
+    <p class="note" data-note role="status"></p>
+    <div class="row2" data-judge hidden>
+      <button class="btn big" data-star data-t="star"></button>
+      <button class="btn" data-skip data-t="skip"></button>
+    </div>
+    <div class="row2" data-end hidden>
+      <button class="btn big" data-again data-t="again"></button>
+      <button class="btn" data-home data-t="home"></button>
+    </div>
   </div>
-  <button class="corner" data-rank data-gc hidden>ランキング</button>
-</section>
-
-<section class="scene" id="sc-shop" hidden>
-  <h2>お店</h2>
-  <p class="coins">コイン <b data-coin>0</b></p>
-  <ul class="list" data-list></ul>
-  <div class="menu"><button class="btn" data-back>もどる</button></div>
+  <div class="gallery" data-gallery></div>
 </section>
 
 <section class="scene" id="sc-settings" hidden>
-  <h2>設定</h2>
+  <h2 data-t="settings"></h2>
   <ul class="list">
-    <li><span>音</span><button class="btn small" data-mute>オン</button></li>
-    <li><span>BGM</span><input type="range" min="0" max="100" step="5" data-bgm></li>
-    <li><span>効果音</span><input type="range" min="0" max="100" step="5" data-se></li>
-    <li><span>権利表記</span><button class="btn small" data-credits>見る</button></li>
-    <li><span>最初から</span><button class="btn small danger" data-reset>データを消す</button></li>
+    <li><span data-t="sound"></span><button class="btn small" data-mute></button></li>
+    <li><span data-t="bgm"></span><input type="range" min="0" max="100" step="5" data-bgm data-t-label="bgm"></li>
+    <li><span data-t="se"></span><input type="range" min="0" max="100" step="5" data-se data-t-label="se"></li>
+    <li><span data-t="credits"></span><button class="btn small" data-credits data-t="see"></button></li>
+    <li><span data-t="reset"></span><button class="btn small danger" data-reset data-t="resetBtn"></button></li>
   </ul>
-  <div class="menu"><button class="btn" data-back>もどる</button></div>
+  <div class="menu"><button class="btn" data-back data-t="back"></button></div>
 </section>
 
 </div>
 
 <!-- ひな形の部品（ゲームごとに変えない） -->
-<div id="rotate" hidden><p>縦にしてね</p></div>
+<div id="rotate" hidden><p data-t="rotate">縦にしてね</p></div>
 <div id="toast" hidden></div>
 <div id="dialog" hidden><div class="box"><p data-text></p><div class="row"><button class="btn" data-cancel>やめる</button><button class="btn" data-ok>はい</button></div></div></div>
 <div id="bootfail" hidden><p>うまく始まりませんでした</p><button class="btn" onclick="location.reload()">もう一度</button></div>

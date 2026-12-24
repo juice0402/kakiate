@@ -16,6 +16,7 @@ import { clearGuide } from './core/guide.js';
 import { installHooks } from './core/hooks.js';
 import { initDev } from './core/dev.js';
 import { setupGame, shotSave } from './game/index.js';
+import { debugState } from './game/flow.js';
 
 catchAll();
 const q = new URLSearchParams(location.search);
@@ -52,7 +53,7 @@ function shot() {
 }
 addEventListener('hashchange', shot);
 
-const hooks = installHooks({ cfg: { id: CONFIG.id, saveVersion: CONFIG.saveVersion, start: CONFIG.start } });
+const hooks = installHooks({ cfg: { id: CONFIG.id, saveVersion: CONFIG.saveVersion, start: CONFIG.start }, kaki: debugState });
 start();
 if (!shot()) {
   const first = fixed && names().includes(fixed) ? fixed : CONFIG.start;
