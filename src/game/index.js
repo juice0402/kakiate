@@ -18,6 +18,8 @@ export function setupGame() {
   initLang();
   const msg = $('t-msg'), input = $('in-code'), resume = $('b-resume');
   const say = (key) => { msg.textContent = key ? t(key) : ''; };
+  const first = cleanCode(new URLSearchParams(location.search).get('room'));
+  const st = { invite: validCode(first) ? first : '' };
   const enter = async (job, busyKey) => {
     say(busyKey);
     const err = await job();
@@ -32,8 +34,13 @@ export function setupGame() {
       const code = savedRoom();
       resume.hidden = !code;
       resume.textContent = t('resume', code);
-      const q = cleanCode(new URLSearchParams(location.search).get('room'));
-      if (q && !input.value) input.value = q;
+      // 招待の住所（QR・リンク）で開いた：1回だけ、そのまま部屋に入る。住所から ?room= を外す（開きなおしで また入らないように）
+      const invite = st.invite; st.invite = '';
+      if (invite) {
+        input.value = invite;
+        try { const u = new URL(location.href); u.searchParams.delete('room'); history.replaceState(null, '', u); } catch (e) { /* 住所を書きかえられない所 */ }
+        if (!p.fixed) enter(() => enterRoom(invite), 'joining');
+      }
       bgm('title');
     },
     leave() { input.blur(); },

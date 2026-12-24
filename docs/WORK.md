@@ -6,7 +6,7 @@
 ## 持ち場（さわっている所・1行ずつ足す。終わったら自分の行を消す）
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
-| Claude | 土台（きまり・画面・ひとり練習・部屋のサーバー） | ぜんぶ | claude/first | 12/24 |
+| Claude | 待合の QR と、招待の住所でそのまま入る | src/game/wait.js・qr.js・index.js・link.js | claude/qr | 12/24 |
 
 ## 受けわたし（次の人へ・1行ずつ足す）
 - 12/24 Claude：GPT の試作（public/game.js）のきまりは src/rules/match.js に移した。変えた所は docs/MAP.md の「試作から変えた所」

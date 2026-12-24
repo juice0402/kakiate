@@ -53,7 +53,8 @@
 | src/game/pad.js | 描く所（makePad：指の追従・インク）と、絵を描く showArt・fitBox |
 | src/game/play.js | 対戦の場面（自分の絵・相手の絵・6択・約5秒ごとの送り） |
 | src/game/result.js | 結果の場面（途中結果・最終審査・終わり・作品のならび） |
-| src/game/wait.js・settings.js | 待合（招待コード・送る）・設定 |
+| src/game/wait.js・settings.js | 待合（招待コード・QR・送る）・設定 |
+| src/game/qr.js | QR コードを作る（計算だけ・qrSvg）。world-reroll の game/qr.js と同じ物 |
 | src/game/i18n.js | 言葉：t・wordName・applyText（data-t）・?lang= |
 | src/game/game.css | 見た目（スケッチブックと文具・色は :root の変数） |
 | server/src/index.js | サーバーの入口（/v1/health・POST /v1/rooms・/v1/rooms/<コード>/ws・ほかはゲームのページ） |
@@ -86,6 +87,7 @@ title（ホーム）・wait（待合）・play（対戦）・result（途中結�
 - サーバーは server/（Worker「kakiate-api」）。main に入ると .github/workflows/server.yml が出す（秘密 CLOUDFLARE_API_TOKEN・CLOUDFLARE_ACCOUNT_ID）。2台でためすページ＝ https://kakiate-api.juice-juice-0402.workers.dev
 - 時計と採点はサーバー。ゲームは「見せる形」（match.js の view）を受けて描くだけ。残りの秒は届いた時刻からこの端末で数える
 - 便り（JSON）：受ける room・s・art（相手の絵：足した線だけ／入り直しは full と mine）・gal（作品）・err／送る hello（合鍵と版）・ping・draw（絵まるごと・約5秒ごと）・fin（セットの終わりの絵）・ans・vote・again・leave
+- 招待：待合に QR（中身は link.js の inviteUrl＝`<遊ぶページ>?room=<コード>`）。その住所で開くと、1回だけそのまま部屋に入り、住所から ?room= を外す（index.js）
 - 席の合鍵はセーブ（seatKey）。部屋のコードもセーブ（room・15分）→ リロードしても「対戦にもどる」
 - 保存は3つ（room・art・gal）に分ける。絵のたびに書くのは art だけ
 - 点検の道具のページ（localhost＋webdriver）はサーバーにつなぎに行かない。手元でためすときは `?api=http://127.0.0.1:8799`。同じブラウザの2つのタブでためすときは `?p=2`

@@ -12,10 +12,10 @@ from solocheck import stroke, wait_for
 
 K = '() => __hina.kaki()'
 
-async def boot(b, base, w, h):
+async def boot(b, base, w, h, more=''):
     cx = await b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2, has_touch=True)
     pg = await cx.new_page()
-    await pg.goto(base + '/index.html?api=' + base)
+    await pg.goto(base + '/index.html?api=' + base + more)
     await wait_for(pg, '() => window.__hina && __hina.ready'); await pg.wait_for_timeout(350)
     return pg
 
@@ -29,6 +29,7 @@ async def main(webkit, out, base):
         await wait_for(A, "() => __hina.scene() === 'wait' && __hina.kaki().code.length === 5")
         code = (await A.evaluate(K))['code']
         if (await A.locator('[data-code]').inner_text()).strip() != code: bad.append('待合のコードがちがう')
+        if await A.locator('[data-qr] svg').count() != 1: bad.append('待合に QR が出ていない')
         await A.screenshot(path=str(out / 'pair-wait.png'))
         await B.fill('#in-code', code.lower()); await B.click('#b-join')   # 小文字で打っても入れる
         for pg in (A, B):
@@ -83,6 +84,15 @@ async def main(webkit, out, base):
         if not await B.locator('[data-again]').is_disabled(): bad.append('相手が出たのに「もう一度」が押せる')
         await B.screenshot(path=str(out / 'pair-done.png'))
         if not await A.locator('#b-resume').is_hidden(): bad.append('出たあとも「対戦にもどる」が出ている')
+        # 招待の住所（QR の中身）で開くと、コードを打たずにそのまま入る
+        await A.click('#b-make')
+        await wait_for(A, "() => __hina.scene() === 'wait' && __hina.kaki().code.length === 5 && !!__hina.kaki().room")
+        code2 = (await A.evaluate(K))['code']
+        C = await boot(b, base, 390, 844, '&room=' + code2)
+        for pg in (A, C):
+            await wait_for(pg, "() => { const k = __hina.kaki(); return k.phase === 'play' && k.round === 1; }", 8000)
+        if 'room=' in await C.evaluate('() => location.search'): bad.append('入ったあとも住所に ?room= が残っている')
+        bad += await page_errors(C, 'C')
         for pg, who in ((A, 'A'), (B, 'B')): bad += await page_errors(pg, who)
         await b.close()
     ims = [Image.open(out / f'pair-{n}.png') for n in ('a', 'b', 'result', 'done')]

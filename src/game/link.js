@@ -16,6 +16,12 @@ export function apiBase() {
   return own && !window.__ARTIFACT ? location.origin : NET.api;
 }
 
+// 招待の住所（QR とコードを送る文に使う）：開くと、そのまま部屋に入る。アプリや試しのページからは、ウェブの遊ぶページの住所
+export function inviteUrl(code) {
+  const web = location.protocol.startsWith('http') && !window.__ARTIFACT;
+  return `${web ? location.origin + location.pathname : `${NET.api}/`}?room=${code}`;
+}
+
 export async function createRoom() {
   if (!apiBase()) return '';
   const ac = new AbortController();
