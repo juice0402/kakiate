@@ -1,0 +1,94 @@
+/* ひな形の見た目の土台。色・角・枠は :root の変数で着せかえる（ゲームの見た目は src/game/game.css）
+   使わない：ピル型のボタン・ななめの付箋・大きな角丸・backdrop-filter（重い）・visibility:hidden で隠す（hidden＝display:none で） */
+:root {
+  --bg: #1b2230; --panel: #242d3d; --line: #3a4659; --text: #e8edf5; --muted: #9aa6b8;
+  --accent: #3f78d9; --accent-line: #2f5fae; --danger: #c9503c;
+  --radius: 4px; --gap: 0.75rem;
+  --sa-t: env(safe-area-inset-top, 0px); --sa-b: env(safe-area-inset-bottom, 0px);
+  --sa-l: env(safe-area-inset-left, 0px); --sa-r: env(safe-area-inset-right, 0px);
+  --maxw: 32.5rem;
+  --font: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html.is-tablet { font-size: 19px; }   /* iPad は字も部品も少し大きく（rem で書いた物がぜんぶ大きくなる） */
+html, body {
+  height: 100%; background: var(--bg); color: var(--text); font: 1rem/1.5 var(--font);
+  overflow: hidden; overscroll-behavior: none; touch-action: manipulation;
+  -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent;
+}
+body { position: fixed; inset: 0; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#app {
+  position: absolute; inset: 0; max-width: var(--maxw); margin: 0 auto;
+  padding: calc(var(--sa-t) + 0.75rem) calc(var(--sa-r) + 1rem) calc(var(--sa-b) + 0.75rem) calc(var(--sa-l) + 1rem);
+}
+.scene { position: relative; height: 100%; display: flex; flex-direction: column; gap: var(--gap); }
+.scene.in { animation: scene-in 0.16s ease-out; }
+@keyframes scene-in { from { opacity: 0; } }
+
+.btn {
+  min-height: 3rem; min-width: 2.75rem; padding: 0.625rem 1.125rem; font: inherit; font-weight: 700; color: var(--text);
+  background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); cursor: pointer;
+}
+.btn:active { background: var(--line); transform: translateY(0.0625rem); }
+.btn.big { min-height: 3.5rem; font-size: 1.125rem; background: var(--accent); border-color: var(--accent-line); }
+.btn.small { min-height: 2.75rem; padding: 0.375rem 0.75rem; font-size: 0.875rem; }
+.btn.danger { border-color: var(--danger); }
+.btn:disabled { opacity: 0.5; }
+.is-acting { pointer-events: none; }
+.corner {
+  position: absolute; right: 0; bottom: 0; min-height: 2.75rem; padding: 0.5rem 0.75rem; font: inherit; font-size: 0.8125rem;
+  color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: var(--radius);
+}
+input[type="range"] { width: 55%; height: 2.75rem; accent-color: var(--accent); }
+
+#rotate { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: var(--bg); font-size: 1.25rem; }
+#toast {
+  position: fixed; left: 50%; bottom: calc(var(--sa-b) + 1.5rem); z-index: 40; transform: translateX(-50%);
+  max-width: 90vw; padding: 0.625rem 1rem; background: rgba(0, 0, 0, 0.82); border-radius: var(--radius); pointer-events: none;
+}
+#dialog {
+  position: fixed; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center;
+  padding: calc(var(--sa-t) + 1rem) 1rem calc(var(--sa-b) + 1rem); background: rgba(0, 0, 0, 0.55);
+}
+#dialog .box { width: min(92vw, 23.75rem); padding: 1.25rem; background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); }
+#dialog p { white-space: pre-line; }
+#dialog .row { display: flex; gap: 0.625rem; margin-top: 1rem; }
+#dialog .row .btn { flex: 1; }
+#dialog .btn.danger { background: var(--danger); border-color: var(--danger); }
+#bootfail { position: fixed; left: 50%; bottom: calc(var(--sa-b) + 1.5rem); z-index: 70; transform: translateX(-50%); text-align: center; }
+
+/* 案内（画面をふさがない） */
+.guide-ring {
+  position: fixed; z-index: 30; pointer-events: none; border: 3px solid #ffe28a; border-radius: var(--radius);
+  box-shadow: 0 0 0 4px rgba(255, 226, 138, 0.25); animation: guide 1s ease-in-out infinite alternate;
+}
+@keyframes guide { to { box-shadow: 0 0 0 9px rgba(255, 226, 138, 0.08); } }
+.guide-bubble {
+  position: fixed; z-index: 31; pointer-events: none; max-width: 70vw; padding: 0.5rem 0.75rem;
+  color: #1b2230; background: #fff4cc; border-radius: var(--radius); font-weight: 700;
+}
+
+/* 操作 */
+.tapglow {
+  position: absolute; width: 2.75rem; height: 2.75rem; margin: -1.375rem 0 0 -1.375rem; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.3); pointer-events: none; animation: tapglow 0.4s ease-out forwards;
+}
+@keyframes tapglow { from { transform: scale(0.4); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
+.stick { position: absolute; width: 6.25rem; height: 6.25rem; margin: -3.125rem 0 0 -3.125rem; border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 50%; pointer-events: none; }
+.stick-knob { position: absolute; left: 1.75rem; top: 1.75rem; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: rgba(255, 255, 255, 0.4); }
+
+/* 調べる道具（?dev=1） */
+#dev {
+  position: fixed; left: 0.5rem; right: 0.5rem; top: calc(var(--sa-t) + 0.5rem); z-index: 60; max-height: 60vh; overflow: auto;
+  padding: 0.5rem; color: #cfe8ff; background: rgba(0, 0, 0, 0.88); border-radius: var(--radius);
+  font: 0.75rem/1.4 ui-monospace, monospace; -webkit-user-select: text; user-select: text;
+}
+#dev button { min-height: 2rem; margin: 0.125rem; padding: 0.25rem 0.5rem; font: inherit; }
+#dev pre { white-space: pre-wrap; }
+#devbtn { position: fixed; right: calc(var(--sa-r) + 0.375rem); bottom: calc(var(--sa-b) + 0.375rem); z-index: 59; padding: 0.375rem 0.5rem; font-size: 0.75rem; opacity: 0.6; }
+
+@media (prefers-reduced-motion: reduce) {
+  .scene.in, .guide-ring { animation: none; }
+  .tapglow { display: none; }
+}

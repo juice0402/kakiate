@@ -1,0 +1,27 @@
+/* 見本のゲームの見た目（新しいゲームは書きかえる。色は base.css の :root の変数で） */
+h2 { font-size: 1.375rem; }
+.logo { font-size: 2rem; letter-spacing: 0.04em; }
+.sub, .coins { color: var(--muted); }
+.coins b { color: var(--text); }
+.menu { display: flex; flex-direction: column; gap: 0.625rem; }
+
+#sc-title { justify-content: center; text-align: center; }
+
+#sc-play { gap: 0.5rem; }
+.hud { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.field {
+  position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none;
+  background: #141a25; outline: 2px solid var(--line); outline-offset: -2px; border-radius: var(--radius);
+}
+.field canvas { position: absolute; left: 0; top: 0; }
+
+#sc-result { justify-content: center; text-align: center; }
+.big-num { font-size: 1.375rem; }
+.big-num b { font-size: 3rem; }
+
+.list { display: flex; flex-direction: column; gap: 0.5rem; min-height: 0; overflow-y: auto; list-style: none; }
+.list li {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 3.5rem; padding: 0.5rem 0.75rem;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+}
+#sc-shop .menu, #sc-settings .menu { margin-top: auto; }

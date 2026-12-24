@@ -1,0 +1,1536 @@
+<!doctype html>
+<!-- 自動で作るファイル・手で直さない（元は src/ と media/・node tools/build.mjs） -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1b2230">
+<title>かきあて！お絵描きバトル</title>
+<style>
+:root {
+  --bg: #1b2230; --panel: #242d3d; --line: #3a4659; --text: #e8edf5; --muted: #9aa6b8;
+  --accent: #3f78d9; --accent-line: #2f5fae; --danger: #c9503c;
+  --radius: 4px; --gap: 0.75rem;
+  --sa-t: env(safe-area-inset-top, 0px); --sa-b: env(safe-area-inset-bottom, 0px);
+  --sa-l: env(safe-area-inset-left, 0px); --sa-r: env(safe-area-inset-right, 0px);
+  --maxw: 32.5rem;
+  --font: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html.is-tablet { font-size: 19px; }   
+html, body {
+  height: 100%; background: var(--bg); color: var(--text); font: 1rem/1.5 var(--font);
+  overflow: hidden; overscroll-behavior: none; touch-action: manipulation;
+  -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent;
+}
+body { position: fixed; inset: 0; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#app {
+  position: absolute; inset: 0; max-width: var(--maxw); margin: 0 auto;
+  padding: calc(var(--sa-t) + 0.75rem) calc(var(--sa-r) + 1rem) calc(var(--sa-b) + 0.75rem) calc(var(--sa-l) + 1rem);
+}
+.scene { position: relative; height: 100%; display: flex; flex-direction: column; gap: var(--gap); }
+.scene.in { animation: scene-in 0.16s ease-out; }
+@keyframes scene-in { from { opacity: 0; } }
+.btn {
+  min-height: 3rem; min-width: 2.75rem; padding: 0.625rem 1.125rem; font: inherit; font-weight: 700; color: var(--text);
+  background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); cursor: pointer;
+}
+.btn:active { background: var(--line); transform: translateY(0.0625rem); }
+.btn.big { min-height: 3.5rem; font-size: 1.125rem; background: var(--accent); border-color: var(--accent-line); }
+.btn.small { min-height: 2.75rem; padding: 0.375rem 0.75rem; font-size: 0.875rem; }
+.btn.danger { border-color: var(--danger); }
+.btn:disabled { opacity: 0.5; }
+.is-acting { pointer-events: none; }
+.corner {
+  position: absolute; right: 0; bottom: 0; min-height: 2.75rem; padding: 0.5rem 0.75rem; font: inherit; font-size: 0.8125rem;
+  color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: var(--radius);
+}
+input[type="range"] { width: 55%; height: 2.75rem; accent-color: var(--accent); }
+#rotate { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: var(--bg); font-size: 1.25rem; }
+#toast {
+  position: fixed; left: 50%; bottom: calc(var(--sa-b) + 1.5rem); z-index: 40; transform: translateX(-50%);
+  max-width: 90vw; padding: 0.625rem 1rem; background: rgba(0, 0, 0, 0.82); border-radius: var(--radius); pointer-events: none;
+}
+#dialog {
+  position: fixed; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center;
+  padding: calc(var(--sa-t) + 1rem) 1rem calc(var(--sa-b) + 1rem); background: rgba(0, 0, 0, 0.55);
+}
+#dialog .box { width: min(92vw, 23.75rem); padding: 1.25rem; background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); }
+#dialog p { white-space: pre-line; }
+#dialog .row { display: flex; gap: 0.625rem; margin-top: 1rem; }
+#dialog .row .btn { flex: 1; }
+#dialog .btn.danger { background: var(--danger); border-color: var(--danger); }
+#bootfail { position: fixed; left: 50%; bottom: calc(var(--sa-b) + 1.5rem); z-index: 70; transform: translateX(-50%); text-align: center; }
+.guide-ring {
+  position: fixed; z-index: 30; pointer-events: none; border: 3px solid #ffe28a; border-radius: var(--radius);
+  box-shadow: 0 0 0 4px rgba(255, 226, 138, 0.25); animation: guide 1s ease-in-out infinite alternate;
+}
+@keyframes guide { to { box-shadow: 0 0 0 9px rgba(255, 226, 138, 0.08); } }
+.guide-bubble {
+  position: fixed; z-index: 31; pointer-events: none; max-width: 70vw; padding: 0.5rem 0.75rem;
+  color: #1b2230; background: #fff4cc; border-radius: var(--radius); font-weight: 700;
+}
+.tapglow {
+  position: absolute; width: 2.75rem; height: 2.75rem; margin: -1.375rem 0 0 -1.375rem; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.3); pointer-events: none; animation: tapglow 0.4s ease-out forwards;
+}
+@keyframes tapglow { from { transform: scale(0.4); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
+.stick { position: absolute; width: 6.25rem; height: 6.25rem; margin: -3.125rem 0 0 -3.125rem; border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 50%; pointer-events: none; }
+.stick-knob { position: absolute; left: 1.75rem; top: 1.75rem; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: rgba(255, 255, 255, 0.4); }
+#dev {
+  position: fixed; left: 0.5rem; right: 0.5rem; top: calc(var(--sa-t) + 0.5rem); z-index: 60; max-height: 60vh; overflow: auto;
+  padding: 0.5rem; color: #cfe8ff; background: rgba(0, 0, 0, 0.88); border-radius: var(--radius);
+  font: 0.75rem/1.4 ui-monospace, monospace; -webkit-user-select: text; user-select: text;
+}
+#dev button { min-height: 2rem; margin: 0.125rem; padding: 0.25rem 0.5rem; font: inherit; }
+#dev pre { white-space: pre-wrap; }
+#devbtn { position: fixed; right: calc(var(--sa-r) + 0.375rem); bottom: calc(var(--sa-b) + 0.375rem); z-index: 59; padding: 0.375rem 0.5rem; font-size: 0.75rem; opacity: 0.6; }
+@media (prefers-reduced-motion: reduce) {
+  .scene.in, .guide-ring { animation: none; }
+  .tapglow { display: none; }
+}
+h2 { font-size: 1.375rem; }
+.logo { font-size: 2rem; letter-spacing: 0.04em; }
+.sub, .coins { color: var(--muted); }
+.coins b { color: var(--text); }
+.menu { display: flex; flex-direction: column; gap: 0.625rem; }
+#sc-title { justify-content: center; text-align: center; }
+#sc-play { gap: 0.5rem; }
+.hud { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.field {
+  position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none;
+  background: #141a25; outline: 2px solid var(--line); outline-offset: -2px; border-radius: var(--radius);
+}
+.field canvas { position: absolute; left: 0; top: 0; }
+#sc-result { justify-content: center; text-align: center; }
+.big-num { font-size: 1.375rem; }
+.big-num b { font-size: 3rem; }
+.list { display: flex; flex-direction: column; gap: 0.5rem; min-height: 0; overflow-y: auto; list-style: none; }
+.list li {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 3.5rem; padding: 0.5rem 0.75rem;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+}
+#sc-shop .menu, #sc-settings .menu { margin-top: auto; }
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- タイトル（スクリプトがこけても見えるように、ここだけ hidden なし） -->
+<section class="scene" id="sc-title">
+  <h1 class="logo">かきあて！お絵描きバトル</h1>
+  <p class="sub">玉をタップしてコインを集めよう</p>
+  <div class="menu">
+    <button class="btn big" id="b-start">はじめる</button>
+    <button class="btn" id="b-shop">お店</button>
+    <button class="btn" id="b-howto">遊び方</button>
+    <button class="btn" id="b-settings">設定</button>
+  </div>
+  <p class="coins">コイン <b id="t-coin">0</b></p>
+  <button class="corner" id="b-rank" data-gc hidden>ランキング</button>
+</section>
+
+<section class="scene" id="sc-play" hidden>
+  <div class="hud">
+    <button class="btn small" data-quit>やめる</button>
+    <span>のこり <b data-time>20</b></span>
+    <span>コイン <b data-got>0</b></span>
+  </div>
+  <div class="field"><canvas></canvas></div>
+</section>
+
+<section class="scene" id="sc-result" hidden>
+  <h2>けっか</h2>
+  <p class="big-num"><b data-got>0</b> コイン</p>
+  <p class="sub" data-best></p>
+  <div class="menu">
+    <button class="btn big" data-again>もう一回</button>
+    <button class="btn" data-home>タイトル</button>
+    <button class="btn" data-share hidden>共有</button>
+  </div>
+  <button class="corner" data-rank data-gc hidden>ランキング</button>
+</section>
+
+<section class="scene" id="sc-shop" hidden>
+  <h2>お店</h2>
+  <p class="coins">コイン <b data-coin>0</b></p>
+  <ul class="list" data-list></ul>
+  <div class="menu"><button class="btn" data-back>もどる</button></div>
+</section>
+
+<section class="scene" id="sc-settings" hidden>
+  <h2>設定</h2>
+  <ul class="list">
+    <li><span>音</span><button class="btn small" data-mute>オン</button></li>
+    <li><span>BGM</span><input type="range" min="0" max="100" step="5" data-bgm></li>
+    <li><span>効果音</span><input type="range" min="0" max="100" step="5" data-se></li>
+    <li><span>権利表記</span><button class="btn small" data-credits>見る</button></li>
+    <li><span>最初から</span><button class="btn small danger" data-reset>データを消す</button></li>
+  </ul>
+  <div class="menu"><button class="btn" data-back>もどる</button></div>
+</section>
+
+</div>
+
+<!-- ひな形の部品（ゲームごとに変えない） -->
+<div id="rotate" hidden><p>縦にしてね</p></div>
+<div id="toast" hidden></div>
+<div id="dialog" hidden><div class="box"><p data-text></p><div class="row"><button class="btn" data-cancel>やめる</button><button class="btn" data-ok>はい</button></div></div></div>
+<div id="bootfail" hidden><p>うまく始まりませんでした</p><button class="btn" onclick="location.reload()">もう一度</button></div>
+<script>
+// 起動の見張り：8秒たっても起動しなければ「もう一度」（スクリプトがこけても、タイトルのまま止まらない）
+setTimeout(function () { if (window.__hina && window.__hina.ready) return; var b = document.getElementById('bootfail'); if (b) b.hidden = false; }, 8000);
+</script>
+
+<script>
+(function () {
+'use strict';
+const __m = {};
+// src/data/config.js
+__m["src/data/config.js"] = (function () {
+const CONFIG = {
+  id: 'kakiate',            // 記号（英小文字・数字）。セーブのキーの頭（<id>.v<版>）
+  name: 'かきあて！お絵描きバトル',        // ゲームの名前
+  saveVersion: 1,            // セーブの版。形を変えたら1つ上げて src/data/save-migrate.js に移しかえを足す
+  orientation: 'portrait',   // 'portrait'（縦）・'landscape'（横）・'both'
+  input: ['tap'],            // 使う操作：'tap'（いつも）・'stick'（左下のスティック）・'swipe'
+  tapGlow: true,             // タップした所をうすく光らせる
+  exit: 'single',            // 出口：'single'（index.html 1つ）・'assets'（index.html＋assets/。3MBをこえそうなとき）
+  css: ['src/core/base.css', 'src/game/game.css'],   // ビルドがこの順に <style> へ入れる
+  start: 'title',            // はじめの場面
+  maxWidth: 520,             // 縦のゲームの列の幅の上限（iPad・横で まん中に置く）
+  offlineMaxHours: 8,        // 留守の間のごほうびの上限（時間）
+  buttonGapMs: 350,          // 同じボタンを受けない間
+  afterChangeMs: 250,        // 画面を切りかえたあと、ボタンを受けない間
+  busyTimeoutMs: 5000,       // 処理中の印が自動でほどけるまで
+  maxCoin: 999999999,        // お金の上限
+  grantMax: 10000,           // ずっと1回だけのごほうびの印の上限（wallet.grant。届いたら新しい id は受けない）
+  runKeep: 50,               // 1回の遊びの結果の印を残す数（wallet.grantRun）
+};
+return { CONFIG };
+})();
+// src/core/log.js
+__m["src/core/log.js"] = (function () {
+const ring = [];
+function note(kind, msg) {
+  const line = `${new Date().toISOString().slice(11, 19)} ${kind} ${String(msg).slice(0, 300)}`;
+  ring.push(line);
+  if (ring.length > 50) ring.shift();
+  if (kind === 'error' && typeof console !== 'undefined') console.warn(line);
+}
+function errors() { return ring.slice(); }
+function safe(fn, where) {
+  try { return fn(); } catch (e) { note('error', `${where}: ${e && e.message}`); return undefined; }
+}
+function catchAll() {
+  addEventListener('error', (e) => note('error', `${e.message} (${(e.filename || '').split('/').pop()}:${e.lineno})`));
+  addEventListener('unhandledrejection', (e) => note('error', `promise: ${e.reason && (e.reason.message || e.reason)}`));
+}
+return { note, errors, safe, catchAll };
+})();
+// src/core/rng.js
+__m["src/core/rng.js"] = (function () {
+function makeRng(seed) {
+  let s = (seed >>> 0) || 1;
+  const next = () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  return {
+    next,
+    range: (a, b) => a + (b - a) * next(),
+    int: (a, b) => a + Math.floor(next() * (b - a + 1)),   // a 以上 b 以下
+    pick: (list) => list[Math.floor(next() * list.length)],
+  };
+}
+let seedNow = (Date.now() >>> 0);
+function setSeed(n) { seedNow = n >>> 0; }
+function seed() { return seedNow; }
+return { makeRng, setSeed, seed };
+})();
+// src/core/shape.js
+__m["src/core/shape.js"] = (function () {
+const int = (min, max, def = min) => ({ k: 'int', clean: (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.trunc(v))) : def) });
+const num = (min, max, def = min) => ({ k: 'num', clean: (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : def) });
+const bool = (def = false) => ({ k: 'bool', clean: (v) => (typeof v === 'boolean' ? v : def) });
+const str = (maxLen, def = '', choices = null) => ({ k: 'str', clean: (v) => {
+  if (typeof v !== 'string') return def;
+  if (choices) return choices.includes(v) ? v : def;
+  return v.slice(0, maxLen);
+} });
+const list = (item, maxLen) => ({ k: 'list', clean: (v) => (Array.isArray(v) ? v.slice(0, maxLen).map((x) => cleanAny(item, x)) : []) });
+const map = (item, maxKeys) => ({ k: 'map', clean: (v) => {
+  const out = {};
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
+  const keys = Object.keys(v).filter((key) => /^[\w-]{1,64}$/.test(key)).slice(-maxKeys);
+  for (const key of keys) out[key] = cleanAny(item, v[key]);
+  return out;
+} });
+function cleanAny(shape, v) {
+  if (shape && typeof shape.clean === 'function') return shape.clean(v);
+  if (shape && typeof shape === 'object') return clean(shape, v);
+  throw new Error('形の表が読めない');
+}
+function clean(shape, raw) {
+  const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const out = {};
+  for (const key of Object.keys(shape)) out[key] = cleanAny(shape[key], src[key]);
+  return out;
+}
+function fresh(shape) { return clean(shape, undefined); }
+return { int, num, bool, str, list, map, clean, fresh };
+})();
+// src/data/save-shape.js
+__m["src/data/save-shape.js"] = (function () {
+const { CONFIG } = __m["src/data/config.js"];
+const { int, bool, str, map } = __m["src/core/shape.js"];
+const SAVE_SHAPE = {
+  wallet: { coin: int(0, 999999999) },   // お金（wallet.js だけが足し引きする）
+  got: map(int(0, 1), CONFIG.grantMax),  // ずっと1回だけのごほうびの印（wallet.grant・消さない）
+  runs: map(int(0, 1), CONFIG.runKeep),  // 1回の遊びの結果の印（wallet.grantRun・新しい方だけ残す）
+  ach: map(int(0, 1), 100),              // 取った実績（app.achieve）
+  best: int(0, 999999999),               // 最高記録
+  plays: int(0, 999999999),              // 遊んだ回数
+  items: map(int(0, 99), 200),           // 持っている物
+  color: str(16, 'red', ['red', 'blue', 'gold']),   // 見本：玉の色
+  tutorial: bool(false),                 // 案内を見たか
+  lastAt: int(0, 9999999999999),         // 前にセーブした時刻（留守の時間を数える）
+};
+const OPT_SHAPE = {
+  mute: bool(false),
+  bgm: int(0, 100, 60),
+  se: int(0, 100, 80),
+};
+return { SAVE_SHAPE, OPT_SHAPE };
+})();
+// src/data/save-migrate.js
+__m["src/data/save-migrate.js"] = (function () {
+const MIGRATE = {
+};
+return { MIGRATE };
+})();
+// src/core/save.js
+__m["src/core/save.js"] = (function () {
+const { CONFIG } = __m["src/data/config.js"];
+const { SAVE_SHAPE, OPT_SHAPE } = __m["src/data/save-shape.js"];
+const { MIGRATE } = __m["src/data/save-migrate.js"];
+const { clean, fresh } = __m["src/core/shape.js"];
+const { note } = __m["src/core/log.js"];
+function saveKey(v = CONFIG.saveVersion) { return `${CONFIG.id}.v${v}`; }
+const optKey = () => `${CONFIG.id}.opt`;
+const data = fresh(SAVE_SHAPE);   // ゲームはこれを読み書きする（入れかえない。お金は wallet.js から）
+const opt = fresh(OPT_SHAPE);     // 設定
+const st = { off: false, dirty: false, lastWrite: 0, timer: null, status: 'new', away: 0 };
+const store = () => { try { return globalThis.localStorage || null; } catch (e) { return null; } };
+function get(key) { try { const s = store(); return s ? s.getItem(key) : null; } catch (e) { return null; } }
+function set(key, val) {
+  try { const s = store(); if (s) { s.setItem(key, val); return true; } } catch (e) { note('warn', `セーブを書けない：${e && e.message}`); }
+  return false;
+}
+function del(key) { try { const s = store(); if (s) s.removeItem(key); } catch (e) { /* なくてよい */ } }
+function parse(text) { try { return JSON.parse(text); } catch (e) { return undefined; } }
+function replace(target, obj) { for (const k of Object.keys(target)) delete target[k]; Object.assign(target, obj); }
+function load({ off = false, now = Date.now() } = {}) {
+  st.off = off;
+  replace(opt, fresh(OPT_SHAPE));
+  replace(data, fresh(SAVE_SHAPE));
+  st.away = 0;
+  if (off) return (st.status = 'off');
+  const o = parse(get(optKey()));
+  if (o !== undefined) replace(opt, clean(OPT_SHAPE, o));
+  let status = 'new', raw = null;
+  const KEY = saveKey();
+  const text = get(KEY);
+  if (text !== null) {
+    const s = parse(text);
+    if (s && typeof s === 'object' && s.data && typeof s.data === 'object') { raw = s.data; status = 'loaded'; }
+    else { set(`${KEY}.broken`, text); status = 'broken'; note('warn', 'セーブがこわれていたので新しく始めた'); }
+  } else {
+    for (let v = CONFIG.saveVersion - 1; v >= 1; v--) {
+      const t = get(`${CONFIG.id}.v${v}`);
+      if (t === null) continue;
+      const s = parse(t);
+      try {
+        if (!s || !s.data) throw new Error('こわれている');
+        let d = s.data;
+        for (let k = v; k < CONFIG.saveVersion; k++) {
+          if (typeof MIGRATE[k] !== 'function') throw new Error(`MIGRATE[${k}] がない`);
+          d = MIGRATE[k](d);
+        }
+        raw = d; status = 'migrated';
+      } catch (e) {
+        note('error', `セーブの移しかえ v${v}：${e.message}`); set(`${CONFIG.id}.v${v}.broken`, t); status = 'broken';
+      }
+      break;
+    }
+  }
+  replace(data, clean(SAVE_SHAPE, raw));
+  if (data.lastAt) st.away = Math.max(0, Math.min(now - data.lastAt, CONFIG.offlineMaxHours * 3600e3));
+  if (status === 'migrated' || status === 'broken') write(now);
+  if (status === 'migrated') for (let v = CONFIG.saveVersion - 2; v >= 1; v--) del(`${CONFIG.id}.v${v}`);
+  return (st.status = status);
+}
+function write(now) {
+  data.lastAt = now;
+  const ok = set(saveKey(), JSON.stringify({ v: CONFIG.saveVersion, at: now, data }));
+  st.dirty = false; st.lastWrite = now;
+  return ok;
+}
+function markDirty() {
+  if (st.off) return;
+  st.dirty = true;
+  if (st.timer) return;
+  const wait = Math.max(0, 1000 - (Date.now() - st.lastWrite));
+  st.timer = setTimeout(() => { st.timer = null; flush(); }, wait);
+  if (st.timer && st.timer.unref) st.timer.unref();
+}
+function flush() { if (st.dirty) saveNow(); }
+function saveNow() {
+  if (st.off) return false;
+  if (st.timer) { clearTimeout(st.timer); st.timer = null; }
+  return write(Date.now());
+}
+function saveOpt() { if (!st.off) set(optKey(), JSON.stringify(opt)); }
+function resetAll() {
+  replace(data, fresh(SAVE_SHAPE));
+  if (st.off) return;
+  try {
+    const s = store(), keys = [];
+    for (let i = 0; s && i < s.length; i++) keys.push(s.key(i));
+    for (const k of keys) if (k && k.startsWith(`${CONFIG.id}.v`)) del(k);
+  } catch (e) { /* 消せなくても上書きする */ }
+  saveNow();
+}
+function snap() { return JSON.parse(JSON.stringify(data)); }
+function status() { return st.status; }
+function awayMs() { return st.away; }
+function isOff() { return st.off; }
+return { saveKey, data, opt, load, markDirty, flush, saveNow, saveOpt, resetAll, snap, status, awayMs, isOff };
+})();
+// src/core/screen.js
+__m["src/core/screen.js"] = (function () {
+const { CONFIG } = __m["src/data/config.js"];
+const { safe } = __m["src/core/log.js"];
+const info = { w: 0, h: 0, portrait: true, phone: true, inApp: false };
+const fns = [];
+let queued = false;
+function measure() {
+  const w = innerWidth, h = innerHeight, root = document.documentElement;
+  Object.assign(info, { w, h, portrait: h >= w, phone: Math.min(w, h) < 600, inApp: window.APP_PLATFORM === 'ios' });
+  root.style.setProperty('--vh', `${h}px`);
+  root.style.setProperty('--vw', `${w}px`);
+  root.classList.toggle('is-portrait', info.portrait);
+  root.classList.toggle('is-landscape', !info.portrait);
+  root.classList.toggle('is-phone', info.phone);
+  root.classList.toggle('is-tablet', !info.phone);
+  root.classList.toggle('is-app', info.inApp);
+  const want = CONFIG.orientation;
+  const wrong = want !== 'both' && info.phone && !info.inApp && (want === 'portrait' ? !info.portrait : info.portrait);
+  const rot = document.getElementById('rotate');
+  if (rot) rot.hidden = !wrong;
+}
+function queue() {
+  if (queued) return;
+  queued = true;
+  requestAnimationFrame(() => {
+    queued = false;
+    measure();
+    for (const f of fns) safe(() => f(info), 'resize');
+  });
+}
+function onResize(fn) { fns.push(fn); }
+function initScreen() {
+  document.documentElement.style.setProperty('--maxw', CONFIG.maxWidth ? `${CONFIG.maxWidth / 16}rem` : 'none');
+  measure();
+  addEventListener('resize', queue);
+  addEventListener('orientationchange', queue);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', queue);
+  const stop = (e) => e.preventDefault();
+  document.addEventListener('gesturestart', stop, { passive: false });
+  document.addEventListener('dblclick', stop, { passive: false });
+  document.addEventListener('contextmenu', stop);
+  document.addEventListener('touchmove', (e) => { if (e.scale !== undefined && e.scale !== 1) e.preventDefault(); }, { passive: false });
+}
+function fitCanvas(cv, w, h) {
+  const k = Math.min(2, window.devicePixelRatio || 1);
+  const W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k));
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  cv.style.width = `${w}px`;
+  cv.style.height = `${h}px`;
+  return k;
+}
+function reducedMotion() {
+  return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+return { info, onResize, initScreen, fitCanvas, reducedMotion };
+})();
+// src/core/loop.js
+__m["src/core/loop.js"] = (function () {
+const { safe } = __m["src/core/log.js"];
+const STEP = 1 / 60;
+const ticks = [], draws = [];
+const st = { on: false, paused: false, frozen: false, acc: 0, last: 0, time: 0, fps: 0, fpsT: 0, fpsN: 0 };
+function onTick(fn) { ticks.push(fn); }
+function onDraw(fn) { draws.push(fn); }
+function tick() {
+  st.time += STEP;
+  for (const f of ticks) safe(() => f(STEP), 'tick');
+}
+function draw() { for (const f of draws) safe(f, 'draw'); }
+function frame(t) {
+  requestAnimationFrame(frame);
+  const dt = st.last ? Math.min((t - st.last) / 1000, 0.1) : 0;
+  st.last = t;
+  st.fpsN++;
+  if (t - st.fpsT >= 1000) { st.fps = Math.round((st.fpsN * 1000) / (t - st.fpsT)); st.fpsN = 0; st.fpsT = t; }
+  if (!st.paused && !st.frozen) {
+    st.acc += dt;
+    let n = 0;
+    while (st.acc >= STEP && n < 6) { tick(); st.acc -= STEP; n++; }
+    if (n === 6) st.acc = 0;
+  }
+  draw();
+}
+function start() {
+  if (st.on) return;
+  st.on = true; st.last = 0;
+  requestAnimationFrame(frame);
+}
+function pause() { st.paused = true; }
+function resume() { st.paused = false; st.last = 0; st.acc = 0; }
+function freeze(on) { st.frozen = !!on; }
+function step(n = 1) { for (let i = 0; i < n; i++) tick(); draw(); }
+function fps() { return st.fps; }
+function time() { return st.time; }
+return { onTick, onDraw, start, pause, resume, freeze, step, fps, time };
+})();
+// src/core/scene.js
+__m["src/core/scene.js"] = (function () {
+const { safe, note } = __m["src/core/log.js"];
+const { onTick, onDraw } = __m["src/core/loop.js"];
+const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+const scenes = {};
+const st = { cur: null, name: '', changing: false, pending: null, at: -1e9, hooks: [] };
+function addScene(name, def) {
+  scenes[name] = def;
+  if (def.el) def.el.hidden = true;
+}
+function go(name, params) {
+  if (!scenes[name]) { note('error', `場面がない：${name}`); return false; }
+  if (st.changing) { st.pending = [name, params]; return true; }
+  st.changing = true;
+  try {
+    const prev = st.cur;
+    if (prev) {
+      safe(() => prev.leave && prev.leave(), `leave ${st.name}`);
+      if (prev.el) prev.el.hidden = true;
+    }
+    st.cur = scenes[name]; st.name = name; st.at = now();
+    const el = st.cur.el;
+    if (el) { el.hidden = false; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); }
+    safe(() => st.cur.enter && st.cur.enter(params || {}), `enter ${name}`);
+    for (const f of st.hooks) safe(() => f(name), 'onChange');
+  } finally {
+    st.changing = false;
+  }
+  if (st.pending) { const [n, p] = st.pending; st.pending = null; go(n, p); }
+  return true;
+}
+function onChange(fn) { st.hooks.push(fn); }
+function current() { return st.name; }
+function names() { return Object.keys(scenes); }
+function isChanging() { return st.changing; }
+function sinceChange() { return now() - st.at; }
+onTick((dt) => { if (st.cur && st.cur.tick) st.cur.tick(dt); });
+onDraw(() => { if (st.cur && st.cur.draw) st.cur.draw(); });
+return { addScene, go, onChange, current, names, isChanging, sinceChange };
+})();
+// src/core/input.js
+__m["src/core/input.js"] = (function () {
+const { CONFIG } = __m["src/data/config.js"];
+const { safe } = __m["src/core/log.js"];
+const TAP_MOVE = 10, TAP_MS = 300, SWIPE_MOVE = 30, SWIPE_MS = 400, STICK_R = 50;
+function classify(dx, dy, ms, swipe = true) {
+  const d = Math.hypot(dx, dy);
+  if (d <= TAP_MOVE && ms <= TAP_MS) return { type: 'tap' };
+  if (swipe && d >= SWIPE_MOVE && ms <= SWIPE_MS) {
+    const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+    return { type: 'swipe', dir };
+  }
+  return null;
+}
+function stickVec(dx, dy) {
+  const d = Math.hypot(dx, dy);
+  if (d < 4) return { x: 0, y: 0 };
+  const k = Math.min(1, d / STICK_R) / d;
+  return { x: dx * k, y: dy * k };
+}
+const bound = new Set();
+function releaseAll() { for (const b of bound) b.release(); }
+function bindInput(el, h = {}) {
+  const use = new Set(CONFIG.input);
+  const ptrs = new Map();
+  let stickId = null, base = null, knob = null, glows = 0;
+  const pos = (e) => { const r = el.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, w: r.width, h: r.height }; };
+  const call = (name, ...a) => { if (h[name]) safe(() => h[name](...a), `input.${name}`); };
+  const glow = (p) => {
+    if (!CONFIG.tapGlow || glows >= 8) return;
+    const g = document.createElement('i');
+    g.className = 'tapglow'; g.style.left = `${p.x}px`; g.style.top = `${p.y}px`;
+    el.appendChild(g); glows++;
+    setTimeout(() => { g.remove(); glows--; }, 420);
+  };
+  const stickUi = (p) => {
+    if (!base) {
+      base = document.createElement('div'); base.className = 'stick';
+      knob = document.createElement('div'); knob.className = 'stick-knob';
+      base.appendChild(knob); el.appendChild(base);
+    }
+    base.hidden = !p;
+    if (p) { base.style.left = `${p.x}px`; base.style.top = `${p.y}px`; knob.style.transform = 'translate(0px, 0px)'; }
+  };
+  const endStick = () => { if (stickId === null) return; stickId = null; stickUi(null); call('stick', 0, 0); };
+  const down = (e) => {
+    const p = pos(e);
+    try { el.setPointerCapture(e.pointerId); } catch (err) { /* なくてよい */ }
+    if (use.has('stick') && stickId === null && p.x < p.w * 0.5 && p.y > p.h * 0.5) {
+      stickId = e.pointerId; ptrs.set(e.pointerId, { x0: p.x, y0: p.y, t0: performance.now(), stick: true });
+      stickUi(p);
+      return;
+    }
+    ptrs.set(e.pointerId, { x0: p.x, y0: p.y, t0: performance.now() });
+    call('down', p.x, p.y);
+  };
+  const move = (e) => {
+    const s = ptrs.get(e.pointerId);
+    if (!s || !s.stick) return;
+    const p = pos(e), v = stickVec(p.x - s.x0, p.y - s.y0);
+    if (knob) knob.style.transform = `translate(${v.x * STICK_R}px, ${v.y * STICK_R}px)`;
+    call('stick', v.x, v.y);
+  };
+  const up = (e) => {
+    const s = ptrs.get(e.pointerId);
+    if (!s) return;
+    ptrs.delete(e.pointerId);
+    if (s.stick) { endStick(); return; }
+    const p = pos(e), r = classify(p.x - s.x0, p.y - s.y0, performance.now() - s.t0, use.has('swipe'));
+    if (r && r.type === 'tap') { glow(p); call('tap', p.x, p.y); }
+    else if (r && r.type === 'swipe') call('swipe', r.dir);
+  };
+  const cancel = (e) => { const s = ptrs.get(e.pointerId); ptrs.delete(e.pointerId); if (s && s.stick) endStick(); };
+  el.addEventListener('pointerdown', down);
+  el.addEventListener('pointermove', move);
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', cancel);
+  el.addEventListener('lostpointercapture', cancel);
+  const api = {
+    release() { ptrs.clear(); endStick(); },
+    destroy() {
+      api.release(); bound.delete(api);
+      el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', cancel);
+      el.removeEventListener('lostpointercapture', cancel);
+    },
+  };
+  bound.add(api);
+  return api;
+}
+return { TAP_MOVE, classify, stickVec, releaseAll, bindInput };
+})();
+// src/core/art.js
+__m["src/core/art.js"] = (function () {
+const { note } = __m["src/core/log.js"];
+const urls = new Map(), imgs = new Map();
+function hasMedia(name) {
+  if (typeof document === 'undefined') return false;
+  if (window.__MEDIA_URL) return !!window.__MEDIA_URL[name];
+  return !!document.getElementById(`m:${name}`);
+}
+function blobOf(name) {
+  const el = document.getElementById(`m:${name}`);
+  if (!el) return null;
+  const bin = atob(el.textContent.trim()), a = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+  el.textContent = '';
+  return new Blob([a], { type: el.dataset.type });
+}
+function mediaUrl(name) {
+  if (urls.has(name)) return urls.get(name);
+  let u = null;
+  try {
+    if (window.__MEDIA_URL) u = window.__MEDIA_URL[name] || null;
+    else { const b = blobOf(name); if (b) u = URL.createObjectURL(b); }
+  } catch (e) { note('error', `絵や音をほどけない：${name}`); }
+  if (!u) note('error', `絵や音がない：${name}`);
+  urls.set(name, u);
+  return u;
+}
+function img(name) {
+  if (imgs.has(name)) return imgs.get(name);
+  const p = new Promise((ok) => {
+    const u = mediaUrl(name);
+    if (!u) { ok(null); return; }
+    const im = new Image();
+    im.onload = () => ok(im);
+    im.onerror = () => { note('error', `絵を読めない：${name}`); ok(null); };
+    im.src = u;
+  });
+  imgs.set(name, p);
+  return p;
+}
+async function mediaBuffer(name) {
+  const u = mediaUrl(name);
+  if (!u) return null;
+  try { const r = await fetch(u); return await r.arrayBuffer(); } catch (e) { note('error', `読めない：${name}`); return null; }
+}
+return { hasMedia, mediaUrl, img, mediaBuffer };
+})();
+// src/data/sounds.js
+__m["src/data/sounds.js"] = (function () {
+const SFX = {
+  tap: { wave: 'triangle', vol: 0.25, notes: [[660, 0, 0.05]] },
+  coin: { wave: 'square', vol: 0.1, notes: [[988, 0, 0.05], [1319, 0.05, 0.09]] },
+  gold: { wave: 'square', vol: 0.1, notes: [[1047, 0, 0.05], [1319, 0.05, 0.05], [1568, 0.1, 0.12]] },
+  buy: { wave: 'triangle', vol: 0.3, notes: [[523, 0, 0.07], [784, 0.07, 0.12]] },
+  ng: { wave: 'sawtooth', vol: 0.08, notes: [[196, 0, 0.1], [175, 0.1, 0.12]] },
+  end: { wave: 'triangle', vol: 0.3, notes: [[784, 0, 0.1], [659, 0.1, 0.1], [523, 0.2, 0.25]] },
+};
+const arp = (chords, every, len) => chords.flatMap((c, i) => c.map((m, j) => [i * c.length * every + j * every, m, len]));
+const bass = (roots, each) => roots.map((m, i) => [i * each, m, each - 1]);
+const CHORDS = [[60, 64, 67, 72], [57, 60, 64, 69], [53, 57, 60, 65], [55, 59, 62, 67]];
+const MUSIC = {
+  title: { bpm: 92, steps: 32, parts: [
+    { wave: 'triangle', vol: 0.16, notes: arp(CHORDS, 2, 2) },
+    { wave: 'sine', vol: 0.2, notes: bass([48, 45, 41, 43], 8) },
+  ] },
+  play: { bpm: 128, steps: 32, parts: [
+    { wave: 'square', vol: 0.05, notes: arp(CHORDS, 2, 1) },
+    { wave: 'triangle', vol: 0.2, notes: bass([36, 33, 29, 31], 8) },
+  ] },
+};
+return { SFX, MUSIC };
+})();
+// src/core/sound.js
+__m["src/core/sound.js"] = (function () {
+const { opt, saveOpt } = __m["src/core/save.js"];
+const { hasMedia, mediaBuffer } = __m["src/core/art.js"];
+const { SFX, MUSIC } = __m["src/data/sounds.js"];
+const { note, safe } = __m["src/core/log.js"];
+const MIN_GAP = 0.04, MAX_VOICES = 12, RETRY = [60, 250, 700, 1500], CHECK = [900, 2200];
+const st = { ctx: null, master: null, se: null, bg: null, bufs: {}, loading: {}, last: {}, voices: 0,
+  want: null, playing: null, src: null, fade: null, wake: [], kicking: false, ready: false };
+const vol = (v) => Math.pow(Math.max(0, Math.min(100, v)) / 100, 1.5);
+function applyVol() {
+  if (!st.ctx) return;
+  st.master.gain.value = opt.mute ? 0 : 1;
+  st.se.gain.value = vol(opt.se);
+  st.bg.gain.value = vol(opt.bgm) * 0.7;
+}
+function resumeNow() {
+  const c = st.ctx;
+  if (!c || document.hidden || c.state === 'running' || c.state === 'closed') return;
+  try { const r = c.resume(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* 何もしない */ }
+}
+function stallCheck() {
+  const c = st.ctx;
+  if (!c || document.hidden || c.state !== 'running' || st.kicking) return;
+  const t0 = c.currentTime;
+  setTimeout(() => {
+    if (!st.ctx || document.hidden || c.state !== 'running' || st.kicking || c.currentTime !== t0) return;
+    st.kicking = true;
+    const done = () => { st.kicking = false; resumeNow(); };
+    try { c.suspend().then(done, done); } catch (e) { st.kicking = false; }
+  }, 500);
+}
+function away() {
+  for (const t of st.wake) clearTimeout(t);
+  st.wake = [];
+  if (!st.ctx) return;
+  if (document.hidden) { try { const r = st.ctx.suspend(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* 何もしない */ } }
+  else st.wake = RETRY.map((ms) => setTimeout(resumeNow, ms)).concat(CHECK.map((ms) => setTimeout(stallCheck, ms)));
+}
+function unlock() {
+  try {
+    if (!st.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const c = (st.ctx = new AC());
+      st.master = c.createGain(); st.master.connect(c.destination);
+      st.se = c.createGain(); st.se.connect(st.master);
+      st.bg = c.createGain(); st.bg.connect(st.master);
+      applyVol();
+      document.addEventListener('visibilitychange', away);
+      addEventListener('pageshow', away);
+      addEventListener('focus', away);
+      c.addEventListener('statechange', () => { if (!st.kicking && !document.hidden && c.state !== 'running' && c.state !== 'closed') away(); });
+      for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) document.addEventListener(ev, resumeNow, { capture: true, passive: true });
+      st.ready = true;
+      if (st.want) startBgm(st.want);
+    }
+    resumeNow();
+  } catch (e) { note('error', `音：${e && e.message}`); }
+}
+function initSound() {
+  const first = () => { for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) document.removeEventListener(ev, first, true); unlock(); };
+  for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) document.addEventListener(ev, first, { capture: true, passive: true });
+}
+function wave(kind, x) {
+  const f = x - Math.floor(x);
+  if (kind === 'square') return f < 0.5 ? 1 : -1;
+  if (kind === 'sawtooth') return 2 * f - 1;
+  if (kind === 'triangle') return 1 - 4 * Math.abs(f - 0.5);
+  return Math.sin(2 * Math.PI * x);
+}
+function render(def) {
+  const sr = st.ctx.sampleRate, step = 60 / def.bpm / 4, len = Math.round(def.steps * step * sr);
+  const buf = st.ctx.createBuffer(1, len, sr), d = buf.getChannelData(0);
+  for (const part of def.parts) {
+    for (const [s, midi, n] of part.notes) {
+      const f = 440 * Math.pow(2, (midi - 69) / 12), t0 = Math.round(s * step * sr), t1 = Math.min(len, t0 + Math.round(n * step * sr));
+      const dur = (t1 - t0) / sr;
+      for (let i = t0; i < t1; i++) {
+        const t = (i - t0) / sr, env = Math.min(1, t / 0.005) * Math.min(1, (dur - t) / 0.03) * Math.exp(-t * 3);
+        d[i] += part.vol * env * wave(part.wave, f * t);
+      }
+    }
+  }
+  return buf;
+}
+async function bufferOf(name) {
+  if (st.bufs[name]) return st.bufs[name];
+  if (st.loading[name]) return st.loading[name];
+  st.loading[name] = (async () => {
+    const raw = await mediaBuffer(name);
+    if (!raw || !st.ctx) return null;
+    const b = await new Promise((ok) => { const p = st.ctx.decodeAudioData(raw, ok, () => ok(null)); if (p && p.then) p.then(ok, () => ok(null)); });
+    st.bufs[name] = b;
+    return b;
+  })();
+  return st.loading[name];
+}
+function synth(def, t0) {
+  const c = st.ctx;
+  for (const [f, at, dur] of def.notes) {
+    const o = c.createOscillator(), g = c.createGain(), t = t0 + at;
+    o.type = def.wave; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(def.vol, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(st.se); o.start(t); o.stop(t + dur + 0.02);
+  }
+}
+function se(name) {
+  const c = st.ctx;
+  if (!c || opt.mute || opt.se <= 0 || c.state !== 'running') return;
+  safe(() => {
+    const t = c.currentTime;
+    if (t - (st.last[name] || -1) < MIN_GAP || st.voices >= MAX_VOICES) return;
+    st.last[name] = t;
+    if (hasMedia(name)) {
+      const b = st.bufs[name];
+      if (!b) { bufferOf(name); return; }
+      const s = c.createBufferSource(); s.buffer = b; s.connect(st.se);
+      st.voices++; s.onended = () => { st.voices--; };
+      s.start();
+    } else if (SFX[name]) {
+      st.voices++;
+      synth(SFX[name], t);
+      setTimeout(() => { st.voices--; }, 300);
+    } else note('error', `効果音がない：${name}`);
+  }, 'se');
+}
+async function startBgm(name) {
+  const c = st.ctx;
+  st.playing = name;
+  let b = null;
+  if (hasMedia(name)) b = await bufferOf(name);
+  else if (MUSIC[name]) b = st.bufs[name] || (st.bufs[name] = render(MUSIC[name]));
+  if (!b || st.want !== name || !st.ctx) return;
+  const s = c.createBufferSource(), g = c.createGain();
+  s.buffer = b; s.loop = true; s.connect(g); g.connect(st.bg);
+  g.gain.setValueAtTime(0, c.currentTime); g.gain.linearRampToValueAtTime(1, c.currentTime + 0.4);
+  s.start();
+  st.src = s; st.fade = g;
+}
+function bgm(name) {
+  if (st.want === name) return;
+  st.want = name || null;
+  if (!st.ctx) return;
+  safe(() => {
+    const c = st.ctx, old = st.src, g = st.fade;
+    if (old) { g.gain.cancelScheduledValues(c.currentTime); g.gain.setValueAtTime(g.gain.value, c.currentTime); g.gain.linearRampToValueAtTime(0, c.currentTime + 0.3); old.stop(c.currentTime + 0.32); }
+    st.src = null; st.fade = null; st.playing = null;
+    if (name) startBgm(name);
+  }, 'bgm');
+}
+function setMute(on) { opt.mute = !!on; saveOpt(); applyVol(); }
+function setVolume(kind, v) { if (kind === 'bgm' || kind === 'se') { opt[kind] = Math.round(Math.max(0, Math.min(100, Number(v) || 0))); saveOpt(); applyVol(); } }
+function soundState() { return { ready: st.ready, state: st.ctx ? st.ctx.state : 'none', bgm: st.playing, voices: st.voices }; }
+return { unlock, initSound, se, bgm, setMute, setVolume, soundState };
+})();
+// src/core/app.js
+__m["src/core/app.js"] = (function () {
+const { data, markDirty } = __m["src/core/save.js"];
+const { note, safe } = __m["src/core/log.js"];
+const W = () => (typeof window !== 'undefined' ? window : {});
+function call(name, ...a) {
+  const f = W()[name];
+  if (typeof f !== 'function') return false;
+  safe(() => f(...a), name);
+  return true;
+}
+function inApp() { return W().APP_PLATFORM === 'ios'; }
+function haptic(kind = 'light') { call('APP_HAPTIC', kind); }
+function share(text) {
+  if (call('APP_SHARE', text)) return true;
+  const n = W().navigator;
+  if (n && n.share) { n.share({ text }).catch(() => {}); return true; }
+  return false;
+}
+let asked = false;
+function review() { if (asked) return; asked = true; call('APP_REVIEW'); }
+function gcReady() { return W().APP_GAMECENTER === true; }
+function score(n) {
+  n = Math.max(0, Math.trunc(Number(n) || 0));
+  if (n > data.best) { data.best = n; markDirty(); }
+  call('APP_SCORE', data.best);
+}
+function achieve(id) {
+  if (!/^[a-z0-9_]{1,100}$/.test(id)) { note('error', `実績の id が使えない：${id}`); return; }
+  if (data.ach[id] !== 1) { data.ach[id] = 1; markDirty(); }
+  call('APP_ACHIEVE', id);
+}
+function openRanking() { call('APP_RANKING'); }
+function openAchievements() { call('APP_ACHIEVEMENTS'); }
+function notify(list) { return call('APP_NOTIFY_SET', list); }
+function keepAwake(on) { return call('APP_KEEP_AWAKE', !!on); }
+function resend() {
+  for (const id of Object.keys(data.ach)) call('APP_ACHIEVE', id);
+  if (data.best > 0) call('APP_SCORE', data.best);
+}
+function showGcButtons() {
+  if (typeof document === 'undefined') return;
+  for (const el of document.querySelectorAll('[data-gc]')) el.hidden = !gcReady();
+}
+function initApp() {
+  resend();
+  showGcButtons();
+  addEventListener('app-gamecenter', () => { resend(); showGcButtons(); });
+}
+return { inApp, haptic, share, review, gcReady, score, achieve, openRanking, openAchievements, notify, keepAwake, showGcButtons, initApp };
+})();
+// src/core/guide.js
+__m["src/core/guide.js"] = (function () {
+const { onDraw } = __m["src/core/loop.js"];
+let cur = null, ring = null, bubble = null;
+function ensure() {
+  if (ring) return;
+  ring = document.createElement('div'); ring.className = 'guide-ring'; ring.hidden = true;
+  bubble = document.createElement('div'); bubble.className = 'guide-bubble'; bubble.hidden = true;
+  document.body.append(ring, bubble);
+}
+function point(target, text) {
+  ensure();
+  cur = { target, text };
+  bubble.textContent = text;
+}
+function clearGuide() {
+  cur = null;
+  if (ring) { ring.hidden = true; bubble.hidden = true; }
+}
+function guiding() { return cur !== null; }
+onDraw(() => {
+  if (!cur) return;
+  const t = typeof cur.target === 'function' ? cur.target() : cur.target;
+  const r = t && (t.getBoundingClientRect ? (t.isConnected ? t.getBoundingClientRect() : null) : t);
+  if (!r || !r.width) { ring.hidden = true; bubble.hidden = true; return; }
+  const pad = 6;
+  Object.assign(ring.style, { left: `${r.left - pad}px`, top: `${r.top - pad}px`, width: `${r.width + pad * 2}px`, height: `${r.height + pad * 2}px` });
+  ring.hidden = false; bubble.hidden = false;
+  const bw = bubble.offsetWidth, bh = bubble.offsetHeight, W = innerWidth;
+  const above = r.top - bh - 14 > 40;
+  const x = Math.max(8, Math.min(W - bw - 8, r.left + r.width / 2 - bw / 2));
+  const y = above ? r.top - bh - 14 : r.top + r.height + 14;
+  bubble.style.left = `${x}px`; bubble.style.top = `${y}px`;
+});
+return { point, clearGuide, guiding };
+})();
+// src/core/hooks.js
+__m["src/core/hooks.js"] = (function () {
+const { names, go, current } = __m["src/core/scene.js"];
+const { step, fps, freeze } = __m["src/core/loop.js"];
+const { snap, saveNow, status } = __m["src/core/save.js"];
+const { errors } = __m["src/core/log.js"];
+function installHooks(extra = {}) {
+  const h = { ready: false, scenes: names, scene: current, go, freeze, step, fps, snap, saveNow, saveStatus: status, errors, ...extra };
+  window.__hina = h;
+  return h;
+}
+return { installHooks };
+})();
+// src/core/wallet.js
+__m["src/core/wallet.js"] = (function () {
+const { CONFIG } = __m["src/data/config.js"];
+const { data, markDirty } = __m["src/core/save.js"];
+const { note } = __m["src/core/log.js"];
+const whole = (n) => (typeof n === 'number' && Number.isFinite(n) ? Math.trunc(n) : 0);
+const okId = (id) => /^[\w-]{1,64}$/.test(String(id));
+function coin() { return data.wallet.coin; }
+function add(n) {
+  n = whole(n);
+  if (n <= 0) return false;
+  data.wallet.coin = Math.min(CONFIG.maxCoin, data.wallet.coin + n);
+  markDirty();
+  return true;
+}
+function spend(n, give) {
+  n = whole(n);
+  if (n <= 0 || data.wallet.coin < n) return false;
+  data.wallet.coin -= n;
+  try { if (give) give(); } catch (e) {
+    data.wallet.coin += n;
+    note('error', `買う：${e && e.message}（お金はもどした）`);
+    return false;
+  }
+  markDirty();
+  return true;
+}
+function once(marks, id, fn, what) {
+  if (!okId(id)) { note('error', `${what} の id が使えない：${id}`); return false; }
+  if (marks[id] === 1) return false;
+  marks[id] = 1;
+  try { if (fn) fn(); } catch (e) {
+    delete marks[id];
+    note('error', `${what} ${id}：${e && e.message}`);
+    return false;
+  }
+  markDirty();
+  return true;
+}
+function granted(id) { return data.got[id] === 1; }
+function grant(id, fn) {
+  if (data.got[id] !== 1 && Object.keys(data.got).length >= CONFIG.grantMax) {
+    note('error', `ごほうびの印が ${CONFIG.grantMax} こになったので、新しい id は受けない：${id}`);
+    return false;
+  }
+  return once(data.got, id, fn, 'ごほうび');
+}
+function grantRun(id, fn) {
+  const ok = once(data.runs, id, fn, '結果のごほうび');
+  const keys = Object.keys(data.runs);
+  if (keys.length > CONFIG.runKeep) for (const k of keys.slice(0, keys.length - CONFIG.runKeep)) delete data.runs[k];
+  return ok;
+}
+return { coin, add, spend, granted, grant, grantRun };
+})();
+// src/core/dev.js
+__m["src/core/dev.js"] = (function () {
+const { names, go, current } = __m["src/core/scene.js"];
+const { fps } = __m["src/core/loop.js"];
+const { errors } = __m["src/core/log.js"];
+const { add } = __m["src/core/wallet.js"];
+const { resetAll, status } = __m["src/core/save.js"];
+const { soundState } = __m["src/core/sound.js"];
+let box = null, timer = null;
+function render() {
+  const s = soundState(), errs = errors();
+  box.querySelector('[data-info]').textContent =
+    `${fps()}fps・場面 ${current()}・セーブ ${status()}・音 ${s.state}${s.bgm ? `（${s.bgm}）` : ''}・エラー ${errs.length}`;
+  box.querySelector('[data-errs]').textContent = errs.slice(-6).join('\n');
+}
+function open() {
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'dev';
+    box.innerHTML = '<p data-info></p><div data-go></div><p><button data-coin>コイン＋1000</button> <button data-reset>データを消す</button> <button data-close>とじる</button></p><pre data-errs></pre>';
+    for (const n of names()) {
+      const b = document.createElement('button'); b.textContent = n;
+      b.addEventListener('click', () => go(n, { dev: true }));
+      box.querySelector('[data-go]').appendChild(b);
+    }
+    box.querySelector('[data-coin]').addEventListener('click', () => add(1000));
+    box.querySelector('[data-reset]').addEventListener('click', () => { resetAll(); go('title'); });
+    box.querySelector('[data-close]').addEventListener('click', () => { box.hidden = true; clearInterval(timer); });
+    document.body.appendChild(box);
+  }
+  box.hidden = false;
+  render();
+  clearInterval(timer);
+  timer = setInterval(render, 500);
+}
+function initDev(on, button) {
+  if (on) { open(); return; }
+  if (!button) return;
+  const b = document.createElement('button');
+  b.id = 'devbtn'; b.textContent = '道具';
+  b.addEventListener('click', open);
+  document.body.appendChild(b);
+}
+return { initDev };
+})();
+// src/core/guard.js
+__m["src/core/guard.js"] = (function () {
+const { CONFIG } = __m["src/data/config.js"];
+const { note } = __m["src/core/log.js"];
+const { isChanging, sinceChange } = __m["src/core/scene.js"];
+const now = () => performance.now();
+const busyT = new Map();
+function busy(name, on = true) {
+  if (busyT.has(name)) { clearTimeout(busyT.get(name)); busyT.delete(name); }
+  if (!on) return;
+  const t = setTimeout(() => {
+    busyT.delete(name);
+    note('warn', `処理中「${name}」が ${CONFIG.busyTimeoutMs}ms でほどけた`);
+  }, CONFIG.busyTimeoutMs);
+  if (t && t.unref) t.unref();
+  busyT.set(name, t);
+}
+function isBusy(name) { return name ? busyT.has(name) : busyT.size > 0; }
+function act(el, fn, { gap = CONFIG.buttonGapMs, anyTime = false } = {}) {
+  let last = -1e9, acting = false;
+  const handler = async (ev) => {
+    const t = now();
+    if (acting || el.disabled || el.getAttribute('aria-disabled') === 'true') return false;
+    if (t - last < gap) return false;
+    if (!anyTime && (isChanging() || sinceChange() < CONFIG.afterChangeMs)) return false;
+    last = t; acting = true;
+    el.classList.add('is-acting');
+    let timer = null;
+    try {
+      const r = fn(ev);
+      if (r && typeof r.then === 'function') {
+        r.catch((e) => note('error', `ボタン：${e && e.message}`));
+        await Promise.race([r, new Promise((ok) => {
+          timer = setTimeout(() => { note('warn', `ボタンの処理が ${CONFIG.busyTimeoutMs}ms で終わらない`); ok(); }, CONFIG.busyTimeoutMs);
+        })]);
+      }
+    } catch (e) {
+      note('error', `ボタン：${e && e.message}`);
+    } finally {
+      if (timer) clearTimeout(timer);
+      acting = false;
+      el.classList.remove('is-acting');
+    }
+    return true;
+  };
+  el.addEventListener('click', handler);
+  return handler;
+}
+return { busy, isBusy, act };
+})();
+// src/core/ui.js
+__m["src/core/ui.js"] = (function () {
+const { act } = __m["src/core/guard.js"];
+let toastTimer = null;
+function toast(msg, ms = 1600) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, ms);
+}
+let pending = null, wired = false;
+function closeAsk() { close(false); }
+function close(answer) {
+  const el = document.getElementById('dialog');
+  if (el) el.hidden = true;
+  const p = pending; pending = null;
+  if (p) p(answer);
+}
+function ask(text, { ok = 'はい', cancel = 'やめる', danger = false } = {}) {
+  const el = document.getElementById('dialog');
+  if (!el) return Promise.resolve(false);
+  if (!wired) {
+    wired = true;
+    act(el.querySelector('[data-ok]'), () => close(true), { anyTime: true });
+    act(el.querySelector('[data-cancel]'), () => close(false), { anyTime: true });
+  }
+  close(false);
+  el.querySelector('[data-text]').textContent = text;
+  const b = el.querySelector('[data-ok]');
+  b.textContent = ok;
+  b.classList.toggle('danger', danger);
+  const c = el.querySelector('[data-cancel]');
+  c.hidden = cancel === null;
+  c.textContent = cancel || '';
+  el.hidden = false;
+  return new Promise((resolve) => { pending = resolve; });
+}
+function isAsking() { return pending !== null; }
+return { toast, closeAsk, ask, isAsking };
+})();
+// src/data/game.js
+__m["src/data/game.js"] = (function () {
+const { CONFIG } = __m["src/data/config.js"];
+const ROUND_SEC = 20;          // 1回の長さ
+const SPAWN_SEC = 0.55;        // 玉が出る間
+const BALL = { r: 26, life: 2.4, goldRate: 0.1, gold: 5 };
+const SWIPE_COOL = 3;          // スワイプ（オンのときだけ）で全部取ったあと、次まで
+const STICK_SPEED = 240;       // スティック（オンのときだけ）で動く速さ（px／秒）
+const COLORS = { red: '#d9553f', blue: '#3f78d9', gold: '#d9a93f' };
+const ITEMS = [
+  { id: 'red', name: '赤い玉', price: 0 },
+  { id: 'blue', name: '青い玉', price: 30 },
+  { id: 'gold', name: '金の玉', price: 120 },
+];
+const ACH = { first: `${CONFIG.id}_first`, coin50: `${CONFIG.id}_coin50`, shop: `${CONFIG.id}_shop` };
+const REVIEW_AT = 3;           // この回数あそんだ結果で、レビューのお願い
+const TEXT = {
+  howto: '出てくる玉をタップしてコインを集めよう。金の玉は5コイン。20秒で終わり。',
+  tutorial: '玉をタップしてね',
+  quit: 'やめてタイトルにもどる？このラウンドのコインはもらえないよ',
+  reset: 'セーブを消して最初からにする？音の設定は残るよ',
+  resetDone: 'セーブを消しました',
+  short: 'コインが足りないよ',
+  best: 'さいこう記録',
+};
+const shareText = (n) => `${CONFIG.name}で ${n} コイン集めたよ`;
+const boughtText = (name) => `${name}を買いました`;
+const CREDITS = [
+  '字：端末の字',
+  '音：コードで作った音',
+  '絵：コードで描いた絵',
+];
+return { ROUND_SEC, SPAWN_SEC, BALL, SWIPE_COOL, STICK_SPEED, COLORS, ITEMS, ACH, REVIEW_AT, TEXT, shareText, boughtText, CREDITS };
+})();
+// src/game/play.js
+__m["src/game/play.js"] = (function () {
+const { CONFIG } = __m["src/data/config.js"];
+const { ROUND_SEC, SPAWN_SEC, BALL, COLORS, SWIPE_COOL, STICK_SPEED, TEXT } = __m["src/data/game.js"];
+const { go } = __m["src/core/scene.js"];
+const { act } = __m["src/core/guard.js"];
+const { bindInput } = __m["src/core/input.js"];
+const { fitCanvas, onResize } = __m["src/core/screen.js"];
+const { makeRng, seed } = __m["src/core/rng.js"];
+const { data, markDirty } = __m["src/core/save.js"];
+const { se, bgm } = __m["src/core/sound.js"];
+const { haptic } = __m["src/core/app.js"];
+const { point, clearGuide } = __m["src/core/guide.js"];
+const { ask, closeAsk } = __m["src/core/ui.js"];
+function playScene(el) {
+  const field = el.querySelector('.field'), cv = field.querySelector('canvas'), cx = cv.getContext('2d');
+  const hudTime = el.querySelector('[data-time]'), hudGot = el.querySelector('[data-got]');
+  const stick = CONFIG.input.includes('stick');
+  const s = { balls: [], fx: [], t: 0, next: 0, got: 0, runId: '', rng: makeRng(1), w: 1, h: 1, k: 1, over: true, hold: false,
+    cool: 0, left: -1, me: { x: 0, y: 0, vx: 0, vy: 0 } };
+  const size = () => {
+    const r = field.getBoundingClientRect();
+    s.w = Math.max(1, r.width); s.h = Math.max(1, r.height); s.k = fitCanvas(cv, s.w, s.h);
+  };
+  onResize(() => { if (!el.hidden) size(); });
+  const take = (b) => {
+    const n = b.gold ? BALL.gold : 1;
+    s.got += n;
+    s.fx.push({ x: b.x, y: b.y, age: 0, txt: `+${n}` });
+    se(b.gold ? 'gold' : 'coin');
+    haptic('light');
+    hudGot.textContent = s.got;
+    if (!data.tutorial) { data.tutorial = true; markDirty(); clearGuide(); }
+  };
+  const hit = (x, y) => {
+    for (let i = s.balls.length - 1; i >= 0; i--) {
+      const b = s.balls[i];
+      if (Math.hypot(b.x - x, b.y - y) <= BALL.r + 10) { s.balls.splice(i, 1); take(b); return; }
+    }
+  };
+  const ballRect = () => {
+    const b = s.balls[0];
+    if (!b) return null;
+    const r = field.getBoundingClientRect();
+    return { left: r.left + b.x - BALL.r, top: r.top + b.y - BALL.r, width: BALL.r * 2, height: BALL.r * 2 };
+  };
+  bindInput(field, {
+    tap: (x, y) => { if (!s.over && !s.hold) hit(x, y); },
+    swipe: () => {
+      if (s.over || s.hold || s.cool > 0) return;
+      s.cool = SWIPE_COOL;
+      for (const b of s.balls.splice(0)) take(b);
+    },
+    stick: (x, y) => { s.me.vx = x; s.me.vy = y; },
+  });
+  act(el.querySelector('[data-quit]'), () => {
+    const my = (s.asking = (s.asking || 0) + 1);   // 連打で窓を開きなおしたときは、新しい窓の答えだけ使う
+    s.hold = true;
+    ask(TEXT.quit, { ok: 'やめる', cancel: 'つづける' }).then((yes) => {
+      if (my !== s.asking) return;
+      s.hold = false;
+      if (yes) go('title');
+    });
+  });
+  const end = () => {
+    s.over = true;
+    clearGuide();
+    se('end');
+    go('result', { got: s.got, runId: s.runId });
+  };
+  return {
+    el,
+    enter() {
+      size();
+      Object.assign(s, { balls: [], fx: [], t: 0, next: 0.2, got: 0, over: false, hold: false, cool: 0, left: -1 });
+      s.rng = makeRng(seed() + data.plays);
+      s.runId = `run-${data.plays + 1}`;
+      s.me.x = s.w / 2; s.me.y = s.h * 0.75; s.me.vx = 0; s.me.vy = 0;
+      hudGot.textContent = '0';
+      if (!data.tutorial) point(ballRect, TEXT.tutorial);
+      bgm('play');
+    },
+    leave() { s.over = true; clearGuide(); closeAsk(); },
+    tick(dt) {
+      if (s.over || s.hold) return;
+      s.t += dt;
+      s.cool = Math.max(0, s.cool - dt);
+      if (s.t >= s.next) {
+        s.next += SPAWN_SEC;
+        const r = BALL.r + 8;
+        if (s.w > r * 2 && s.h > r * 2) s.balls.push({ x: s.rng.range(r, s.w - r), y: s.rng.range(r, s.h - r), age: 0, gold: s.rng.next() < BALL.goldRate });
+      }
+      for (const b of s.balls) b.age += dt;
+      s.balls = s.balls.filter((b) => b.age < BALL.life);
+      for (const f of s.fx) f.age += dt;
+      s.fx = s.fx.filter((f) => f.age < 0.6);
+      if (stick) {
+        const m = s.me;
+        m.x = Math.max(16, Math.min(s.w - 16, m.x + m.vx * STICK_SPEED * dt));
+        m.y = Math.max(16, Math.min(s.h - 16, m.y + m.vy * STICK_SPEED * dt));
+        for (let i = s.balls.length - 1; i >= 0; i--) if (Math.hypot(s.balls[i].x - m.x, s.balls[i].y - m.y) < BALL.r + 16) take(s.balls.splice(i, 1)[0]);
+      }
+      const left = Math.max(0, Math.ceil(ROUND_SEC - s.t));
+      if (left !== s.left) { s.left = left; hudTime.textContent = left; }
+      if (s.t >= ROUND_SEC) end();
+    },
+    draw() {
+      cx.setTransform(s.k, 0, 0, s.k, 0, 0);
+      cx.clearRect(0, 0, s.w, s.h);
+      for (const b of s.balls) {
+        const a = Math.min(1, b.age / 0.15, (BALL.life - b.age) / 0.4);
+        cx.globalAlpha = Math.max(0, a);
+        cx.fillStyle = b.gold ? COLORS.gold : (COLORS[data.color] || COLORS.red);
+        cx.beginPath(); cx.arc(b.x, b.y, BALL.r, 0, Math.PI * 2); cx.fill();
+        cx.fillStyle = 'rgba(255,255,255,0.35)';
+        cx.beginPath(); cx.arc(b.x - BALL.r * 0.35, b.y - BALL.r * 0.35, BALL.r * 0.3, 0, Math.PI * 2); cx.fill();
+      }
+      cx.globalAlpha = 1;
+      if (stick) { cx.fillStyle = '#e8edf5'; cx.fillRect(s.me.x - 14, s.me.y - 14, 28, 28); }
+      cx.font = 'bold 18px system-ui, sans-serif';
+      cx.textAlign = 'center';
+      for (const f of s.fx) {
+        cx.globalAlpha = 1 - f.age / 0.6;
+        cx.fillStyle = '#ffe28a';
+        cx.fillText(f.txt, f.x, f.y - 20 - f.age * 40);
+      }
+      cx.globalAlpha = 1;
+    },
+  };
+}
+return { playScene };
+})();
+// src/game/result.js
+__m["src/game/result.js"] = (function () {
+const { ACH, REVIEW_AT, TEXT, shareText } = __m["src/data/game.js"];
+const { go } = __m["src/core/scene.js"];
+const { act } = __m["src/core/guard.js"];
+const { data } = __m["src/core/save.js"];
+const { add, grantRun } = __m["src/core/wallet.js"];
+const { bgm } = __m["src/core/sound.js"];
+const { achieve, score, review, share, inApp, openRanking } = __m["src/core/app.js"];
+function resultScene(el) {
+  const q = (k) => el.querySelector(`[data-${k}]`);
+  let last = 0;
+  act(q('again'), () => go('play'));
+  act(q('home'), () => go('title'));
+  act(q('rank'), () => openRanking());
+  act(q('share'), () => { share(shareText(last)); });
+  return {
+    el,
+    enter(p) {
+      const got = Number.isFinite(p.got) ? Math.max(0, Math.trunc(p.got)) : 25;
+      const best = got > data.best;
+      const first = grantRun(p.runId || 'run-sample', () => { data.plays += 1; add(got); });
+      score(got);
+      achieve(ACH.first);
+      if (got >= 50) achieve(ACH.coin50);
+      if (first && data.plays === REVIEW_AT) review();
+      last = got;
+      q('got').textContent = got;
+      q('best').textContent = best ? `${TEXT.best}を こうしん` : `${TEXT.best} ${data.best}`;
+      q('share').hidden = !(inApp() || (navigator.share && true));
+      bgm('title');
+    },
+  };
+}
+return { resultScene };
+})();
+// src/game/shop.js
+__m["src/game/shop.js"] = (function () {
+const { ITEMS, ACH, TEXT, boughtText } = __m["src/data/game.js"];
+const { go } = __m["src/core/scene.js"];
+const { act } = __m["src/core/guard.js"];
+const { data, markDirty } = __m["src/core/save.js"];
+const { coin, spend } = __m["src/core/wallet.js"];
+const { se } = __m["src/core/sound.js"];
+const { achieve } = __m["src/core/app.js"];
+const { toast } = __m["src/core/ui.js"];
+function shopScene(el) {
+  const list = el.querySelector('[data-list]'), coinEl = el.querySelector('[data-coin]');
+  act(el.querySelector('[data-back]'), () => go('title'));
+  const owned = (it) => it.price === 0 || data.items[it.id] === 1;
+  const press = (it) => {
+    if (owned(it)) { data.color = it.id; markDirty(); se('tap'); render(); return; }
+    const ok = spend(it.price, () => { data.items[it.id] = 1; data.color = it.id; achieve(ACH.shop); });
+    if (ok) { se('buy'); toast(boughtText(it.name)); } else { se('ng'); toast(TEXT.short); }
+    render();
+  };
+  const render = () => {
+    coinEl.textContent = coin();
+    list.textContent = '';
+    for (const it of ITEMS) {
+      const row = document.createElement('li');
+      const name = document.createElement('span'); name.textContent = it.name;
+      const b = document.createElement('button'); b.className = 'btn small';
+      b.textContent = data.color === it.id ? '使っている' : owned(it) ? '使う' : `${it.price} コイン`;
+      b.disabled = data.color === it.id;
+      act(b, () => press(it));
+      row.append(name, b);
+      list.appendChild(row);
+    }
+  };
+  return { el, enter: render };
+}
+return { shopScene };
+})();
+// src/game/settings.js
+__m["src/game/settings.js"] = (function () {
+const { TEXT, CREDITS } = __m["src/data/game.js"];
+const { go } = __m["src/core/scene.js"];
+const { act } = __m["src/core/guard.js"];
+const { opt, resetAll } = __m["src/core/save.js"];
+const { setMute, setVolume, se } = __m["src/core/sound.js"];
+const { ask, toast } = __m["src/core/ui.js"];
+function settingsScene(el) {
+  const q = (k) => el.querySelector(`[data-${k}]`);
+  const mute = q('mute'), bgmIn = q('bgm'), seIn = q('se');
+  const show = () => {
+    mute.textContent = opt.mute ? 'オフ' : 'オン';
+    mute.setAttribute('aria-pressed', String(!opt.mute));
+    bgmIn.value = opt.bgm; seIn.value = opt.se;
+  };
+  act(mute, () => { setMute(!opt.mute); show(); }, { gap: 200 });
+  bgmIn.addEventListener('input', () => setVolume('bgm', bgmIn.value));
+  seIn.addEventListener('input', () => setVolume('se', seIn.value));
+  seIn.addEventListener('change', () => se('coin'));
+  act(q('credits'), () => { ask(CREDITS.join('\n'), { ok: 'とじる', cancel: null }); });
+  act(q('reset'), () => {
+    ask(TEXT.reset, { ok: '消す', cancel: 'やめる', danger: true }).then((yes) => {
+      if (!yes) return;
+      resetAll();
+      toast(TEXT.resetDone);
+      go('title');
+    });
+  });
+  act(q('back'), () => go('title'));
+  return { el, enter: show };
+}
+return { settingsScene };
+})();
+// src/game/index.js
+__m["src/game/index.js"] = (function () {
+const { addScene, go } = __m["src/core/scene.js"];
+const { act } = __m["src/core/guard.js"];
+const { data } = __m["src/core/save.js"];
+const { coin } = __m["src/core/wallet.js"];
+const { bgm } = __m["src/core/sound.js"];
+const { ask } = __m["src/core/ui.js"];
+const { openRanking } = __m["src/core/app.js"];
+const { TEXT } = __m["src/data/game.js"];
+const { playScene } = __m["src/game/play.js"];
+const { resultScene } = __m["src/game/result.js"];
+const { shopScene } = __m["src/game/shop.js"];
+const { settingsScene } = __m["src/game/settings.js"];
+const $ = (id) => document.getElementById(id);
+function setupGame() {
+  addScene('title', {
+    el: $('sc-title'),
+    enter() { $('t-coin').textContent = coin(); bgm('title'); },
+  });
+  act($('b-start'), () => go('play'));
+  act($('b-shop'), () => go('shop'));
+  act($('b-settings'), () => go('settings'));
+  act($('b-howto'), () => { ask(TEXT.howto, { ok: 'とじる', cancel: null }); });
+  act($('b-rank'), () => openRanking());
+  addScene('play', playScene($('sc-play')));
+  addScene('result', resultScene($('sc-result')));
+  addScene('shop', shopScene($('sc-shop')));
+  addScene('settings', settingsScene($('sc-settings')));
+}
+function shotSave() {
+  Object.assign(data, { best: 58, plays: 12, color: 'blue', tutorial: true });
+  data.wallet.coin = 345;
+  data.items.blue = 1;
+}
+return { setupGame, shotSave };
+})();
+// src/main.js
+__m["src/main.js"] = (function () {
+const { CONFIG } = __m["src/data/config.js"];
+const { catchAll } = __m["src/core/log.js"];
+const { setSeed } = __m["src/core/rng.js"];
+const { load, flush } = __m["src/core/save.js"];
+const { initScreen } = __m["src/core/screen.js"];
+const { start, pause, resume, freeze, step } = __m["src/core/loop.js"];
+const { go, names } = __m["src/core/scene.js"];
+const { releaseAll } = __m["src/core/input.js"];
+const { initSound } = __m["src/core/sound.js"];
+const { initApp } = __m["src/core/app.js"];
+const { clearGuide } = __m["src/core/guide.js"];
+const { installHooks } = __m["src/core/hooks.js"];
+const { initDev } = __m["src/core/dev.js"];
+const { setupGame, shotSave } = __m["src/game/index.js"];
+catchAll();
+const q = new URLSearchParams(location.search);
+const fixed = q.get('scene') || '';
+if (fixed || q.has('seed')) setSeed(Number(q.get('seed')) || 7);
+load({ off: !!fixed });
+initScreen();
+initSound();
+setupGame();
+initApp();
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { pause(); releaseAll(); flush(); } else resume();
+});
+addEventListener('pagehide', () => { releaseAll(); flush(); });
+addEventListener('blur', releaseAll);
+addEventListener('orientationchange', releaseAll);
+function shot() {
+  const m = /(?:^|[#&])shot=([\w-]+)/.exec(location.hash);
+  if (!navigator.webdriver || !m || !names().includes(m[1])) return false;
+  setSeed(7);
+  load({ off: true });
+  shotSave();
+  clearGuide();
+  freeze(false);
+  go(m[1], { shot: true });
+  step(60);
+  freeze(true);
+  return true;
+}
+addEventListener('hashchange', shot);
+const hooks = installHooks({ cfg: { id: CONFIG.id, saveVersion: CONFIG.saveVersion, start: CONFIG.start } });
+start();
+if (!shot()) {
+  const first = fixed && names().includes(fixed) ? fixed : CONFIG.start;
+  go(first, { fixed: !!fixed });
+}
+initDev(q.get('dev') === '1', !!window.__ARTIFACT);
+document.documentElement.classList.add('is-ready');
+hooks.bootMs = Math.round(performance.now());   // 起動にかかった時間（tools/perf.py が見る）
+hooks.ready = true;
+return {  };
+})();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+# かきあて！お絵描きバトル（kakiate）
+
+担当のチャットは【kakiate】。ひな形 v1.2 から作った（juice0402/game-hinagata）。企画と決まりはプロジェクトの資料（claude/kakiate-game-idea.md）。
+
+## まず読む
+- docs/MAP.md（地図）→ 検索 → その範囲だけ読む → Edit で変わる所だけ（プロジェクトの claude/code-rules.md）
+
+## 作りの決まり
+- 直すのは src/ と media/。index.html（と assets/）は `node tools/build.mjs` が作る（手で直さない・読まない）
+- 中身を足すだけの直しは src/data/ だけで。src/core はひな形の部品（直したら【hinagata】に1行で伝える）
+- 書き方はビルドの決まり（docs/MAP.md）。1ファイル400行まで。base64 を src に書かない
+- 連打の守り（審査の人は iPad で連打する）：ボタンは act・お金は wallet（spend・grant・grantRun）・場面は go・案内は guide（画面をふさがない）
+- セーブのキー kakiate.v1。項目を足すだけなら版はそのまま。名前や意味を変える・消すときは config.js の saveVersion を上げ、save-migrate.js と tests/fixtures/save-v<前の版>.json
+- 絵と音は src/data/media.js の表から（A か C・claude/game-art-rule.md）。ゲームの中の絵は Codex（art-irai）
+- 確かめ：`npm test`・`python3 tools/shot.py --sizes all`（9つの大きさ）
+- 公開・ライセンスなし。ほかのゲームの名前や「〇〇風」を、コード・コメント・issue・PR に書かない

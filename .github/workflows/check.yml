@@ -1,0 +1,48 @@
+# PR と main の点検（公開のリポジトリなので無料）：テスト・ビルドとずれていないか・9つの大きさのスクショ・連打
+name: check
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: テスト（npm test）
+        run: npm test
+      - name: ビルドとずれていないか（src を直したら node tools/build.mjs）
+        run: node tools/build.mjs --check
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 画面を動かす道具を入れる
+        run: |
+          pip install --quiet playwright pillow
+          python -m playwright install --with-deps chromium
+      - name: スクショ（9つの大きさ・エラーがあれば落とす）
+        run: python3 tools/shot.py --sizes all --out tools/out
+      - name: WebKit でも（iPhone・iPad と同じエンジン・エラーがあれば落とす）
+        run: |
+          python -m playwright install --with-deps webkit
+          python3 tools/shot.py --sizes phone,air --webkit --out tools/out-webkit
+      - name: 連打（tools/mash.py があるとき）
+        run: if [ -f tools/mash.py ]; then python3 tools/mash.py 20; fi
+      - name: セーブ（tools/savecheck.py があるとき）
+        run: if [ -f tools/savecheck.py ]; then python3 tools/savecheck.py; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: tools/out/shots.png
+          if-no-files-found: ignore

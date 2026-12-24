@@ -1,0 +1,52 @@
+{
+  "bundleId": "com.asobi-talk.kakiate",
+  "version": "1.0",
+  "name": {
+    "ja": "かきあて！お絵描きバトル",
+    "en": "<英語の名前>"
+  },
+  "game": {
+    "repo": "juice0402/<リポジトリ名>",
+    "ref": "<main のコミット>",
+    "file": "index.html"
+  },
+  "origin": "scheme",
+  "languages": [
+    "ja"
+  ],
+  "langGlobals": [],
+  "devices": [
+    "iphone",
+    "ipad"
+  ],
+  "iphoneOrientation": "portrait",
+  "safeArea": "ignore",
+  "zoom": "none",
+  "background": "#1B2230",
+  "category": "public.app-category.casual-games",
+  "store": {
+    "primaryCategory": "GAMES",
+    "subcategories": [
+      "GAMES_CASUAL"
+    ],
+    "copyright": "2026 Hanpen (asobi-talk.com)",
+    "thirdPartyContent": true
+  },
+  "privacy": {
+    "stored": {
+      "ja": "あそんだ記録（コイン・最高記録・持ち物）と、せってい",
+      "en": "your play record (coins, best score and items) and your settings"
+    }
+  },
+  "screenshots": {
+    "languages": [
+      "ja"
+    ],
+    "scenes": [
+      { "name": "1-title", "wait": 2, "js": "location.hash='shot=title'" },
+      { "name": "2-play", "wait": 2, "js": "location.hash='shot=play'" },
+      { "name": "3-result", "wait": 2, "js": "location.hash='shot=result'" },
+      { "name": "4-shop", "wait": 2, "js": "location.hash='shot=shop'" }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "kakiate",
+  "private": true,
+  "type": "module",
+  "description": "かきあて！お絵描きバトル",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "check": "node tools/build.mjs --check",
+    "test": "node --test tests/*.test.mjs"
+  }
+}

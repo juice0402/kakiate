@@ -1,0 +1,33 @@
+{
+  "leaderboard": {
+    "id": "kakiate_best",
+    "name": {"ja": "さいこうきろく", "en-US": "Best Score"},
+    "suffix": {"ja": "コイン", "en-US": " coins"}
+  },
+  "achievements": [
+    {
+      "id": "kakiate_first",
+      "points": 10,
+      "hidden": false,
+      "image": "achievements/kakiate_first.png",
+      "ja": {"name": "はじめの一回", "before": "1回あそぶ", "after": "1回あそんだ"},
+      "en-US": {"name": "First Round", "before": "Play one round", "after": "Played one round"}
+    },
+    {
+      "id": "kakiate_coin50",
+      "points": 25,
+      "hidden": false,
+      "image": "achievements/kakiate_coin50.png",
+      "ja": {"name": "コイン50枚", "before": "1回で50コイン集める", "after": "1回で50コイン集めた"},
+      "en-US": {"name": "Fifty Coins", "before": "Collect 50 coins in one round", "after": "Collected 50 coins in one round"}
+    },
+    {
+      "id": "kakiate_shop",
+      "points": 10,
+      "hidden": false,
+      "image": "achievements/kakiate_shop.png",
+      "ja": {"name": "はじめての買い物", "before": "お店で1つ買う", "after": "お店で1つ買った"},
+      "en-US": {"name": "First Purchase", "before": "Buy something at the shop", "after": "Bought something at the shop"}
+    }
+  ]
+}
