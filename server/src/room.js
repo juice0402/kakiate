@@ -1,7 +1,7 @@
 // 対戦の部屋（Durable Object・部屋1つに1つ）。ここは通信と保存だけ。きまりは logic.js と src/rules/match.js
 // サーバーの時刻で操作を受け付ける前に、部屋の期限と試合の状態を確認する。
 // つながっているかは ping で見る：'{"t":"ping"}' には部屋を起こさずに自動で返事（setWebSocketAutoResponse）。その時刻と入った時刻で「さいごに便りが来た時」を知る
-// 保存は3つに分ける（毎回ぜんぶ書かない）：room＝部屋と試合の数字／art＝いまのセットの絵／gal＝終わったセットの絵。変わった行だけ書く
+// 保存は席ごとに分ける（毎回ぜんぶ書かない）：room＝部屋と試合の数字／art0・art1＝いまのセットの絵／gal＝終わったセットの絵。変わった行だけ書く
 // サーバーを起こす回数と書きこみを数える道具：node tools/servercost.mjs（直したら前とあとをくらべる）
 import { MATCH_V, tick, nextWake, draw, finalArt, answer, reveal, advance, vote, again, view } from '../../src/rules/match.js';
 import { NET } from '../../src/data/net.js';
@@ -17,24 +17,44 @@ export class Room {
     this.coreAt = 0; this.pollAt = 0; this.alarmAt = undefined;   // メモリだけ（眠ると消える）：部屋の行を書いた時・次の見回り・かかっている目ざまし
     state.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}'));
     state.blockConcurrencyWhile(async () => {
-      const m = await state.storage.get(['room', 'art', 'gal']);
+      const m = await state.storage.get(['room', 'art0', 'art1', 'gal']);
       this.room = m.get('room') || null;
+      // k6で進行中の試合だけ旧形式の絵を一度読み、部屋と両席をまとめて移す。
+      if (this.room?.M?.v === 3 && MATCH_V === 4) {
+        const M = this.room.M;
+        M.art = (await state.storage.get('art')) || [[], []];
+        M.gallery = m.get('gal') || [];
+        M.v = MATCH_V;
+        await this.save('migrate');
+        return;
+      }
       if (this.room && this.room.M && this.room.M.v !== MATCH_V) this.room = null;   // きまりが変わる前の部屋は、ないものにする
-      if (this.room && this.room.M) { this.room.M.art = m.get('art') || [[], []]; this.room.M.gallery = m.get('gal') || []; }
+      if (this.room && this.room.M) {
+        const R = this.room, M = R.M;
+        M.gallery = m.get('gal') || [];
+        M.art = [0, 1].map(i => {
+          const row = m.get('art' + i);
+          if (!row || row.begin !== M.begin || row.round !== M.round || !M.players[i]) return [];
+          R.activeAt = Math.max(R.activeAt, row.activeAt);
+          Object.assign(M.players[i], { rev: row.rev, sync: row.sync });
+          return row.lines;
+        });
+      }
     });
   }
-  // what：'core'＝部屋の行だけ／'art'＝いまの絵も／'gal'＝終わったセットの絵も／'all'＝3つとも
+  // what：'core'＝部屋の行だけ／0・1＝その席の絵も／'gal'＝終わったセットの絵も
   save(what = 'core') {
     const R = this.room, M = R.M, puts = { room: M ? { ...R, M: { ...M, art: null, gallery: null } } : R };
-    if (M && (what === 'art' || what === 'all')) puts.art = M.art;
-    if (M && (what === 'gal' || what === 'all')) puts.gal = M.gallery;
+    if (M && (what === 0 || what === 1)) Object.assign(puts, this.artRow(what));
+    if (M && what === 'migrate' && M.players.length === 2) Object.assign(puts, this.artRow(0), this.artRow(1));
+    if (M && what === 'gal') puts.gal = M.gallery;
     this.coreAt = Date.now();
     return this.state.storage.put(puts);
   }
-  // 絵が届いた：絵の行だけ書く。部屋の行（さいごの動きの時刻）は LIMIT.actSaveMs に1回
-  saveArt(now) {
-    if (now - (this.coreAt || 0) >= LIMIT.actSaveMs) return this.save('art');
-    return this.state.storage.put({ art: this.room.M.art });
+  artRow(i) {
+    const { M, activeAt } = this.room;
+    const { rev = 0, sync } = M.players[i];
+    return { ['art' + i]: { round: M.round, begin: M.begin, lines: M.art[i], rev, sync, activeAt } };
   }
   // ぜんぶ消す。目ざましもいっしょに消えることがあるので、おぼえている時刻をすてる（次の arm で本物を読む）
   wipe() { this.alarmAt = undefined; return this.state.storage.deleteAll(); }
@@ -87,12 +107,12 @@ export class Room {
     await this.state.storage.setAlarm(at);
   }
   // 試合が進んだあと：新しく終わったセットの絵を配り、見せる形を配り、保存して、目ざましをかけなおす
-  // セットが終わった・新しい試合になった（history の数が変わった）ときは3つとも書く。ほかは what だけ
+  // セットが終わった・新しい試合になった（history の数が変わった）ときは作品も書く。ほかは what だけ
   async after(now, hist, what = 'core') {
     const M = this.room.M;
     if (M && M.history.length > hist) this.castGal(M.gallery.length - 1);
     this.castView(now);
-    await this.save(M && M.history.length !== hist ? 'all' : what);
+    await this.save(M && M.history.length !== hist ? 'gal' : what);
     await this.arm(now);
   }
 
@@ -195,7 +215,7 @@ export class Room {
       this.castRoom();
       const M = R.M;
       if (M) {   // 入り直した人へ：いまの絵（相手のと自分の）と、終わったセットの絵
-        this.send(ws, { t: 'art', r: M.round, full: M.art[1 - r.seat], mine: M.art[r.seat] });
+        this.send(ws, { t: 'art', r: M.round, full: M.art[1 - r.seat], mine: M.art[r.seat], rev: M.players[r.seat]?.rev || 0 });
         if (M.gallery.length) this.send(ws, { t: 'gal', g: M.gallery });
       }
       await this.after(now, hist);
@@ -245,16 +265,19 @@ export class Room {
       await this.after(Date.now(), hist0);
       return;
     }
-    const hist = M.history.length, round = M.round;
+    const hist = M.history.length;
     let changed = false, what = 'core';
     if (m.t === 'draw' && m.r === M.round) {
-      const d = draw(M, seat, m.lines, now);
+      const patch = m.base === undefined ? null : m;
+      const d = draw(M, seat, m.lines, now, patch);
       if (d) {
-        what = 'art';
-        for (const w of this.socks(1 - seat)) this.send(w, { t: 'art', r: M.round, keep: d.keep, add: d.add });
+        what = seat;
+        for (const w of this.socks(1 - seat)) this.send(w, { t: 'art', r: M.round, keep: d.keep, add: d.add, tail: d.tail });
         if (d.first) changed = true;
-        else if (this.active(now)) await this.save('art');
-        else await this.saveArt(now);
+        else if (this.active(now)) await this.save(seat);
+        else await this.state.storage.put(this.artRow(seat));
+      } else if (patch && M.phase === 'play') {
+        this.send(ws, { t: 'artRetry', r: M.round, rev: M.players[seat].rev || 0 });
       }
     } else if (m.t === 'fin') {
       if (finalArt(M, seat, m.r, m.lines, now)) { this.active(now); this.castGal(M.gallery.length - 1); await this.save('gal'); }
@@ -272,8 +295,8 @@ export class Room {
       if (g === 'start') R.from = now;   // 新しい試合：1試合の上限を数えなおす
     }
     if (changed) this.active(now);
-    // 次のセットに進んだら、空にした絵も書く（眠ったあとに前のセットの絵が出てこないように）
-    if (changed) await this.after(now, hist, M.round !== round ? 'art' : what);
+    // 前の絵はセット番号・開始時刻が違うので復帰時に読まない
+    if (changed) await this.after(now, hist, what);
   }
 
   async webSocketClose(ws, code) { try { ws.close(code === 1005 || code === 1006 ? 1000 : code, 'bye'); } catch { /* もう閉じている */ } await this.gone(ws); }

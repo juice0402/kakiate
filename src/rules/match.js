@@ -3,9 +3,10 @@
 // もとは GPT の試作の public/game.js。数字は RULE に集めた
 // 答えは字で打つ（かな・判定は answer.js）。星は気持ちだけ（点は変わらない）
 // お題は番号（src/data/words.js の WORDS の順）。線は [色 0〜5, x0, y0, x1, y1, …]（整数・480×300 の中）
+import { applyArt } from './art-sync.js';
 import { readAnswer, soundKey, wordOf, hintOf } from './answer.js';
 
-export const MATCH_V = 3;   // 試合の形の版（サーバーに残っている古い形の部屋は閉じる）
+export const MATCH_V = 4;   // 試合の形の版（サーバーに残っている古い形の部屋は閉じる）
 export const RULE = {
   idleAskMs: 3 * 60e3,   // 部屋全体で操作がないときの確認（練習には適用しない）
   idleGraceMs: 30e3,     // 確認後の猶予
@@ -38,7 +39,7 @@ export function shuffle(list, rand) {
 }
 
 // 初回の送信判定用＝線1本につき10＋線の長さ。形がちがう絵は -1
-export function inkOf(lines) {
+export function inkOf(lines, measure = true) {
   if (!Array.isArray(lines) || lines.length > RULE.maxLines) return -1;
   let n = 0, nums = 0;
   for (const l of lines) {
@@ -50,6 +51,7 @@ export function inkOf(lines) {
       const v = l[i];
       if (!Number.isInteger(v) || v < 0 || v > (i % 2 ? RULE.W : RULE.H)) return -1;
     }
+    if (!measure) continue;
     n += RULE.inkLine;
     for (let i = 3; i < l.length; i += 2) n += Math.hypot(l[i] - l[i - 2], l[i + 1] - l[i - 1]);
   }
@@ -152,19 +154,35 @@ export function setOnline(M, i, on, t) {
   }
 }
 
-// 絵を受けとる（まるごと）。相手へ送る分（前と同じ線の数 keep・足す線 add）を返す。受けとらなければ null
-export function draw(M, i, lines, t) {
+// 絵を受けとる（通信は差分、練習はまるごと）。相手へ送る分（前と同じ線の数 keep・足す線 add）を返す。受けとらなければ null
+export function draw(M, i, lines, t, patch = null) {
   const p = M.players[i];
   if (M.phase !== 'play' || !p || t < M.begin || t < p.sync) return null;
-  const n = inkOf(lines);
-  if (n < 0) return null;
   const old = M.art[i];
-  let keep = 0;
-  while (keep < old.length && keep < lines.length && same(old[keep], lines[keep])) keep++;
+  let keep = 0, n;
+  if (patch) {
+    keep = patch.keep;
+    if (patch.base !== (p.rev || 0) || !Number.isInteger(keep) || keep < 0 || keep > old.length ||
+        !Array.isArray(patch.add) || keep + patch.add.length > RULE.maxLines) return null;
+    const tail = patch.tail;
+    if (tail !== undefined && (!keep || !Array.isArray(tail) || !tail.length || tail.length % 2 ||
+        tail.length >= RULE.maxNums || inkOf([[0, ...tail]], false) < 0)) return null;
+    lines = applyArt(old, patch);
+    // 確認済みの線は長さだけ数える。初回の描画判定が済んだら距離計算も不要。
+    if (lines.reduce((sum, l) => sum + (Array.isArray(l) ? l.length : Infinity), 0) > RULE.maxNums) return null;
+    n = p.first ? inkOf(patch.add, false) : inkOf(lines);
+  } else {
+    n = inkOf(lines, !p.first);
+    if (n < 0) return null;
+    while (keep < old.length && keep < lines.length && same(old[keep], lines[keep])) keep++;
+  }
+  if (n < 0) return null;
+  p.rev = (p.rev || 0) + 1;
   M.art[i] = lines;
   p.sync = t + RULE.syncMs;
   let first = false;
   if (!p.first && n >= RULE.firstInk) { p.first = Math.max(1, t - M.begin); first = true; }
+  if (patch && patch.tail) return { keep, add: patch.add, tail: patch.tail, first };
   return { keep, add: lines.slice(keep), first };
 }
 
@@ -241,7 +259,7 @@ export function view(M, i, t) {
   const p = M.players[i] || {}, q = M.players[1 - i] || {};
   return { phase: M.phase, i, round: M.round, lead: Math.max(0, M.begin - t),
     word: p.word, miss: p.miss || 0, said: p.said || [], peerTries: q.tries || [], lock: Math.max(0, (p.lock || 0) - t),
-    hit: !!p.hit, sent: !!p.first, available: !!q.first, solved: !!q.hit,
+    artRev: p.rev || 0, hit: !!p.hit, sent: !!p.first, available: !!q.first, solved: !!q.hit,
     hint: M.phase === 'play' && M.hint && !p.hit && q.first ? hintOf(q.word, M.hint) : null, gotStar: M.phase === 'done' && !!M.voted[1 - i],
     reveal: !!M.reveal?.[i], peerReveal: !!M.reveal?.[1-i],
     history: M.history, loser: M.loser, ready: !!M.ready[i], peerReady: !!M.ready[1 - i], again: !!M.again[i], peerAgain: !!M.again[1 - i], peerGone: !!M.gone[1 - i] };

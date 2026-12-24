@@ -8,7 +8,7 @@ import { makeSolo } from './solo.js';
 import { makeLink, createRoom } from './link.js';
 import { answerText } from '../rules/answer.js';
 
-export const game = { s: null, kind: '', code: '', view: null, at: 0, peer: [], peerRev: 0, mine: null, mineRound: 0, mineRev: 0, gallery: [], galRev: 0, room: null, net: 'ok', rev: 0, counted: false, demo: false };
+export const game = { retryRev: 0, s: null, kind: '', code: '', view: null, at: 0, peer: [], peerRev: 0, mine: null, mineRound: 0, mineRev: 0, gallery: [], galRev: 0, room: null, net: 'ok', rev: 0, counted: false, demo: false };
 
 // 無操作の判定はサーバーのみ。通常の通信がないボタンだけ、操作を補足する。
 const idleCheck = document.getElementById('idle-check');
@@ -57,6 +57,7 @@ function callbacks(onFail) {
   return {
     view(v) { const before = game.view ? game.view.phase : ''; game.view = v; game.at = now(); game.rev++; count(v, before); route(); },
     peer(lines) { game.peer = lines; game.peerRev++; },
+    retryArt() { game.retryRev++; },
     mine(lines, r) { game.mine = lines; game.mineRound = r || 0; game.mineRev++; },
     gallery(g) { game.gallery = g; game.galRev++; game.rev++; },
     room(r) { idleCheck.hidden = !r.warned; game.room = r; game.rev++; },

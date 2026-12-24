@@ -2,6 +2,7 @@
 // 先に：cd server && npm i && npm run public && npx wrangler dev --port 8799   →   node tools/roomtest.mjs [http://127.0.0.1:8799]
 // 途中結果で双方が次へ進む
 import { NET } from '../src/data/net.js';
+import { applyArt } from '../src/rules/art-sync.js';
 import assert from 'node:assert/strict';
 import { answerText } from '../src/rules/answer.js';
 
@@ -28,7 +29,7 @@ class Client {
         if (m.t === 's') { this.s = m; this.sAt = Date.now(); }
         else if (m.t === 'room') this.room = m;
         else if (m.t === 'err') this.err = m.err;
-        else if (m.t === 'art') { if (m.full) { this.art = m.full; this.mine = m.mine; } else this.art = (this.art || []).slice(0, m.keep).concat(m.add); }
+        else if (m.t === 'art') { if (m.full) { this.art = m.full; this.mine = m.mine; } else this.art = applyArt(this.art || [], m); }
         else if (m.t === 'gal') { if (m.g) this.gal = m.g; else this.gal[m.k] = m.a; }
       };
     });
@@ -113,7 +114,7 @@ await b.until((c) => c.art && c.art.length === 1 && c.s.available, 3000, '相手
 a.tx({ t: 'draw', r: 1, lines: MORE }); await sleep(400);
 assert.equal(b.art.length, 1);   // 約2秒たつまで次の絵は受けとらない
 await sleep(1600);
-a.tx({ t: 'draw', r: 1, lines: MORE });
+a.tx({ t: 'draw', r: 1, base: 1, keep: 1, add: MORE.slice(1) });
 await b.until((c) => c.art.length === 2, 3000, '約2秒あとの絵');
 assert.deepEqual(b.art, MORE);
 ok('絵は足した線だけ届く・約2秒ごと');

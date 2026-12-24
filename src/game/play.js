@@ -93,7 +93,7 @@ export function playScene(el) {
   for (const ev of ['pointerdown', 'mousedown']) ui.send.addEventListener(ev, (e) => e.preventDefault());
 
   const newRound = (v) => {
-    s.round = v.round; s.dirty = false; s.sentAt = -1e9; s.sentOnce = false; s.full = false; s.began = 0;
+    s.retryRev = game.retryRev; s.round = v.round; s.dirty = false; s.sentAt = -1e9; s.sentOnce = false; s.full = false; s.began = 0;
     s.hit = v.hit; s.miss = v.miss; s.flashEnd = 0; ui.ans.value = '';
     pad.set([]);
     put('topic', ui.topic, t('topic', wordName(v.word)));
@@ -155,7 +155,7 @@ export function playScene(el) {
     },
     leave() {
       // セットが終わった：約2秒ごとの送りの間に描いた分を、作品用に1回だけ送る
-      if (s.round && pad.lines().length) sendFinal(pad.lines());
+      if (s.round && (s.sentOnce || pad.lines().length)) sendFinal(pad.lines());
       pad.enable(false); closeAsk(); s.asking++; keepAwake(false);
       ui.ans.blur(); clearTimeout(s.kbTimer); clearTimeout(s.blurTimer); s.focus = false; kbShow(false);
     },
@@ -164,7 +164,14 @@ export function playScene(el) {
       if (!v || v.phase !== 'play') return;
       if (s.rev !== game.rev) { s.rev = game.rev; apply(v); }
       // 入り直したとき：サーバーが持っている自分の絵をもどす（同じセットの絵だけ・もう描いていたら上書きしない）
-      if (s.mineRev !== game.mineRev) { s.mineRev = game.mineRev; if (game.mine && game.mine.length && game.mineRound === v.round && !pad.lines().length) { pad.set(game.mine); s.sentOnce = true; } }
+      if (s.mineRev !== game.mineRev) {
+        s.mineRev = game.mineRev;
+        if (game.mine && game.mineRound === v.round) {
+          if (s.sentOnce || pad.lines().length) s.dirty = true;
+          else if (game.mine.length) { pad.set(game.mine); s.sentOnce = true; }
+        }
+      }
+      if (s.retryRev !== game.retryRev) { s.retryRev = game.retryRev; s.dirty = true; }
       if (s.peerRev !== game.peerRev) { s.peerRev = game.peerRev; showArt(ui.other, game.peer, s.ow, s.oh); }
       // つなぎ直したあと：切れている間に送った絵は届いていないかもしれない → もう一度送る
       if (s.net !== game.net) { if (game.net === 'ok' && pad.lines().length) s.dirty = true; s.net = game.net; }
