@@ -5,6 +5,7 @@
 //          （料金表：リクエストは月100万まで込み・書きこみは月5,000万行まで込み。前とあとのくらべ用）
 // しくみ:  10秒なにも起きなければ部屋はメモリから消える（本物と同じ）→ 作りなおして保存から読む。ping は自動の返事なので部屋を起こさない
 import assert from 'node:assert/strict';
+import { artSender } from '../src/rules/art-sync.js';
 import { Room } from '../server/src/room.js';
 import { NET } from '../src/data/net.js';
 import { answerText } from '../src/rules/answer.js';
@@ -14,13 +15,13 @@ Date.now = () => T;
 globalThis.WebSocketRequestResponsePair = class { constructor(a, b) { this.a = a; this.b = b; } };
 
 function world() {
-  const n = { req: 0, msgs: 0, alarms: 0, rows: 0, put: {}, setAlarm: 0, evict: 0 };
+  const n = { up: 0, down: 0, bytes: 0, req: 0, msgs: 0, alarms: 0, rows: 0, put: {}, setAlarm: 0, evict: 0 };
   const store = new Map(), socks = [];
   let alarmAt = null, last = T, room = null;
   const state = {
     storage: {
-      get: async (keys) => new Map(keys.filter((k) => store.has(k)).map((k) => [k, structuredClone(store.get(k))])),
-      put: async (o) => { for (const [k, v] of Object.entries(o)) { store.set(k, structuredClone(v)); n.rows++; n.put[k] = (n.put[k] || 0) + 1; } },
+      get: async (keys) => typeof keys === 'string' ? structuredClone(store.get(keys)) : new Map(keys.filter((k) => store.has(k)).map((k) => [k, structuredClone(store.get(k))])),
+      put: async (o) => { for (const [k, v] of Object.entries(o)) { n.bytes += Buffer.byteLength(JSON.stringify(v)); store.set(k, structuredClone(v)); n.rows++; n.put[k] = (n.put[k] || 0) + 1; } },
       deleteAll: async () => { store.clear(); alarmAt = null; },
       setAlarm: async (t) => { alarmAt = t; n.rows++; n.setAlarm++; },
       getAlarm: async () => alarmAt,
@@ -39,7 +40,7 @@ function world() {
     return room;
   };
   const sock = () => ({ readyState: 1, att: null, pingAt: 0, mute: false, s: null, room: null, art: null, err: null, closeCode: 0,
-    send(raw) { const m = JSON.parse(raw); if (m.t === 's') this.s = m; else if (m.t === 'room') this.room = m; else if (m.t === 'art') this.art = m; else if (m.t === 'err') this.err = m.err; },
+    send(raw) { const m = JSON.parse(raw); if (m.t === 'art' || m.t === 'gal') n.down += Buffer.byteLength(raw); if (m.t === 's') this.s = m; else if (m.t === 'room') this.room = m; else if (m.t === 'art') this.art = m; else if (m.t === 'err') this.err = m.err; },
     close(code) { this.readyState = 3; this.closeCode = code; },
     serializeAttachment(a) { this.att = structuredClone(a); }, deserializeAttachment() { return this.att; } });
   const w = {
@@ -52,7 +53,7 @@ function world() {
       await w.tx(ws, { t: 'hello', key, ver: NET.ver });
       return ws;
     },
-    async tx(ws, o) { if (ws.readyState !== 1) return; n.msgs++; await (await wake()).webSocketMessage(ws, JSON.stringify(o)); },
+    async tx(ws, o) { if (ws.readyState !== 1) return; n.msgs++; if (o.t === 'draw' || o.t === 'fin') n.up += Buffer.byteLength(JSON.stringify(o)); await (await wake()).webSocketMessage(ws, JSON.stringify(o)); },
     // 時計を進める（1秒きざみ）。ping は5秒ごと（部屋を起こさない）・目ざましが来たら起こす
     async run(ms) {
       for (const end = T + ms; T < end;) {
@@ -91,12 +92,13 @@ async function match() {
   const w = world(), [a, b] = await pair(w);
   for (let r = 1; r <= 5; r++) {
     if (r === 1) await w.run(4000);   // よーい
-    const art = [[], []];
+    const art = [[], []], senders = [artSender(), artSender()];
     for (let sec = 0; sec < 60; sec += 2) {
       for (const [i, ws] of [[0, a], [1, b]]) {
         const l = [i]; for (let k = 0; k < 12; k++) l.push((sec * 7 + k * 9 + i * 40) % 480, (sec * 5 + k * 13) % 300);
         art[i].push(l);
-        await w.tx(ws, { t: 'draw', r, lines: art[i] });
+        let msg; senders[i].draw(r, art[i], o => { msg = o; return true; });
+        await w.tx(ws, msg);
         if (sec % 20 === 10) await w.tx(ws, { t: 'button' });
       }
       if (sec === 30) { await w.tx(a, { t: 'ans', r, x: 'ばいおりん' }); await w.tx(b, { t: 'ans', r, x: 'ばいおりん' }); }
@@ -106,7 +108,11 @@ async function match() {
     await w.run(3000);
     await w.tx(b, { t: 'ans', r, x: answerText(a.s.word) });
     assert.notEqual(a.s.phase, 'play', `セット${r}が終わらない`);
-    await w.tx(a, { t: 'fin', r, lines: art[0] }); await w.tx(b, { t: 'fin', r, lines: art[1] });
+    for (const [i, ws] of [[0, a], [1, b]]) {
+      let msg; senders[i].final(r, art[i], ws.s.artRev, o => { msg = o; return true; });
+      if (msg) await w.tx(ws, msg);
+    }
+    assert.deepEqual(w.store.get('gal')[r - 1], art);
     await w.run(8000);
     if (r < 5) { await w.tx(a, { t: 'next', r, ok: true }); await w.tx(b, { t: 'next', r, ok: true }); assert.equal(a.s.round, r + 1, '次のセットへ進まない'); }
   }
@@ -114,6 +120,7 @@ async function match() {
   assert.equal(a.s.phase, 'done', '試合が終わらない');
   await w.run(10000);
   await w.tx(a, { t: 'leave' }); await w.tx(b, { t: 'leave' });
+  console.log(`絵の上り ${w.n.up} B・絵と作品の下り ${w.n.down} B・保存JSON換算 ${w.n.bytes} B（課金量とは異なる）`);
   return report('ふつうの1試合（約7分）', w.n);
 }
 
@@ -151,6 +158,11 @@ async function sleepy() {
   await w.run(25000);                              // 眠る（10秒こえ）
   let a2 = await w.join(KEY('a'));
   assert.deepEqual(a2.art.mine, L2, '眠ったあと、自分の絵が さいごの形でもどらない');
+  assert.equal(a2.art.rev, 2);
+  await w.tx(a2, { t: 'draw', r: 1, base: 2, keep: 2, tail: [90, 110], add: [] });
+  assert.deepEqual(b.art.tail, [90, 110]);
+  assert.deepEqual(w.store.get('art0').lines[1], [...L2[1], 90, 110]);
+  assert.equal(w.store.get('art0').activeAt, T);
   await w.tx(a2, { t: 'ans', r: 1, x: answerText(b.s.word) }); await w.tx(b, { t: 'ans', r: 1, x: answerText(a2.s.word) });
   await w.tx(a2, { t: 'next', r: 1, ok: true }); await w.tx(b, { t: 'next', r: 1, ok: true });
   assert.equal(b.s.round, 2);
@@ -167,6 +179,24 @@ async function sleepy() {
   console.log(`眠ったあとの入り直し：OK（絵・セットは保存どおり・「まだいる？」は ${Math.round(early / 1000)}秒 早いだけ）`);
 }
 
+// 更新直前の旧形式の試合を再開し、次の休眠でも新しい絵が残ること。
+async function upgrade() {
+  const w = world(), [a] = await pair(w);
+  await w.run(4000);
+  const line = [[1, 20, 20, 80, 80]];
+  await w.tx(a, { t: 'draw', r: 1, lines: line });
+  const M = w.store.get('room').M;
+  M.v = 3; delete M.players[0].rev;
+  w.store.delete('art0'); w.store.set('art', [line, []]);
+  await w.run(15000);
+  const back = await w.join(KEY('a'));
+  assert.deepEqual(back.art.mine, line);
+  await w.tx(back, { t: 'draw', r: 1, lines: [] });
+  await w.run(15000);
+  assert.deepEqual((await w.join(KEY('a'))).art.mine, []);
+}
+
+await upgrade();
 await match();
 await idle('待合に1人で放置', async (w) => { await w.make('ABCDE'); await w.join(KEY('a')); });
 await idle('対戦中に2人とも放置', async (w) => { await pair(w); });

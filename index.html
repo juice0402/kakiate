@@ -1746,7 +1746,7 @@ return { pickLang, initLang, lang, fill, t, wordName, applyText };
 // src/data/net.js
 __m["src/data/net.js"] = (function () {
 const NET = {
-  ver: 'k6',
+  ver: 'k7',
   api: 'https://kakiate-api.juice-juice-0402.workers.dev',   // 部屋のサーバー（server/）。このページ自体がそこから出ているときは、同じ所を使う
   sendMs: 2000,        // 絵を送る間（約2秒ごと＝12/24 しょーくん「反映が少し遅い気がするから2秒くらいに」。はじめは5秒）
   firstMs: 1000,       // 描きはじめてから、はじめの絵を送るまで（点のような絵が届かないように）
@@ -1757,6 +1757,54 @@ const NET = {
   roomKeepMs: 15 * 60e3,   // 「対戦にもどる」を出しておく間
 };
 return { NET };
+})();
+// src/rules/art-sync.js
+__m["src/rules/art-sync.js"] = (function () {
+function applyArt(prev, { keep, add, tail }) {
+  const lines = prev.slice(0, keep).concat(add);
+  if (tail) lines[keep - 1] = prev[keep - 1].concat(tail);
+  return lines;
+}
+function artSender() {
+  let round = 0, rev = 0, prev = [], retry = false;
+  function reset(r, lines, n) {
+    round = r; rev = n; prev = lines.map(l => l.slice()); retry = false;
+  }
+  function common(lines) {
+    let k = 0;
+    while (k < prev.length && k < lines.length && prev[k].length === lines[k].length &&
+      prev[k].every((v, j) => v === lines[k][j])) k++;
+    return k;
+  }
+  return {
+    reset,
+    retry(r, n) {
+      if (r !== round) return false;
+      reset(r, [], n); retry = true;
+      return true;
+    },
+    draw(r, lines, tx) {
+      if (round !== r) reset(r, [], 0);
+      let keep = common(lines);
+      if (!retry && keep === prev.length && keep === lines.length) return true;
+      const a = prev[keep], b = lines[keep];
+      let tail;
+      if (a && b && b.length > a.length && a.every((v, j) => v === b[j])) {
+        tail = b.slice(a.length); keep++;
+      }
+      const add = lines.slice(keep);
+      if (!tx({ t: 'draw', r, base: rev, keep, add, tail })) return false;
+      prev = applyArt(prev, { keep, add: add.map(l => l.slice()), tail });
+      rev++; retry = false;
+      return true;
+    },
+    final(r, lines, confirmed, tx) {
+      if (round === r && !retry && confirmed === rev && prev.length === lines.length && common(lines) === lines.length) return true;
+      return tx({ t: 'fin', r, lines });
+    },
+  };
+}
+return { applyArt, artSender };
 })();
 // src/rules/answer.js
 __m["src/rules/answer.js"] = (function () {
@@ -1817,8 +1865,9 @@ return { ANS_MAX, readAnswer, soundKey, wordOf, answerText, hintOf };
 })();
 // src/rules/match.js
 __m["src/rules/match.js"] = (function () {
+const { applyArt } = __m["src/rules/art-sync.js"];
 const { readAnswer, soundKey, wordOf, hintOf } = __m["src/rules/answer.js"];
-const MATCH_V = 3;   // 試合の形の版（サーバーに残っている古い形の部屋は閉じる）
+const MATCH_V = 4;   // 試合の形の版（サーバーに残っている古い形の部屋は閉じる）
 const RULE = {
   idleAskMs: 3 * 60e3,   // 部屋全体で操作がないときの確認（練習には適用しない）
   idleGraceMs: 30e3,     // 確認後の猶予
@@ -1847,7 +1896,7 @@ function shuffle(list, rand) {
   }
   return a;
 }
-function inkOf(lines) {
+function inkOf(lines, measure = true) {
   if (!Array.isArray(lines) || lines.length > RULE.maxLines) return -1;
   let n = 0, nums = 0;
   for (const l of lines) {
@@ -1859,6 +1908,7 @@ function inkOf(lines) {
       const v = l[i];
       if (!Number.isInteger(v) || v < 0 || v > (i % 2 ? RULE.W : RULE.H)) return -1;
     }
+    if (!measure) continue;
     n += RULE.inkLine;
     for (let i = 3; i < l.length; i += 2) n += Math.hypot(l[i] - l[i - 2], l[i + 1] - l[i - 1]);
   }
@@ -1939,18 +1989,33 @@ function setOnline(M, i, on, t) {
     M.again = [false, false];
   }
 }
-function draw(M, i, lines, t) {
+function draw(M, i, lines, t, patch = null) {
   const p = M.players[i];
   if (M.phase !== 'play' || !p || t < M.begin || t < p.sync) return null;
-  const n = inkOf(lines);
-  if (n < 0) return null;
   const old = M.art[i];
-  let keep = 0;
-  while (keep < old.length && keep < lines.length && same(old[keep], lines[keep])) keep++;
+  let keep = 0, n;
+  if (patch) {
+    keep = patch.keep;
+    if (patch.base !== (p.rev || 0) || !Number.isInteger(keep) || keep < 0 || keep > old.length ||
+        !Array.isArray(patch.add) || keep + patch.add.length > RULE.maxLines) return null;
+    const tail = patch.tail;
+    if (tail !== undefined && (!keep || !Array.isArray(tail) || !tail.length || tail.length % 2 ||
+        tail.length >= RULE.maxNums || inkOf([[0, ...tail]], false) < 0)) return null;
+    lines = applyArt(old, patch);
+    if (lines.reduce((sum, l) => sum + (Array.isArray(l) ? l.length : Infinity), 0) > RULE.maxNums) return null;
+    n = p.first ? inkOf(patch.add, false) : inkOf(lines);
+  } else {
+    n = inkOf(lines, !p.first);
+    if (n < 0) return null;
+    while (keep < old.length && keep < lines.length && same(old[keep], lines[keep])) keep++;
+  }
+  if (n < 0) return null;
+  p.rev = (p.rev || 0) + 1;
   M.art[i] = lines;
   p.sync = t + RULE.syncMs;
   let first = false;
   if (!p.first && n >= RULE.firstInk) { p.first = Math.max(1, t - M.begin); first = true; }
+  if (patch && patch.tail) return { keep, add: patch.add, tail: patch.tail, first };
   return { keep, add: lines.slice(keep), first };
 }
 function finalArt(M, i, round, lines, t) {
@@ -2013,7 +2078,7 @@ function view(M, i, t) {
   const p = M.players[i] || {}, q = M.players[1 - i] || {};
   return { phase: M.phase, i, round: M.round, lead: Math.max(0, M.begin - t),
     word: p.word, miss: p.miss || 0, said: p.said || [], peerTries: q.tries || [], lock: Math.max(0, (p.lock || 0) - t),
-    hit: !!p.hit, sent: !!p.first, available: !!q.first, solved: !!q.hit,
+    artRev: p.rev || 0, hit: !!p.hit, sent: !!p.first, available: !!q.first, solved: !!q.hit,
     hint: M.phase === 'play' && M.hint && !p.hit && q.first ? hintOf(q.word, M.hint) : null, gotStar: M.phase === 'done' && !!M.voted[1 - i],
     reveal: !!M.reveal?.[i], peerReveal: !!M.reveal?.[1-i],
     history: M.history, loser: M.loser, ready: !!M.ready[i], peerReady: !!M.ready[1 - i], again: !!M.again[i], peerAgain: !!M.again[1 - i], peerGone: !!M.gone[1 - i] };
@@ -2104,6 +2169,7 @@ return { partial, sampleLines, makeSolo };
 })();
 // src/game/link.js
 __m["src/game/link.js"] = (function () {
+const { applyArt, artSender } = __m["src/rules/art-sync.js"];
 const { NET } = __m["src/data/net.js"];
 const { note } = __m["src/core/log.js"];
 const FATAL = { idle: 'errIdle', lifetime: 'errLifetime', none: 'errNone', full: 'errFull', ver: 'errVer', key: 'errNet', moved: 'errMoved', closed: 'errNone' };
@@ -2136,7 +2202,8 @@ async function createRoom() {
   }
 }
 function makeLink(code, key, cb) {
-  const st = { told: null, ws: null, closed: false, ever: false, tries: 0, last: 0, pinged: 0, downAt: 0, timer: null, beat: null, peer: [], artRound: 0, round: 0, gal: [] };
+  const sender = artSender();
+  const st = { confirmed: 0, told: null, ws: null, closed: false, ever: false, tries: 0, last: 0, pinged: 0, downAt: 0, timer: null, beat: null, peer: [], artRound: 0, round: 0, gal: [] };
   const url = `${apiBase().replace(/^http/, 'ws')}/v1/rooms/${code}/ws`;
   const now = () => performance.now();
   const isOpen = () => st.ws && st.ws.readyState === 1;
@@ -2191,16 +2258,21 @@ function makeLink(code, key, cb) {
       return;
     }
     if (m.t === 's') {
-      st.round = m.round;
+      if (m.round !== st.round) {
+        sender.reset(m.round, [], 0);
+        cb.mine([], m.round);
+      }
+      st.round = m.round; st.confirmed = m.artRev;
       if (m.phase === 'play' && st.artRound !== m.round) setPeer([], m.round);
       if (m.phase === 'play' && m.round === 1 && st.gal.length) { st.gal = []; cb.gallery([]); }   // もう一度：前の試合の作品をかたづける
       cb.view(m);
       return;
     }
+    if (m.t === 'artRetry' && sender.retry(m.r, m.rev)) cb.retryArt();
     if (m.t === 'art') {
       if (Array.isArray(m.full)) setPeer(m.full, m.r);
-      else if (m.r === st.artRound && Array.isArray(m.add)) setPeer(st.peer.slice(0, m.keep).concat(m.add), m.r);
-      if (Array.isArray(m.mine)) cb.mine(m.mine, m.r);
+      else if (m.r === st.artRound && Array.isArray(m.add)) setPeer(applyArt(st.peer, m), m.r);
+      if (Array.isArray(m.mine)) { st.round = m.r; sender.reset(m.r, m.mine, m.rev); cb.mine(m.mine, m.r); }
       return;
     }
     if (m.t === 'gal') {
@@ -2226,8 +2298,8 @@ function makeLink(code, key, cb) {
     code,
     pump() {},
     activity: (here) => tx({ t: here ? 'here' : 'button' }),
-    draw: (lines) => tx({ t: 'draw', r: st.round, lines }),
-    final: (lines) => tx({ t: 'fin', r: st.round, lines }),
+    draw: (lines) => !st.downAt && sender.draw(st.round, lines, tx),
+    final: (lines) => sender.final(st.round, lines, st.confirmed, tx),
     answer: (x) => tx({ t: 'ans', r: st.round, x }),
     ready: (ok, lobby) => tx({ t: 'ready', ok, lobby }),
     reveal: (ok) => tx({ t: 'reveal', r: st.round, ok }),
@@ -2255,7 +2327,7 @@ const { NET } = __m["src/data/net.js"];
 const { makeSolo } = __m["src/game/solo.js"];
 const { makeLink, createRoom } = __m["src/game/link.js"];
 const { answerText } = __m["src/rules/answer.js"];
-const game = { s: null, kind: '', code: '', view: null, at: 0, peer: [], peerRev: 0, mine: null, mineRound: 0, mineRev: 0, gallery: [], galRev: 0, room: null, net: 'ok', rev: 0, counted: false, demo: false };
+const game = { retryRev: 0, s: null, kind: '', code: '', view: null, at: 0, peer: [], peerRev: 0, mine: null, mineRound: 0, mineRev: 0, gallery: [], galRev: 0, room: null, net: 'ok', rev: 0, counted: false, demo: false };
 const idleCheck = document.getElementById('idle-check');
 let actAt = -1e9;
 document.addEventListener('click', (e) => {
@@ -2295,6 +2367,7 @@ function callbacks(onFail) {
   return {
     view(v) { const before = game.view ? game.view.phase : ''; game.view = v; game.at = now(); game.rev++; count(v, before); route(); },
     peer(lines) { game.peer = lines; game.peerRev++; },
+    retryArt() { game.retryRev++; },
     mine(lines, r) { game.mine = lines; game.mineRound = r || 0; game.mineRev++; },
     gallery(g) { game.gallery = g; game.galRev++; game.rev++; },
     room(r) { idleCheck.hidden = !r.warned; game.room = r; game.rev++; },
@@ -2687,7 +2760,7 @@ function playScene(el) {
   ui.form.addEventListener('submit', (ev) => { ev.preventDefault(); submit(); });
   for (const ev of ['pointerdown', 'mousedown']) ui.send.addEventListener(ev, (e) => e.preventDefault());
   const newRound = (v) => {
-    s.round = v.round; s.dirty = false; s.sentAt = -1e9; s.sentOnce = false; s.full = false; s.began = 0;
+    s.retryRev = game.retryRev; s.round = v.round; s.dirty = false; s.sentAt = -1e9; s.sentOnce = false; s.full = false; s.began = 0;
     s.hit = v.hit; s.miss = v.miss; s.flashEnd = 0; ui.ans.value = '';
     pad.set([]);
     put('topic', ui.topic, t('topic', wordName(v.word)));
@@ -2741,7 +2814,7 @@ function playScene(el) {
       pens(); size(); keepAwake(true); bgm('play');
     },
     leave() {
-      if (s.round && pad.lines().length) sendFinal(pad.lines());
+      if (s.round && (s.sentOnce || pad.lines().length)) sendFinal(pad.lines());
       pad.enable(false); closeAsk(); s.asking++; keepAwake(false);
       ui.ans.blur(); clearTimeout(s.kbTimer); clearTimeout(s.blurTimer); s.focus = false; kbShow(false);
     },
@@ -2749,7 +2822,14 @@ function playScene(el) {
       const v = game.view;
       if (!v || v.phase !== 'play') return;
       if (s.rev !== game.rev) { s.rev = game.rev; apply(v); }
-      if (s.mineRev !== game.mineRev) { s.mineRev = game.mineRev; if (game.mine && game.mine.length && game.mineRound === v.round && !pad.lines().length) { pad.set(game.mine); s.sentOnce = true; } }
+      if (s.mineRev !== game.mineRev) {
+        s.mineRev = game.mineRev;
+        if (game.mine && game.mineRound === v.round) {
+          if (s.sentOnce || pad.lines().length) s.dirty = true;
+          else if (game.mine.length) { pad.set(game.mine); s.sentOnce = true; }
+        }
+      }
+      if (s.retryRev !== game.retryRev) { s.retryRev = game.retryRev; s.dirty = true; }
       if (s.peerRev !== game.peerRev) { s.peerRev = game.peerRev; showArt(ui.other, game.peer, s.ow, s.oh); }
       if (s.net !== game.net) { if (game.net === 'ok' && pad.lines().length) s.dirty = true; s.net = game.net; }
       const lead = leadLeft(), lock = lockLeft();

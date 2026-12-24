@@ -1,6 +1,7 @@
 // 部屋とのつなぎ（WebSocket）。切れたらつなぎ直す（同じ合鍵で同じ席にもどる）。便りの形は server/src/room.js と同じ
 // 受ける：room（部屋のようす）・s（試合の見せる形）・art（相手の絵：足した線だけ。入り直したときは full と自分の mine）・gal（作品）・err
-// 送る：hello・ping・draw（絵まるごと・約2秒ごと）・fin（セットの終わりの絵）・ans・vote・again・leave・report（通報。返事は reported）
+// 送る：hello・ping・draw（前回から変わった線・約2秒ごと）・fin（セットの終わりの絵）・ans・vote・again・leave・report（通報。返事は reported）
+import { applyArt, artSender } from '../rules/art-sync.js';
 import { NET } from '../data/net.js';
 import { note } from '../core/log.js';
 
@@ -41,7 +42,8 @@ export async function createRoom() {
 }
 
 export function makeLink(code, key, cb) {
-  const st = { told: null, ws: null, closed: false, ever: false, tries: 0, last: 0, pinged: 0, downAt: 0, timer: null, beat: null, peer: [], artRound: 0, round: 0, gal: [] };
+  const sender = artSender();
+  const st = { confirmed: 0, told: null, ws: null, closed: false, ever: false, tries: 0, last: 0, pinged: 0, downAt: 0, timer: null, beat: null, peer: [], artRound: 0, round: 0, gal: [] };
   const url = `${apiBase().replace(/^http/, 'ws')}/v1/rooms/${code}/ws`;
   const now = () => performance.now();
   const isOpen = () => st.ws && st.ws.readyState === 1;
@@ -98,16 +100,21 @@ export function makeLink(code, key, cb) {
       return;
     }
     if (m.t === 's') {
-      st.round = m.round;
+      if (m.round !== st.round) {
+        sender.reset(m.round, [], 0);
+        cb.mine([], m.round);
+      }
+      st.round = m.round; st.confirmed = m.artRev;
       if (m.phase === 'play' && st.artRound !== m.round) setPeer([], m.round);
       if (m.phase === 'play' && m.round === 1 && st.gal.length) { st.gal = []; cb.gallery([]); }   // もう一度：前の試合の作品をかたづける
       cb.view(m);
       return;
     }
+    if (m.t === 'artRetry' && sender.retry(m.r, m.rev)) cb.retryArt();
     if (m.t === 'art') {
       if (Array.isArray(m.full)) setPeer(m.full, m.r);
-      else if (m.r === st.artRound && Array.isArray(m.add)) setPeer(st.peer.slice(0, m.keep).concat(m.add), m.r);
-      if (Array.isArray(m.mine)) cb.mine(m.mine, m.r);
+      else if (m.r === st.artRound && Array.isArray(m.add)) setPeer(applyArt(st.peer, m), m.r);
+      if (Array.isArray(m.mine)) { st.round = m.r; sender.reset(m.r, m.mine, m.rev); cb.mine(m.mine, m.r); }
       return;
     }
     if (m.t === 'gal') {
@@ -135,8 +142,8 @@ export function makeLink(code, key, cb) {
     code,
     pump() {},
     activity: (here) => tx({ t: here ? 'here' : 'button' }),
-    draw: (lines) => tx({ t: 'draw', r: st.round, lines }),
-    final: (lines) => tx({ t: 'fin', r: st.round, lines }),
+    draw: (lines) => !st.downAt && sender.draw(st.round, lines, tx),
+    final: (lines) => sender.final(st.round, lines, st.confirmed, tx),
     answer: (x) => tx({ t: 'ans', r: st.round, x }),
     ready: (ok, lobby) => tx({ t: 'ready', ok, lobby }),
     reveal: (ok) => tx({ t: 'reveal', r: st.round, ok }),

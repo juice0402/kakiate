@@ -166,7 +166,7 @@ function fakeRoom(phase, count=2) {
   if (phase !== 'wait') { both(R,seq()); R.M.phase = phase; }
   room.rate = new WeakMap();
   room.state = { getWebSockets:()=>clients, getWebSocketAutoResponseTimestamp:()=>new Date(Date.now()),
-    storage:{ rows:0, put(p){this.rows+=Object.keys(p).length; if(p.room)this.saved=structuredClone(p.room);}, setAlarm(t){this.at=t; this.rows++;}, getAlarm(){return this.at ?? null;}, deleteAll(){this.deleted=true;} } };
+    storage:{ rows:0, put(p){this.rows+=Object.keys(p).length; if(p.art0)this.art0=structuredClone(p.art0); if(p.room)this.saved=structuredClone(p.room);}, setAlarm(t){this.at=t; this.rows++;}, getAlarm(){return this.at ?? null;}, deleteAll(){this.deleted=true;} } };
   return {room,R,clients};
 }
 
@@ -247,10 +247,11 @@ test('サーバーの使用：動きの時刻だけなら30秒に1回だけ書�
   assert.equal(st.rows,rows2+1);   // 絵の行だけ
   now += LIMIT.actSaveMs;
   await room.webSocketMessage(clients[0], JSON.stringify({t:'draw',r:1,lines:[[0,0,0,100,100],[1,5,5,9,9],[2,1,1,2,2]]}));
-  assert.equal(st.saved.activeAt,now);   // 30秒たったら、動きの時刻も書く
+  assert.equal(st.art0.activeAt,now);   // 動きの時刻は絵と一緒に保存
+  assert.equal(st.rows,rows2+2);
 });
 
-test('待合は見回りの目ざましをかけない（期限だけ）。次のセットでは空の絵を書く', async t => {
+test('待合は見回りの目ざましをかけない（期限だけ）。次のセットでは空の絵を書かない', async t => {
   const w = fakeRoom('wait',1);
   let now = 5000;
   t.mock.method(Date,'now',()=>now);
@@ -261,5 +262,5 @@ test('待合は見回りの目ざましをかけない（期限だけ）。次�
   R.M.phase = 'result'; R.M.history.push({words:[0,1],miss:[0,0]}); R.M.gallery.push([[],[]]);
   for (const ws of clients) await room.webSocketMessage(ws, JSON.stringify({t:'next',r:R.M.round,ok:true}));
   assert.equal(R.M.phase,'play'); assert.equal(R.M.round,2);
-  assert.ok(puts.at(-1).includes('art'));
+  assert.deepEqual(puts.at(-1), ['room']);
 });
