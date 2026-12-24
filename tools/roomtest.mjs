@@ -1,6 +1,7 @@
 // 部屋のサーバーを本当に動かして確かめる（2つのつなぎで1試合・切断と復帰・出る・連打・通信の量）
 // 先に：cd server && npm i && npm run public && npx wrangler dev --port 8799   →   node tools/roomtest.mjs [http://127.0.0.1:8799]
 // 約50秒（途中結果の7秒×4を待つ）
+import { NET } from '../src/data/net.js';
 import assert from 'node:assert/strict';
 import { answerText } from '../src/rules/answer.js';
 
@@ -12,7 +13,7 @@ let step = 0;
 const ok = (name) => console.log(`${String(++step).padStart(2)} OK ${name}`);
 
 class Client {
-  constructor(code, k, ver = 'k1') { Object.assign(this, { code, k, ver, msgs: [], s: null, room: null, art: null, mine: null, gal: [], err: null, up: 0, down: 0, closed: false }); }
+  constructor(code, k, ver = NET.ver) { Object.assign(this, { code, k, ver, msgs: [], s: null, room: null, art: null, mine: null, gal: [], err: null, up: 0, down: 0, closed: false }); }
   open() {
     return new Promise((resolve, reject) => {
       const ws = (this.ws = new WebSocket(`${WS}/v1/rooms/${this.code}/ws`));
@@ -42,10 +43,19 @@ class Client {
 }
 
 async function newRoom() { const r = await fetch(`${BASE}/v1/rooms`, { method: 'POST' }); assert.equal(r.status, 200); return (await r.json()).code; }
+async function readyPair(a, b) {
+  for (const c of [a, b]) await c.until((x) => x.room && x.room.on.every(Boolean));
+  const send = (c) => c.tx({ t: 'ready', lobby: c.room.lobby, ok: true });
+  send(a);
+  await b.until((c) => c.room.ready[0]);
+  assert.equal(a.s, null); assert.equal(b.s, null);
+  send(b);
+}
 async function pair() {
   const code = await newRoom();
   const a = await new Client(code, key('a')).open(); await a.until((c) => c.room && c.room.n === 1, 4000, '部屋');
   const b = await new Client(code, key('b')).open();
+  await readyPair(a, b);
   await a.until((c) => c.s && c.s.phase === 'play', 4000, '試合の始まり'); await b.until((c) => c.s && c.s.phase === 'play');
   return { code, a, b };
 }
@@ -84,7 +94,7 @@ const old = await new Client(code, key('d'), 'k0').open(); await old.until((c) =
 ok('2人で始まる・3人目は入れない');
 
 a.tx({ t: 'draw', r: 1, lines: LINE }); await sleep(300);
-assert.equal(a.s.sent, false); assert.equal(b.art.length, 0);
+assert.equal(a.s.sent, false); assert.deepEqual(b.art ?? [], []);   // 準備OKから始めると空の絵の初回送信は不要
 ok('「よーい」の間は絵を受けとらない');
 await afterLead(a);
 a.tx({ t: 'draw', r: 1, lines: LINE });
@@ -165,8 +175,9 @@ h.close(); await sleep(300);
 let g = await new Client(code, key('g')).open(); await g.until((c) => c.room && c.room.n === 2 && !c.room.on[0], 3000, 'ホストがいない待合');
 assert.equal(g.s, null);
 h = await new Client(code, key('h')).open();
+await readyPair(h, g);
 await g.until((c) => c.s && c.s.phase === 'play', 3000, 'ホストがもどって始まる');
-ok('待っている間にホストが切れても、もどれば始まる');
+ok('待っている間にホストが切れても、もどって両方が準備してから始まる');
 code = await newRoom();
 h = await new Client(code, key('h')).open(); await h.until((c) => c.room);
 h.tx({ t: 'leave' }); await sleep(300);
@@ -219,6 +230,7 @@ const kp = (c) => `${c}`.repeat(24) + run;   // この回だけの合鍵（前�
 code = await newRoom();
 let p = await new Client(code, kp('p')).open(); await p.until((c) => c.room);
 let q = await new Client(code, kp('q')).open();
+await readyPair(p, q);
 await p.until((c) => c.s && c.s.phase === 'play'); await q.until((c) => c.s && c.s.phase === 'play');
 await afterLead(p);
 const BAD = [[1, 30, 30, 300, 200], [2, 300, 30, 30, 200]];
@@ -237,6 +249,7 @@ code = await newRoom();
 p = await new Client(code, kp('p')).open(); await p.until((c) => c.room);
 q = await new Client(code, kp('q')).open(); await q.until((c) => c.err === 'full', 3000, 'ブロックした相手');
 const third = await new Client(code, kp('t')).open();
+await readyPair(p, third);
 await p.until((c) => c.s && c.s.phase === 'play', 3000, 'ほかの人とは遊べる');
 p.tx({ t: 'leave' }); third.tx({ t: 'leave' }); await sleep(200);
 code = await newRoom();

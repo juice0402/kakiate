@@ -69,12 +69,17 @@
 
 <section class="scene" id="sc-wait" hidden>
   <div class="card">
-    <h2 data-t="waitTitle"></h2>
+    <h2 data-lobby-title data-t="waitTitle"></h2>
     <p class="code" data-code></p>
     <div class="qr" data-qr hidden></div>
     <p class="sub small" data-qrnote data-t="qrNote" hidden></p>
-    <p class="sub" data-state></p>
+    <p class="sub" data-state role="status"></p>
+    <div class="lobby-pair" data-pair hidden>
+      <div><span data-t="me"></span><b data-self-state></b></div>
+      <div><span data-t="peer"></span><b data-peer-state></b></div>
+    </div>
     <div class="menu">
+      <button class="btn big" data-lobby-ready hidden></button>
       <button class="btn big" data-share data-t="share"></button>
       <button class="btn" data-cancel data-t="cancel"></button>
     </div>

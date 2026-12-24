@@ -44,7 +44,10 @@ export function initScreen() {
   measure();
   addEventListener('resize', queue);
   addEventListener('orientationchange', queue);
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', queue);
+  // ソフトキーボードで見える範囲だけ変わる間はキャンバスを描き直さない。
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', () => {
+    if (innerWidth !== info.w || innerHeight !== info.h) queue();
+  });
   // 拡大しない（ダブルタップ・ピンチ・iOS のジェスチャー）・長押しのメニューを出さない
   const stop = (e) => e.preventDefault();
   document.addEventListener('gesturestart', stop, { passive: false });

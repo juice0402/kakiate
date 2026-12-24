@@ -7,8 +7,8 @@ import { catchAll } from './core/log.js';
 import { setSeed } from './core/rng.js';
 import { load, flush } from './core/save.js';
 import { initScreen } from './core/screen.js';
-import { start, pause, resume, freeze, step } from './core/loop.js';
-import { go, names } from './core/scene.js';
+import { start, pause, resume, freeze, step, setIntervalMs } from './core/loop.js';
+import { go, names, onChange } from './core/scene.js';
 import { releaseAll } from './core/input.js';
 import { initSound } from './core/sound.js';
 import { initApp } from './core/app.js';
@@ -54,6 +54,8 @@ function shot() {
 addEventListener('hashchange', shot);
 
 const hooks = installHooks({ cfg: { id: CONFIG.id, saveVersion: CONFIG.saveVersion, start: CONFIG.start }, kaki: debugState });
+// ホームと設定はイベント駆動。対戦中は時計と通信を確認し、待合と結果は低頻度で更新。
+onChange((name) => setIntervalMs(name === 'play' ? 33 : name === 'wait' || name === 'result' ? 100 : 0));
 start();
 if (!shot()) {
   const first = fixed && names().includes(fixed) ? fixed : CONFIG.start;
