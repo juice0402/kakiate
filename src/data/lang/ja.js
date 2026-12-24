@@ -26,6 +26,7 @@ export const JA = {
   waitText: '参加を待っています…',
   waitPeer: '相手がもどるのを待っています…',
   share: 'コードを送る',
+  qrNote: 'カメラで読むと、そのまま部屋に入れるよ',
   shareText: '「かきあて！」で対戦しよう。招待コード：{0}',
   copied: 'コードをコピーしたよ',
   cancel: 'やめる',
