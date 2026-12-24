@@ -69,6 +69,7 @@
 | tools/mash.py | 連打：でたらめにさわる → 動いているか・セーブの数・最初の場面にもどれるか（`python3 tools/mash.py 20`） |
 | tools/savecheck.py | セーブ：開きなおし・前の版（tests/fixtures）・こわれたセーブ |
 | tools/perf.py | 重さ：場面ごとの起動・fps・長い処理・DOM の数・出口の大きさ |
+| tools/loadcheck.py | 対戦の画面の重さ：ひとり練習で「何もしない間」と「描きつづける間」の、毎こまの書きこみ・スタイル計算・CPU（`--strict`＝何もしない間に毎秒5回より多く書きかえていたら NG・`--tablet`）。12/24 の数：何もしない間の書きこみ 毎秒 32 → 1・CPU スマホ 13% → 3%・iPad 34% → 4% |
 | tools/servercost.mjs | サーバーの使用を数える：1試合・放置・電波が切れたふり・眠ったあとの入り直し（リクエストと書きこみ） |
 | tools/new-game.mjs | 新しいゲームの名前の入れかえ |
 | tools/release/tag_releases.py | RELEASES.md の版にタグ |
