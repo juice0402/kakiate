@@ -1,4 +1,6 @@
 // 座標は席0から見た盤面。サーバーと両端末で、同じ8ms刻みの計算を必要な時だけ進める。
+// 長さは len（＋・×・Math.sqrt だけ）で出す。Math.hypot はブラウザごとに さいごの1けたが ちがうことがあり、サーバーと端末で軌道がずれるもとになる
+const len = (x, y) => Math.sqrt(x * x + y * y);
 export const ICE = { w: 360, h: 560, radius: 10, step: 8, length: 132, life: 1450, gap: 300,
   speed: 225, top: 455, boost: 22, lead: 1800, points: 3, margin: 12 };
 
@@ -23,7 +25,7 @@ function hit(h, i, l) {
   const u = Math.min(1, Math.max(0, ((h.x - x) * dx + (h.y - y) * dy) / (dx * dx + dy * dy)));
   if ((h.x - x - u * dx) ** 2 + (h.y - y - u * dy) ** 2 > (ICE.radius + 3) ** 2) return;
   const k = 2 * (h.vx * dx + h.vy * dy) / (dx * dx + dy * dy);
-  const vx = Math.max(-0.86, Math.min(0.86, (k * dx - h.vx) / Math.hypot(h.vx, h.vy)));
+  const vx = Math.max(-0.86, Math.min(0.86, (k * dx - h.vx) / len(h.vx, h.vy)));
   const speed = Math.min(ICE.top, ICE.speed + ++h.hits * ICE.boost);
   h.vx = vx * speed; h.vy = (i ? 1 : -1) * speed * Math.sqrt(1 - vx * vx);
   h.lines[i] = null;
@@ -61,9 +63,9 @@ export function iceLine(p) {
   if (!Array.isArray(p) || p.length !== 4 || !p.every(Number.isInteger)) return null;
   const [x, y, a, b] = p;
   if (Math.min(x, a) < 0 || Math.max(x, a) > ICE.w || Math.min(y, b) < ICE.h / 2 + ICE.margin || Math.max(y, b) > ICE.h) return null;
-  const len = Math.hypot(a - x, b - y);
-  if (len < 6) return null;
-  const k = Math.min(1, ICE.length / len);
+  const d = len(a - x, b - y);
+  if (d < 6) return null;
+  const k = Math.min(1, ICE.length / d);
   return [x, y, x + (a - x) * k, y + (b - y) * k];
 }
 
