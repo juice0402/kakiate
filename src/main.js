@@ -55,7 +55,7 @@ addEventListener('hashchange', shot);
 
 const hooks = installHooks({ cfg: { id: CONFIG.id, saveVersion: CONFIG.saveVersion, start: CONFIG.start }, kaki: debugState });
 // ホームと設定はイベント駆動。対戦中は時計と通信を確認し、待合と結果は低頻度で更新。
-onChange((name) => setIntervalMs(name === 'play' ? 33 : name === 'wait' || name === 'result' ? 100 : 0));
+onChange((name) => setIntervalMs(name === 'hockey' ? 16 : name === 'play' ? 33 : name === 'wait' || name === 'result' ? 100 : 0));
 start();
 if (!shot()) {
   const first = fixed && names().includes(fixed) ? fixed : CONFIG.start;

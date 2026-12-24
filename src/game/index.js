@@ -7,6 +7,7 @@ import { ask } from '../core/ui.js';
 import { CODE_LEN, cleanCode, validCode } from '../rules/code.js';
 import { initLang, t } from './i18n.js';
 import { game, startSolo, hostRoom, enterRoom, savedRoom, leaveGame } from './flow.js';
+import { hockeyScene } from './hockey.js';
 import { waitScene } from './wait.js';
 import { playScene } from './play.js';
 import { resultScene } from './result.js';
@@ -60,6 +61,7 @@ export function setupGame() {
   act($('b-howto'), () => { ask(t('howtoText'), { ok: t('close'), cancel: null }); });
   input.maxLength = CODE_LEN;
 
+  addScene('hockey', hockeyScene($('sc-hockey')));
   addScene('wait', waitScene($('sc-wait')));
   addScene('play', playScene($('sc-play')));
   addScene('result', resultScene($('sc-result')));

@@ -343,6 +343,34 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
   padding:.4rem .5rem .4rem 1rem;box-shadow:var(--paper-shadow);font-weight:800;
 }
 #idle-check button {background:#65e0c7;}
+.mode-pick {display:grid;grid-template-columns:1fr 1fr;gap:.45rem;}
+.mode-pick .btn {padding:.4rem .1rem;font-size:clamp(.75rem,3.5vw,.96rem);}
+.mode-pick [aria-pressed=true]{background:#7ee4d1;box-shadow:inset 0 -4px #24486b1f,0 3px var(--line);}
+.mode-pick [aria-pressed=true]::before {content:"✓ ";}
+#sc-wait:has([data-modes]:not([hidden])) .qr {width:min(44%,22vh);}
+#sc-wait .card {max-height:100%;overflow-y:auto;}
+#sc-hockey {gap:.55rem;}
+.ice-top,.ice-score {display:flex;justify-content:space-between;align-items:center;gap:.35rem;}
+.ice-top b {font-size:clamp(.8rem,4vw,1.15rem);}
+.ice-top .btn {padding:.3rem .5rem;}
+.ice-score {background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:.2rem .85rem;font-weight:800;}
+.ice-score strong {font-size:1.5rem;line-height:1.35;text-align:center;min-width:2.25rem;border-radius:6px;background:#ffb59a;}
+.ice-score [data-own]{background:#80e5d7;}
+.ice-score b {font-size:.85rem;color:var(--muted);}
+.ice-space {position:relative;flex:1;min-height:0;display:grid;place-items:center;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr);}
+[data-rink] {width:auto;height:auto;max-width:100%;max-height:100%;aspect-ratio:9/14;touch-action:none;border-radius:16px;
+  background:var(--grid),linear-gradient(#ffefe0,#fffefa 49.9%,#effefb 50%,#c5f6ec);
+  box-shadow:0 0 0 3px var(--line),0 6px var(--line);}
+[data-ice-banner],.ice-end {position:absolute;text-align:center;}
+[data-ice-banner] {pointer-events:none;top:29%;background:#ffe174;border:2px solid var(--line);padding:.3rem 1rem;box-shadow:0 3px var(--line);border-radius:6px;}
+.ice-foot {font-size:.9rem;text-align:center;padding-top:.25rem;}
+.ice-end {display:grid;gap:.65rem;width:min(90%,19rem);max-height:100%;overflow-y:auto;}
+.ice-end p {font-size:1.35rem;font-weight:900;}
+@media(max-height:630px) {
+  #sc-hockey {gap:7px;}
+  #sc-wait:has([data-modes]:not([hidden])) .card {padding:.75rem .65rem;gap:.4rem;}
+  #sc-wait:has([data-modes]:not([hidden])) .qr {width:min(39%,19vh);}
+}
 </style>
 </head>
 <body>
@@ -408,6 +436,11 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
 <section class="scene" id="sc-wait" hidden>
   <div class="card">
     <h2 data-lobby-title data-t="waitTitle"></h2>
+    <div class="mode-pick" data-modes hidden>
+      <button class="btn small" data-mode="draw" data-t="modeDraw"></button>
+      <button class="btn small" data-mode="hockey" data-t="modeIce"></button>
+    </div>
+    <p class="sub small" data-ice-guide data-t="iceGuide" hidden></p>
     <p class="code" data-code></p>
     <div class="qr" data-qr hidden></div>
     <p class="sub small" data-qrnote data-t="qrNote" hidden></p>
@@ -422,6 +455,26 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
       <button class="btn" data-cancel data-t="cancel"></button>
     </div>
   </div>
+</section>
+
+<section class="scene" id="sc-hockey" hidden>
+  <div class="ice-top">
+    <button class="btn small" data-ice-home data-t="home"></button>
+    <b data-t="modeIce"></b>
+    <button class="btn small" data-ice-report data-t="report"></button>
+  </div>
+  <div class="ice-score"><span data-t="peer"></span><strong data-away></strong><b data-t="iceTarget"></b><strong data-own></strong><span data-t="me"></span></div>
+  <div class="ice-space">
+    <canvas data-rink width="720" height="1120" data-t-label="modeIce"></canvas>
+    <b data-ice-banner hidden></b>
+    <div class="card ice-end" data-ice-end hidden>
+      <h2 data-ice-title></h2><p data-ice-result></p>
+      <button class="btn big" data-ice-again data-t="again"></button>
+      <button class="btn" data-ice-swap></button>
+      <button class="linkbtn" data-ice-back data-t="home"></button>
+    </div>
+  </div>
+  <b class="ice-foot" data-ice-note role="status"></b>
 </section>
 
 <section class="scene" id="sc-play" hidden>
@@ -469,6 +522,7 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
       <button class="btn big" data-again data-t="again"></button>
       <button class="btn" data-home data-t="home"></button>
     </div>
+    <button class="btn small" data-swap hidden></button>
     <button class="linkbtn" data-report data-t="reportLong" hidden></button>
   </div>
   <div class="gallery" data-gallery></div>
@@ -1532,7 +1586,16 @@ __m["src/data/lang/ja.js"] = (function () {
 const JA = {
   name: 'にほんご',
   title: 'かきあて！',
-  sub: 'ふたりで同時に、お絵描きバトル',
+  sub: 'ふたりでお絵描きバトル＆ホッケー',
+  modeDraw: 'お絵描きバトル', modeIce: 'お絵描きホッケー',
+  iceGuide: '下半分で線を引いて、指を離そう。3点先取！',
+  iceHint: '自分の側に線を引いて、指を離そう',
+  iceNext: 'ホッケーであそぶ', iceInvited: 'ホッケーのお誘い！',
+  drawNext: 'お絵描きバトルであそぶ', drawInvited: 'お絵描きバトルのお誘い！',
+  iceWin: 'あなたの勝ち！', iceLose: '相手の勝ち！', iceEnd: '試合終了',
+  iceGoal: 'ゴール！', iceLost: '相手のゴール！', iceRally: 'ラリー {0}',
+  iceReport: '相手を通報して部屋を出る？ この相手とはもう同じ部屋にならないよ。',
+  iceLead: 'サーブまで {0}', iceTarget: '3点先取', iceCheck: '判定中…',
   make: '部屋をつくる',
   join: '参加する',
   codeHint: '招待コード',
@@ -1746,7 +1809,7 @@ return { pickLang, initLang, lang, fill, t, wordName, applyText };
 // src/data/net.js
 __m["src/data/net.js"] = (function () {
 const NET = {
-  ver: 'k7',
+  ver: 'k8',
   api: 'https://kakiate-api.juice-juice-0402.workers.dev',   // 部屋のサーバー（server/）。このページ自体がそこから出ているときは、同じ所を使う
   sendMs: 2000,        // 絵を送る間（約2秒ごと＝12/24 しょーくん「反映が少し遅い気がするから2秒くらいに」。はじめは5秒）
   firstMs: 1000,       // 描きはじめてから、はじめの絵を送るまで（点のような絵が届かないように）
@@ -1757,6 +1820,78 @@ const NET = {
   roomKeepMs: 15 * 60e3,   // 「対戦にもどる」を出しておく間
 };
 return { NET };
+})();
+// src/rules/hockey.js
+__m["src/rules/hockey.js"] = (function () {
+const ICE = { w: 360, h: 560, radius: 10, step: 8, length: 132, life: 1450, gap: 300,
+  speed: 225, top: 455, boost: 22, lead: 1800, points: 3, margin: 12 };
+function serve(h, now, direction, rand) {
+  h.at = now + ICE.lead;
+  h.start = h.at;
+  h.x = ICE.w / 2; h.y = ICE.h / 2;
+  h.vx = (rand() < 0.5 ? -1 : 1) * ICE.speed * (0.24 + 0.30 * rand());
+  h.vy = direction * Math.sqrt(ICE.speed ** 2 - h.vx ** 2);
+  h.lines = [null, null]; h.last = [-1000, -1000]; h.hits = 0;
+}
+function newIce(now, rand) {
+  const h = { id: now, turn: 0, score: [0, 0], seq: 0 };
+  serve(h, now, rand() < 0.5 ? -1 : 1, rand);
+  return h;
+}
+function hit(h, i, l) {
+  const [x, y, a, b] = l, dx = a - x, dy = b - y;
+  const u = Math.min(1, Math.max(0, ((h.x - x) * dx + (h.y - y) * dy) / (dx * dx + dy * dy)));
+  if ((h.x - x - u * dx) ** 2 + (h.y - y - u * dy) ** 2 > (ICE.radius + 3) ** 2) return;
+  const k = 2 * (h.vx * dx + h.vy * dy) / (dx * dx + dy * dy);
+  const vx = Math.max(-0.86, Math.min(0.86, (k * dx - h.vx) / Math.hypot(h.vx, h.vy)));
+  const speed = Math.min(ICE.top, ICE.speed + ++h.hits * ICE.boost);
+  h.vx = vx * speed; h.vy = (i ? 1 : -1) * speed * Math.sqrt(1 - vx * vx);
+  h.lines[i] = null;
+}
+function simulateIce(h, now) {
+  const { w, h: height, radius: r, step } = ICE;
+  while (h.at + step <= now) {
+    h.at += step;
+    h.x += h.vx * step / 1000; h.y += h.vy * step / 1000;
+    if (h.x < r || h.x > w - r) {
+      h.x = h.x < r ? 2 * r - h.x : 2 * (w - r) - h.x;
+      h.vx *= -1;
+    }
+    const i = h.vy > 0 ? 0 : 1, line = h.lines[i];
+    if (line && h.at <= line[4]) hit(h, i, line);
+    if (h.y <= 0 || h.y >= height) return h.y <= 0 ? 0 : 1;
+  }
+  return -1;
+}
+function scoreIce(M, now, rand) {
+  const h = M.ice, i = simulateIce(h, now);
+  if (i < 0) return false;
+  h.turn++; h.seq++;
+  if (++h.score[i] >= ICE.points) {
+    M.phase = 'done'; M.end = now; M.loser = 1 - i; h.lines = [null, null];
+  } else serve(h, now, i ? 1 : -1, rand);
+  return true;
+}
+function iceLine(p) {
+  if (!Array.isArray(p) || p.length !== 4 || !p.every(Number.isInteger)) return null;
+  const [x, y, a, b] = p;
+  if (Math.min(x, a) < 0 || Math.max(x, a) > ICE.w || Math.min(y, b) < ICE.h / 2 + ICE.margin || Math.max(y, b) > ICE.h) return null;
+  const len = Math.hypot(a - x, b - y);
+  if (len < 6) return null;
+  const k = Math.min(1, ICE.length / len);
+  return [x, y, x + (a - x) * k, y + (b - y) * k];
+}
+function placeIce(M, i, m, now) {
+  const h = M.ice;
+  if (M.phase !== 'hockey' || h.paused || m.id !== h.id || m.turn !== h.turn || now - h.last[i] < ICE.gap) return false;
+  const l = iceLine(m.line);
+  if (!l) return false;
+  if (i) for (let j = 0; j < 4; j++) l[j] = (j % 2 ? ICE.h : ICE.w) - l[j];
+  h.lines[i] = [...l, Math.max(now, h.start) + ICE.life];
+  h.last[i] = now; h.seq++;
+  return true;
+}
+return { ICE, newIce, simulateIce, scoreIce, iceLine, placeIce };
 })();
 // src/rules/art-sync.js
 __m["src/rules/art-sync.js"] = (function () {
@@ -1865,10 +2000,12 @@ return { ANS_MAX, readAnswer, soundKey, wordOf, answerText, hintOf };
 })();
 // src/rules/match.js
 __m["src/rules/match.js"] = (function () {
+const { newIce, scoreIce, ICE } = __m["src/rules/hockey.js"];
 const { applyArt } = __m["src/rules/art-sync.js"];
 const { readAnswer, soundKey, wordOf, hintOf } = __m["src/rules/answer.js"];
 const MATCH_V = 4;   // 試合の形の版（サーバーに残っている古い形の部屋は閉じる）
 const RULE = {
+  hockey: ICE,
   idleAskMs: 3 * 60e3,   // 部屋全体で操作がないときの確認（練習には適用しない）
   idleGraceMs: 30e3,     // 確認後の猶予
   rounds: 5,          // セットの数
@@ -1919,6 +2056,11 @@ function newMatch(rand) {
     players: [], art: [[], []], history: [], gallery: [], loser: null,
     ready: [false, false], voted: [false, false], again: [false, false], gone: [false, false], off: [0, 0], fin: [false, false], finAt: 0 };
 }
+function beginGame(M, t, rand, mode) {
+  if (mode !== 'hockey') return startRound(M, t, rand);
+  M.phase = 'hockey'; M.begin = t; M.ice = newIce(t, rand);
+  M.deck = [];
+}
 function startRound(M, t, rand) {
   M.round++;
   M.phase = 'play';
@@ -1957,6 +2099,14 @@ function advance(M, i, round, ok, t, rand) {
 }
 function hintLv(M, t) { return t >= M.begin + RULE.hintHead ? 2 : t >= M.begin + RULE.hintLen ? 1 : 0; }
 function tick(M, t, rand) {
+  if (M.phase === 'hockey') {
+    const a = idleAt(M, 0), b = idleAt(M, 1);
+    if (Math.min(a, b) <= t) {
+      M.phase = 'done'; M.end = t; M.loser = a === b ? 2 : a < b ? 0 : 1;
+      return true;
+    }
+    return !M.ice.paused && scoreIce(M, t, rand);
+  }
   if (['play', 'result', 'judge'].includes(M.phase)) {
     const a = idleAt(M, 0), b = idleAt(M, 1);
     if (Math.min(a, b) <= t) {
@@ -1978,15 +2128,26 @@ function nextWake(M, roomDeadline = Infinity) {
 }
 function matchWake(M) {
   if (M.phase === 'play') return Math.min(idleAt(M, 0), idleAt(M, 1), M.hint < 1 ? M.begin + RULE.hintLen : M.hint < 2 ? M.begin + RULE.hintHead : Infinity);
-  if (M.phase === 'result' || M.phase === 'judge') return Math.min(idleAt(M, 0), idleAt(M, 1));
+  if (M.phase === 'hockey' || M.phase === 'result' || M.phase === 'judge') return Math.min(idleAt(M, 0), idleAt(M, 1));
   return Infinity;
 }
 function setOnline(M, i, on, t) {
   M.off[i] = on ? 0 : (M.off[i] || t);
+  if (M.phase === 'hockey') {
+    const h = M.ice;
+    if (!on && !h.paused) h.paused = t;
+    if (on && h.paused && !M.off.some(Boolean)) {
+      const delay = t - h.paused;
+      h.at += delay; h.start += delay;
+      for (const line of h.lines) if (line) line[4] += delay;
+      delete h.paused;
+    }
+  }
   if (!on) {
     if (M.phase === 'play') M.reveal = [false, false];
     if (M.phase === 'result') M.ready = [false, false];
     M.again = [false, false];
+    delete M.swap;
   }
 }
 function draw(M, i, lines, t, patch = null) {
@@ -2055,18 +2216,20 @@ function vote(M, i, star) {
 }
 function again(M, i, t, rand) {
   if (M.phase !== 'done' || M.off.some(Boolean) || M.gone[0] || M.gone[1]) return null;
+  if (M.swap) M.swap[i] = false;
   M.again[i] = true;
   if (!(M.again[0] && M.again[1])) return 'wait';
   const off = M.off;
   Object.assign(M, newMatch(rand), { off });
-  startRound(M, t, rand);
+  delete M.swap;
+  beginGame(M, t, rand, M.ice ? 'hockey' : 'draw');
   return 'start';
 }
 function forfeit(M, i, t) {
   if (M.gone[i]) return;
   M.gone[i] = true;
   if (M.phase === 'play') finishRound(M, t, i);
-  else if (M.phase === 'result') { M.phase = 'done'; M.loser = i; M.end = t; }
+  else if (M.phase === 'result' || M.phase === 'hockey') { M.phase = 'done'; M.loser = i; M.end = t; }
   else if (M.phase === 'judge') { M.phase = 'done'; M.end = t; }
 }
 function walkout(M, i, t) {
@@ -2075,15 +2238,18 @@ function walkout(M, i, t) {
   if (M.phase !== 'done') { M.phase = 'done'; M.end = t; }
 }
 function view(M, i, t) {
+  const swap = M.swap ? { swap: M.swap[i], peerSwap: M.swap[1 - i] } : {};
+  if (M.ice) return { phase: M.phase, i, round: 0, ice: M.ice, now: t, loser: M.loser,
+    again: M.again[i], peerAgain: M.again[1 - i], peerGone: M.gone[1 - i], ...swap };
   const p = M.players[i] || {}, q = M.players[1 - i] || {};
-  return { phase: M.phase, i, round: M.round, lead: Math.max(0, M.begin - t),
+  return { ...swap, phase: M.phase, i, round: M.round, lead: Math.max(0, M.begin - t),
     word: p.word, miss: p.miss || 0, said: p.said || [], peerTries: q.tries || [], lock: Math.max(0, (p.lock || 0) - t),
     artRev: p.rev || 0, hit: !!p.hit, sent: !!p.first, available: !!q.first, solved: !!q.hit,
     hint: M.phase === 'play' && M.hint && !p.hit && q.first ? hintOf(q.word, M.hint) : null, gotStar: M.phase === 'done' && !!M.voted[1 - i],
     reveal: !!M.reveal?.[i], peerReveal: !!M.reveal?.[1-i],
     history: M.history, loser: M.loser, ready: !!M.ready[i], peerReady: !!M.ready[1 - i], again: !!M.again[i], peerAgain: !!M.again[1 - i], peerGone: !!M.gone[1 - i] };
 }
-return { MATCH_V, RULE, shuffle, inkOf, newMatch, startRound, finishRound, reveal, advance, tick, nextWake, setOnline, draw, finalArt, answer, vote, again, forfeit, walkout, view };
+return { MATCH_V, RULE, shuffle, inkOf, newMatch, beginGame, startRound, finishRound, reveal, advance, tick, nextWake, setOnline, draw, finalArt, answer, vote, again, forfeit, walkout, view };
 })();
 // src/data/game.js
 __m["src/data/game.js"] = (function () {
@@ -2169,6 +2335,7 @@ return { partial, sampleLines, makeSolo };
 })();
 // src/game/link.js
 __m["src/game/link.js"] = (function () {
+const { simulateIce, placeIce } = __m["src/rules/hockey.js"];
 const { applyArt, artSender } = __m["src/rules/art-sync.js"];
 const { NET } = __m["src/data/net.js"];
 const { note } = __m["src/core/log.js"];
@@ -2203,6 +2370,7 @@ async function createRoom() {
 }
 function makeLink(code, key, cb) {
   const sender = artSender();
+  let transit = 0, iceView = null;
   const st = { confirmed: 0, told: null, ws: null, closed: false, ever: false, tries: 0, last: 0, pinged: 0, downAt: 0, timer: null, beat: null, peer: [], artRound: 0, round: 0, gal: [] };
   const url = `${apiBase().replace(/^http/, 'ws')}/v1/rooms/${code}/ws`;
   const now = () => performance.now();
@@ -2249,12 +2417,21 @@ function makeLink(code, key, cb) {
   function setPeer(lines, round) { st.peer = lines; st.artRound = round; cb.peer(lines); }
   function on(m) {
     if (!m || typeof m.t !== 'string') return;
+    if (m.t === 'pong') { transit = Math.max(0, Math.min(150, (now() - st.pinged) / 2)); return; }
     if (m.t === 'err') { fail(m.err); return; }
     if (m.t === 'reported') { if (st.told) st.told(true); return; }
     if (m.t === 'room') {
       st.ever = true; st.tries = 0;
       if (st.downAt) { st.downAt = 0; }
       cb.net('ok'); cb.room(m);
+      return;
+    }
+    if (m.t === 'bar' && iceView?.phase === 'hockey') {
+      const ice = { ...iceView.ice, lines: iceView.ice.lines.slice(), last: iceView.ice.last.slice() };
+      simulateIce(ice, m.now);
+      iceView = { ...iceView, ice, now: m.now + transit };
+      placeIce(iceView, m.i, { id: ice.id, turn: ice.turn, line: m.line }, m.now);
+      cb.view(iceView);
       return;
     }
     if (m.t === 's') {
@@ -2265,6 +2442,8 @@ function makeLink(code, key, cb) {
       st.round = m.round; st.confirmed = m.artRev;
       if (m.phase === 'play' && st.artRound !== m.round) setPeer([], m.round);
       if (m.phase === 'play' && m.round === 1 && st.gal.length) { st.gal = []; cb.gallery([]); }   // もう一度：前の試合の作品をかたづける
+      iceView = m.ice ? m : null;
+      if (m.ice) m.now += transit;
       cb.view(m);
       return;
     }
@@ -2301,6 +2480,10 @@ function makeLink(code, key, cb) {
     draw: (lines) => !st.downAt && sender.draw(st.round, lines, tx),
     final: (lines) => sender.final(st.round, lines, st.confirmed, tx),
     answer: (x) => tx({ t: 'ans', r: st.round, x }),
+    mode: (mode, lobby) => tx({ t: 'mode', mode, lobby }),
+    swap: lobby => tx({ t: 'swap', lobby }),
+    stroke: (id, turn, line) => tx({ t: 'stroke', id, turn, line }),
+    goal: () => tx({ t: 'goal' }),
     ready: (ok, lobby) => tx({ t: 'ready', ok, lobby }),
     reveal: (ok) => tx({ t: 'reveal', r: st.round, ok }),
     next: (ok) => tx({ t: 'next', r: st.round, ok }),
@@ -2348,7 +2531,7 @@ const leadLeft = () => (game.view ? Math.max(0, game.view.lead - since()) : 0);
 function route() {
   if (!game.s || game.demo) return;
   const v = game.view;
-  const to = !v || v.phase === 'wait' ? 'wait' : v.phase === 'play' ? 'play' : 'result';
+  const to = !v || v.phase === 'wait' ? 'wait' : v.ice ? 'hockey' : v.phase === 'play' ? 'play' : 'result';
   if (current() !== to) go(to);
 }
 function count(v, before) {
@@ -2404,6 +2587,9 @@ function enterRoom(code) {
     const room = cb.room;
     cb.room = (r) => {
       room(r);
+      if (r.waiting && game.view) {
+        game.view = null; game.gallery = []; game.galRev++; route();
+      }
       if (data.room !== code) { data.room = code; data.roomAt = Date.now(); markDirty(); flush(); }
       if (first) { first = false; resolve(''); route(); }
     };
@@ -2453,6 +2639,146 @@ function debugState() {
     peer: game.peer.length, gallery: game.gallery.length, room: game.room, answer: m && m.players[1] ? answerText(m.players[1].word) : null, myText: v && v.word !== undefined ? answerText(v.word) : '' };
 }
 return { game, lockLeft, leadLeft, startSolo, enterRoom, hostRoom, savedRoom, leaveGame, demo, reportPeer, sendDraw, sendFinal, sendAnswer, sendReveal, sendNext, sendVote, sendAgain, debugState };
+})();
+// src/game/hockey.js
+__m["src/game/hockey.js"] = (function () {
+const { go } = __m["src/core/scene.js"];
+const { act } = __m["src/core/guard.js"];
+const { keepAwake } = __m["src/core/app.js"];
+const { ask, closeAsk, toast } = __m["src/core/ui.js"];
+const { ICE, simulateIce, iceLine } = __m["src/rules/hockey.js"];
+const { game, leaveGame, reportPeer, sendAgain } = __m["src/game/flow.js"];
+const { t } = __m["src/game/i18n.js"];
+const ink = '#203356', teal = '#00897f', coral = '#e65a40';
+const put = (el, s) => { if (el.textContent !== s) el.textContent = s; };
+function hockeyScene(el) {
+  const q = k => el.querySelector('[data-' + k + ']');
+  const paper = q('rink'), c = paper.getContext('2d'), banner = q('ice-banner'), note = q('ice-note');
+  const end = q('ice-end'), again = q('ice-again'), swap = q('ice-swap');
+  let drag, pending, seen, h, goal, requestAt, last, rev, trail = [];
+  const home = () => { leaveGame(); go('title'); };
+  act(q('ice-back'), home);
+  act(q('ice-home'), async () => {
+    if (game.view.phase === 'done' || await ask(t('quitAsk'), { ok: t('quitOk'), cancel: t('quitNo') })) home();
+  });
+  act(q('ice-report'), async () => {
+    if (!await ask(t('iceReport'), { ok: t('reportOk'), cancel: t('cancel'), danger: true })) return;
+    if (await reportPeer()) go('title', { msg: 'reportDone' }); else toast(t('reportFail'));
+  });
+  act(again, sendAgain);
+  act(swap, () => game.s.swap(game.room.lobby));
+  const point = e => {
+    const r = paper.getBoundingClientRect();
+    return [Math.round(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * ICE.w),
+      Math.round(Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) * ICE.h)];
+  };
+  const can = () => game.net === 'ok' && game.view?.phase === 'hockey' && h && !h.paused && goal < 0;
+  paper.addEventListener('pointerdown', e => {
+    if (!can() || drag || !e.isPrimary) return;
+    const p = point(e);
+    if (p[1] < ICE.h / 2 + ICE.margin) return;
+    paper.setPointerCapture(e.pointerId);
+    drag = { id: e.pointerId, start: p, line: null };
+  });
+  const move = e => {
+    const [x, y] = point(e);
+    drag.line = [...drag.start, x, Math.max(ICE.h / 2 + ICE.margin, y)];
+  };
+  paper.addEventListener('pointermove', e => { if (drag?.id === e.pointerId) move(e); });
+  paper.addEventListener('pointerup', e => {
+    if (drag?.id !== e.pointerId) return;
+    move(e);
+    const line = drag.line; drag = null;
+    if (!can() || !iceLine(line) || performance.now() - last < ICE.gap) return;
+    if (game.s.stroke(h.id, h.turn, line)) {
+      last = performance.now(); pending = iceLine(line);
+    }
+  });
+  paper.addEventListener('lostpointercapture', e => { if (drag?.id === e.pointerId) drag = null; });
+  function stroke(x, y, a, b, color, width) {
+    c.beginPath(); c.moveTo(x, y); c.lineTo(a, b); c.lineWidth = width; c.strokeStyle = color; c.stroke();
+  }
+  function disc(x, y, r, color) {
+    c.fillStyle = color; c.beginPath(); c.arc(x, y, r, 0, 2 * Math.PI); c.fill();
+  }
+  function paint(i, now) {
+    c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, ICE.w, ICE.h); c.lineCap = 'round';
+    c.setLineDash([6, 8]); stroke(0, 280, 360, 280, '#617993', 2); c.setLineDash([]);
+    c.strokeStyle = '#8497ad'; c.beginPath(); c.arc(180, 280, 44, 0, Math.PI * 2); c.stroke();
+    for (const y of [0, 560]) {
+      const color = y ? teal : coral;
+      c.lineWidth = 2; c.strokeStyle = color; c.beginPath(); c.arc(180, y, 52, 0, Math.PI * 2); c.stroke();
+      stroke(14, y, 346, y, color, 12);
+      for (const x of [52, 308]) disc(x, y ? 462 : 98, 5, color);
+    }
+    c.save();
+    if (i) { c.translate(360, 560); c.rotate(Math.PI); }
+    h.lines.forEach((l, seat) => {
+      if (!l || now > l[4]) return;
+      c.globalAlpha = Math.min(1, (l[4] - now) / 280);
+      stroke(l[0], l[1], l[2], l[3], ink, 10);
+      stroke(l[0], l[1], l[2], l[3], seat === i ? '#39d9bc' : '#ff936c', 6);
+      c.globalAlpha = 1;
+    });
+    if (goal < 0 && now >= h.start) {
+      trail.push([h.x, h.y]); if (trail.length > 7) trail.shift();
+      trail.forEach(([x, y], k) => disc(x, y, k + 2, '#18355e26'));
+    }
+    disc(h.x, h.y + 2, ICE.radius + 1, ink);
+    disc(h.x, h.y - 1, ICE.radius - 1, '#ffce3e');
+    disc(h.x - 2, h.y - 4, 3, '#fff7c9');
+    c.restore();
+    if (pending && performance.now() - last < ICE.gap) stroke(...pending, teal, 6);
+    const guide = drag?.line && iceLine(drag.line);
+    if (guide) { c.setLineDash([8, 5]); stroke(...guide, teal, 6); c.setLineDash([]); }
+  }
+  function tick() {
+    const v = game.view;
+    if (!v?.ice) return;
+    const i = v.i, done = v.phase === 'done', now = v.now + performance.now() - game.at;
+    if (v !== seen) {
+      if (h?.id !== v.ice.id || h.turn !== v.ice.turn) {
+        pending = drag = null; trail = []; last = -Infinity;
+      }
+      if (v.ice.paused || h?.last[i] !== v.ice.last[i]) pending = null;
+      if (v.ice.paused) drag = null;
+      h = { ...v.ice, lines: v.ice.lines.slice() };
+      goal = -1; seen = v;
+    }
+    if (rev !== game.rev) {
+      rev = game.rev;
+      put(q('own'), String(h.score[i])); put(q('away'), String(h.score[1 - i]));
+      end.hidden = !done;
+      if (done) {
+        put(q('ice-title'), t(v.loser === i ? 'iceLose' : v.loser === 1 - i ? 'iceWin' : 'iceEnd'));
+        put(q('ice-result'), h.score[i] + ' − ' + h.score[1 - i]);
+        const offline = game.net !== 'ok' || !game.room?.on[1 - i] || v.peerGone;
+        again.disabled = offline || !!v.again; swap.disabled = offline || !!v.swap;
+        put(again, t(v.again ? 'againWait' : 'again'));
+        put(swap, t(v.swap ? 'againWait' : v.peerSwap ? 'drawInvited' : 'drawNext'));
+        banner.hidden = true; paint(i, now);
+      }
+    }
+    if (!done) {
+      if (!h.paused && goal < 0) {
+        goal = simulateIce(h, now);
+        if (goal >= 0) requestAt = now + (i === goal ? 0 : 350);
+      }
+      if (goal >= 0 && now >= requestAt && game.net === 'ok') { game.s.goal(); requestAt = now + 1200; }
+      const left = h.start - now;
+      const msg = h.paused ? t('peerOff') : goal >= 0 ? t('iceCheck') : left <= 0 ? '' :
+        h.turn && left > 1000 ? t(h.vy * (i ? -1 : 1) < 0 ? 'iceGoal' : 'iceLost') : t('iceLead', Math.ceil(left / 1000));
+      if (banner.hidden === !!msg) banner.hidden = !msg;
+      put(banner, msg);
+      paint(i, h.paused || now);
+    }
+    put(note, game.net !== 'ok' ? t('netRetry') : v.peerGone ? t('peerGone') : !game.room?.on[1 - i] ? t('peerOff') :
+      done ? (v.peerAgain ? t('againPeer') : '') : h.hits ? t('iceRally', h.hits) : t('iceHint'));
+  }
+  return { el, enter() { seen = h = null; rev = -1; keepAwake(true); tick(); },
+    leave() { keepAwake(false); closeAsk(); drag = null; }, tick };
+}
+return { hockeyScene };
 })();
 // src/game/qr.js
 __m["src/game/qr.js"] = (function () {
@@ -2553,6 +2879,12 @@ function waitScene(el) {
     codeEl.textContent = code;
     if (qrCode !== code) { qrCode = code; qrEl.innerHTML = qrSvg(inviteUrl(code)); qrEl.hidden = !qrEl.firstChild; qrNote.hidden = qrEl.hidden; }
     const r = game.room;
+    const hockey = r?.mode === 'hockey';
+    q('modes').hidden = !r;
+    for (const b of el.querySelectorAll('[data-mode]')) {
+      b.setAttribute('aria-pressed', String(b.dataset.mode === (hockey ? 'hockey' : 'draw')));
+      b.dataset.lobby = String(r?.lobby);
+    }
     const paired = !!(r && r.on.every(Boolean) && game.net === 'ok');
     const mine = paired && r.ready[r.you];
     qrEl.hidden = paired || !qrEl.firstChild;
@@ -2562,6 +2894,7 @@ function waitScene(el) {
     q('lobby-title').textContent = t(paired ? 'lobbyTitle' : 'waitTitle');
     stateEl.textContent = t(paired ? (mine ? 'lobbyWaiting' : 'lobbyGuide')
       : game.net === 'retry' ? 'netRetry' : r && r.n >= 2 ? 'waitPeer' : 'waitText');
+    q('ice-guide').hidden = !paired || !hockey;
     if (!paired) return;
     for (const [el, ok] of [[q('self-state'), mine], [q('peer-state'), r.ready[1 - r.you]]]) {
       el.textContent = t(ok ? 'lobbyReady' : 'lobbyBusy');
@@ -2572,6 +2905,10 @@ function waitScene(el) {
     ready.dataset.lobby = String(r.lobby);
     ready.dataset.next = mine ? 'off' : 'on';
   };
+  for (const b of el.querySelectorAll('[data-mode]')) act(b, () => {
+    const r = game.room;
+    if (r && game.net === 'ok' && String(r.lobby) === b.dataset.lobby) game.s.mode(b.dataset.mode, r.lobby);
+  });
   act(ready, () => {
     const r = game.room;
     if (game.kind === 'net' && game.net === 'ok' && r && r.on.every(Boolean) && String(r.lobby) === ready.dataset.lobby)
@@ -2911,6 +3248,9 @@ function resultScene(el) {
     ui.next.disabled = offline;
     ui.end.hidden = v.phase !== 'done';
     ui.again.disabled = offline || !!v.again || !!v.peerGone;
+    q('swap').hidden = v.phase !== 'done' || !!v.solo || !!v.peerGone;
+    q('swap').disabled = offline || !!v.swap;
+    q('swap').textContent = t(v.swap ? 'againWait' : v.peerSwap ? 'iceInvited' : 'iceNext');
     ui.report.hidden = !!v.solo;
     if (v.phase !== s.phase) { s.phase = v.phase; if (v.phase === 'done') se('end'); }
     gallery(v);
@@ -2935,6 +3275,7 @@ function resultScene(el) {
   });
   act(q('star'), () => { sendVote(true); se('star'); });
   act(q('skip'), () => sendVote(false));
+  act(q('swap'), () => game.s.swap(game.room.lobby));
   act(q('again'), () => sendAgain());
   act(q('home'), () => { leaveGame(); go('title'); });
   act(ui.report, () => {
@@ -3006,6 +3347,7 @@ const { ask } = __m["src/core/ui.js"];
 const { CODE_LEN, cleanCode, validCode } = __m["src/rules/code.js"];
 const { initLang, t } = __m["src/game/i18n.js"];
 const { game, startSolo, hostRoom, enterRoom, savedRoom, leaveGame } = __m["src/game/flow.js"];
+const { hockeyScene } = __m["src/game/hockey.js"];
 const { waitScene } = __m["src/game/wait.js"];
 const { playScene } = __m["src/game/play.js"];
 const { resultScene } = __m["src/game/result.js"];
@@ -3054,6 +3396,7 @@ function setupGame() {
   act($('b-settings'), () => go('settings'));
   act($('b-howto'), () => { ask(t('howtoText'), { ok: t('close'), cancel: null }); });
   input.maxLength = CODE_LEN;
+  addScene('hockey', hockeyScene($('sc-hockey')));
   addScene('wait', waitScene($('sc-wait')));
   addScene('play', playScene($('sc-play')));
   addScene('result', resultScene($('sc-result')));
@@ -3111,7 +3454,7 @@ function shot() {
 }
 addEventListener('hashchange', shot);
 const hooks = installHooks({ cfg: { id: CONFIG.id, saveVersion: CONFIG.saveVersion, start: CONFIG.start }, kaki: debugState });
-onChange((name) => setIntervalMs(name === 'play' ? 33 : name === 'wait' || name === 'result' ? 100 : 0));
+onChange((name) => setIntervalMs(name === 'hockey' ? 16 : name === 'play' ? 33 : name === 'wait' || name === 'result' ? 100 : 0));
 start();
 if (!shot()) {
   const first = fixed && names().includes(fixed) ? fixed : CONFIG.start;

@@ -5,7 +5,8 @@
 // サーバーを起こす回数と書きこみを数える道具：node tools/servercost.mjs（直したら前とあとをくらべる）
 import { MATCH_V, tick, nextWake, draw, finalArt, answer, reveal, advance, vote, again, view } from '../../src/rules/match.js';
 import { NET } from '../../src/data/net.js';
-import { newRoom, setReady, join, drop, report, roomView, roomDeadline, roomEvent, stale, empty, midMatch, LIMIT } from './logic.js';
+import { placeIce } from '../../src/rules/hockey.js';
+import { chooseMode, swapGame, newRoom, setReady, join, drop, report, roomView, roomDeadline, roomEvent, stale, empty, midMatch, LIMIT } from './logic.js';
 import { hash } from './hash.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } });
@@ -31,6 +32,17 @@ export class Room {
       if (this.room && this.room.M && this.room.M.v !== MATCH_V) this.room = null;   // きまりが変わる前の部屋は、ないものにする
       if (this.room && this.room.M) {
         const R = this.room, M = R.M;
+        if (M.ice) {
+          M.art = [[], []]; M.gallery = [];
+          // 休眠後は接続に付けた最新の1本まで復元。別試合や得点確定前の控えは無視する。
+          if (M.phase === 'hockey') for (const w of this.socks()) {
+            const h = w.deserializeAttachment()?.ice;
+            if (h && h.id === M.ice.id && h.seq > M.ice.seq) {
+              M.ice = h; R.activeAt = Math.max(R.activeAt, ...h.last);
+            }
+          }
+          return;
+        }
         M.gallery = m.get('gal') || [];
         M.art = [0, 1].map(i => {
           const row = m.get('art' + i);
@@ -214,7 +226,7 @@ export class Room {
       ws.serializeAttachment({ seat: r.seat, at: now });
       this.castRoom();
       const M = R.M;
-      if (M) {   // 入り直した人へ：いまの絵（相手のと自分の）と、終わったセットの絵
+      if (M && !M.ice) {   // 入り直した人へ：いまの絵（相手のと自分の）と、終わったセットの絵
         this.send(ws, { t: 'art', r: M.round, full: M.art[1 - r.seat], mine: M.art[r.seat], rev: M.players[r.seat]?.rev || 0 });
         if (M.gallery.length) this.send(ws, { t: 'gal', g: M.gallery });
       }
@@ -237,6 +249,23 @@ export class Room {
       if (R.closed) for (const w of this.socks()) { this.send(w, { t: 'err', err: 'none' }); this.retire(w); try { w.close(4003, 'none'); } catch { /* もう閉じている */ } }
       this.castRoom();
       await this.after(now, hist);
+      return;
+    }
+    if (m.t === 'mode') {
+      if (chooseMode(R, seat, m)) {
+        this.active(now); this.castRoom(); await this.save(); await this.arm(now);
+      }
+      return;
+    }
+    if (m.t === 'swap') {
+      if (swapGame(R, seat, m.lobby)) {
+        this.active(now);
+        if (!R.M) {
+          await this.state.storage.delete(['art0', 'art1', 'gal', 'art']);
+          this.castRoom();
+        }
+        await this.after(now, 0);
+      }
       return;
     }
     if (m.t === 'ready') {
@@ -263,6 +292,21 @@ export class Room {
       try { ws.close(1000, 'report'); } catch { /* もう閉じている */ }
       this.castRoom();
       await this.after(Date.now(), hist0);
+      return;
+    }
+    // step が先に得点を判定。goal は時計を進める合図だけで、得点側を受け取らない。
+    if (M.ice && m.t !== 'again') {
+      if (m.t === 'stroke' && placeIce(M, seat, m, now)) {
+        const warned = this.active(now);
+        // 毎フレームの配信・線ごとの部屋保存を避ける。得点・退出・復帰は従来の保存経路。
+        ws.serializeAttachment({ seat, at: now, ice: M.ice });
+        // 両席へ同じ線と採用時刻だけ送る。WebSocket上の順序は両者で共通。
+        const rawLine = JSON.stringify({ t: 'bar', i: seat, now, line: m.line });
+        for (const w of this.socks()) {
+          try { w.send(rawLine); } catch { /* 切断時は復帰の全体同期に任せる */ }
+        }
+        if (warned) { await this.save(); await this.arm(now); }
+      }
       return;
     }
     const hist = M.history.length;

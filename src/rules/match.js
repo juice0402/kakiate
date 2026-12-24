@@ -3,11 +3,13 @@
 // もとは GPT の試作の public/game.js。数字は RULE に集めた
 // 答えは字で打つ（かな・判定は answer.js）。星は気持ちだけ（点は変わらない）
 // お題は番号（src/data/words.js の WORDS の順）。線は [色 0〜5, x0, y0, x1, y1, …]（整数・480×300 の中）
+import { newIce, scoreIce, ICE } from './hockey.js';
 import { applyArt } from './art-sync.js';
 import { readAnswer, soundKey, wordOf, hintOf } from './answer.js';
 
 export const MATCH_V = 4;   // 試合の形の版（サーバーに残っている古い形の部屋は閉じる）
 export const RULE = {
+  hockey: ICE,
   idleAskMs: 3 * 60e3,   // 部屋全体で操作がないときの確認（練習には適用しない）
   idleGraceMs: 30e3,     // 確認後の猶予
   rounds: 5,          // セットの数
@@ -65,6 +67,12 @@ export function newMatch(rand) {
     ready: [false, false], voted: [false, false], again: [false, false], gone: [false, false], off: [0, 0], fin: [false, false], finAt: 0 };
 }
 
+export function beginGame(M, t, rand, mode) {
+  if (mode !== 'hockey') return startRound(M, t, rand);
+  M.phase = 'hockey'; M.begin = t; M.ice = newIce(t, rand);
+  M.deck = [];
+}
+
 // セットを始める。お題を2つ引く。miss＝まちがいの数・tries＝まちがい（お題の表にある言葉は番号・ない言葉は -1）・said＝打った答え（そろえた字）
 export function startRound(M, t, rand) {
   M.round++;
@@ -116,6 +124,14 @@ function hintLv(M, t) { return t >= M.begin + RULE.hintHead ? 2 : t >= M.begin +
 
 // 時計を進める（何かの便りを見る前と、目ざましで呼ぶ）。変わったら true
 export function tick(M, t, rand) {
+  if (M.phase === 'hockey') {
+    const a = idleAt(M, 0), b = idleAt(M, 1);
+    if (Math.min(a, b) <= t) {
+      M.phase = 'done'; M.end = t; M.loser = a === b ? 2 : a < b ? 0 : 1;
+      return true;
+    }
+    return !M.ice.paused && scoreIce(M, t, rand);
+  }
   if (['play', 'result', 'judge'].includes(M.phase)) {
     const a = idleAt(M, 0), b = idleAt(M, 1);
     if (Math.min(a, b) <= t) {
@@ -140,17 +156,28 @@ export function nextWake(M, roomDeadline = Infinity) {
 
 function matchWake(M) {
   if (M.phase === 'play') return Math.min(idleAt(M, 0), idleAt(M, 1), M.hint < 1 ? M.begin + RULE.hintLen : M.hint < 2 ? M.begin + RULE.hintHead : Infinity);
-  if (M.phase === 'result' || M.phase === 'judge') return Math.min(idleAt(M, 0), idleAt(M, 1));
+  if (M.phase === 'hockey' || M.phase === 'result' || M.phase === 'judge') return Math.min(idleAt(M, 0), idleAt(M, 1));
   return Infinity;
 }
 
 // つながった・切れた
 export function setOnline(M, i, on, t) {
   M.off[i] = on ? 0 : (M.off[i] || t);
+  if (M.phase === 'hockey') {
+    const h = M.ice;
+    if (!on && !h.paused) h.paused = t;
+    if (on && h.paused && !M.off.some(Boolean)) {
+      const delay = t - h.paused;
+      h.at += delay; h.start += delay;
+      for (const line of h.lines) if (line) line[4] += delay;
+      delete h.paused;
+    }
+  }
   if (!on) {
     if (M.phase === 'play') M.reveal = [false, false];
     if (M.phase === 'result') M.ready = [false, false];
     M.again = [false, false];
+    delete M.swap;
   }
 }
 
@@ -230,11 +257,13 @@ export function vote(M, i, star) {
 // もう一度：2人ともえらんだら新しい試合。'start'・'wait'・できなければ null
 export function again(M, i, t, rand) {
   if (M.phase !== 'done' || M.off.some(Boolean) || M.gone[0] || M.gone[1]) return null;
+  if (M.swap) M.swap[i] = false;
   M.again[i] = true;
   if (!(M.again[0] && M.again[1])) return 'wait';
   const off = M.off;
   Object.assign(M, newMatch(rand), { off });
-  startRound(M, t, rand);
+  delete M.swap;
+  beginGame(M, t, rand, M.ice ? 'hockey' : 'draw');
   return 'start';
 }
 
@@ -243,7 +272,7 @@ export function forfeit(M, i, t) {
   if (M.gone[i]) return;
   M.gone[i] = true;
   if (M.phase === 'play') finishRound(M, t, i);
-  else if (M.phase === 'result') { M.phase = 'done'; M.loser = i; M.end = t; }
+  else if (M.phase === 'result' || M.phase === 'hockey') { M.phase = 'done'; M.loser = i; M.end = t; }
   else if (M.phase === 'judge') { M.phase = 'done'; M.end = t; }
 }
 
@@ -256,8 +285,11 @@ export function walkout(M, i, t) {
 
 // 席 i の人に見せる形（相手のお題は、セットが終わるまで出さない。相手のまちがいは、お題の表にある言葉の番号だけ＝打った字は相手へ行かない）
 export function view(M, i, t) {
+  const swap = M.swap ? { swap: M.swap[i], peerSwap: M.swap[1 - i] } : {};
+  if (M.ice) return { phase: M.phase, i, round: 0, ice: M.ice, now: t, loser: M.loser,
+    again: M.again[i], peerAgain: M.again[1 - i], peerGone: M.gone[1 - i], ...swap };
   const p = M.players[i] || {}, q = M.players[1 - i] || {};
-  return { phase: M.phase, i, round: M.round, lead: Math.max(0, M.begin - t),
+  return { ...swap, phase: M.phase, i, round: M.round, lead: Math.max(0, M.begin - t),
     word: p.word, miss: p.miss || 0, said: p.said || [], peerTries: q.tries || [], lock: Math.max(0, (p.lock || 0) - t),
     artRev: p.rev || 0, hit: !!p.hit, sent: !!p.first, available: !!q.first, solved: !!q.hit,
     hint: M.phase === 'play' && M.hint && !p.hit && q.first ? hintOf(q.word, M.hint) : null, gotStar: M.phase === 'done' && !!M.voted[1 - i],

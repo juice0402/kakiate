@@ -2,18 +2,18 @@
 export const ICE = { w: 360, h: 560, radius: 10, step: 8, length: 132, life: 1450, gap: 300,
   speed: 225, top: 455, boost: 22, lead: 1800, points: 3, margin: 12 };
 
-function serve(h, now, direction) {
+function serve(h, now, direction, rand) {
   h.at = now + ICE.lead;
   h.start = h.at;
   h.x = ICE.w / 2; h.y = ICE.h / 2;
-  h.vx = (h.turn % 2 ? -1 : 1) * ICE.speed * 0.48;
+  h.vx = (rand() < 0.5 ? -1 : 1) * ICE.speed * (0.24 + 0.30 * rand());
   h.vy = direction * Math.sqrt(ICE.speed ** 2 - h.vx ** 2);
   h.lines = [null, null]; h.last = [-1000, -1000]; h.hits = 0;
 }
 
 export function newIce(now, rand) {
   const h = { id: now, turn: 0, score: [0, 0], seq: 0 };
-  serve(h, now, rand() < 0.5 ? -1 : 1);
+  serve(h, now, rand() < 0.5 ? -1 : 1, rand);
   return h;
 }
 
@@ -46,13 +46,13 @@ export function simulateIce(h, now) {
   return -1;
 }
 
-export function scoreIce(M, now) {
+export function scoreIce(M, now, rand) {
   const h = M.ice, i = simulateIce(h, now);
   if (i < 0) return false;
   h.turn++; h.seq++;
   if (++h.score[i] >= ICE.points) {
     M.phase = 'done'; M.end = now; M.loser = 1 - i; h.lines = [null, null];
-  } else serve(h, now, i ? 1 : -1);
+  } else serve(h, now, i ? 1 : -1, rand);
   return true;
 }
 
@@ -69,7 +69,7 @@ export function iceLine(p) {
 
 export function placeIce(M, i, m, now) {
   const h = M.ice;
-  if (M.phase !== 'hockey' || m.id !== h.id || m.turn !== h.turn || now - h.last[i] < ICE.gap) return false;
+  if (M.phase !== 'hockey' || h.paused || m.id !== h.id || m.turn !== h.turn || now - h.last[i] < ICE.gap) return false;
   const l = iceLine(m.line);
   if (!l) return false;
   if (i) for (let j = 0; j < 4; j++) l[j] = (j % 2 ? ICE.h : ICE.w) - l[j];

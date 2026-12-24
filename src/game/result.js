@@ -65,6 +65,9 @@ export function resultScene(el) {
     ui.next.disabled = offline;
     ui.end.hidden = v.phase !== 'done';
     ui.again.disabled = offline || !!v.again || !!v.peerGone;
+    q('swap').hidden = v.phase !== 'done' || !!v.solo || !!v.peerGone;
+    q('swap').disabled = offline || !!v.swap;
+    q('swap').textContent = t(v.swap ? 'againWait' : v.peerSwap ? 'iceInvited' : 'iceNext');
     ui.report.hidden = !!v.solo;
     if (v.phase !== s.phase) { s.phase = v.phase; if (v.phase === 'done') se('end'); }
     gallery(v);
@@ -91,6 +94,7 @@ export function resultScene(el) {
   });
   act(q('star'), () => { sendVote(true); se('star'); });
   act(q('skip'), () => sendVote(false));
+  act(q('swap'), () => game.s.swap(game.room.lobby));
   act(q('again'), () => sendAgain());
   act(q('home'), () => { leaveGame(); go('title'); });
   act(ui.report, () => {

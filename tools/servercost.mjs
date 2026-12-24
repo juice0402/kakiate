@@ -5,6 +5,7 @@
 //          （料金表：リクエストは月100万まで込み・書きこみは月5,000万行まで込み。前とあとのくらべ用）
 // しくみ:  10秒なにも起きなければ部屋はメモリから消える（本物と同じ）→ 作りなおして保存から読む。ping は自動の返事なので部屋を起こさない
 import assert from 'node:assert/strict';
+import { simulateIce } from '../src/rules/hockey.js';
 import { artSender } from '../src/rules/art-sync.js';
 import { Room } from '../server/src/room.js';
 import { NET } from '../src/data/net.js';
@@ -15,7 +16,7 @@ Date.now = () => T;
 globalThis.WebSocketRequestResponsePair = class { constructor(a, b) { this.a = a; this.b = b; } };
 
 function world() {
-  const n = { up: 0, down: 0, bytes: 0, req: 0, msgs: 0, alarms: 0, rows: 0, put: {}, setAlarm: 0, evict: 0 };
+  const n = { bar: 0, stroke: 0, events: 0, up: 0, down: 0, bytes: 0, req: 0, msgs: 0, alarms: 0, rows: 0, put: {}, setAlarm: 0, evict: 0 };
   const store = new Map(), socks = [];
   let alarmAt = null, last = T, room = null;
   const state = {
@@ -40,7 +41,7 @@ function world() {
     return room;
   };
   const sock = () => ({ readyState: 1, att: null, pingAt: 0, mute: false, s: null, room: null, art: null, err: null, closeCode: 0,
-    send(raw) { const m = JSON.parse(raw); if (m.t === 'art' || m.t === 'gal') n.down += Buffer.byteLength(raw); if (m.t === 's') this.s = m; else if (m.t === 'room') this.room = m; else if (m.t === 'art') this.art = m; else if (m.t === 'err') this.err = m.err; },
+    send(raw) { const m = JSON.parse(raw); if (m.t === 'bar') { n.bar += Buffer.byteLength(raw); n.events++; } if (m.t === 'art' || m.t === 'gal') n.down += Buffer.byteLength(raw); if (m.t === 's') this.s = m; else if (m.t === 'room') this.room = m; else if (m.t === 'art') this.art = m; else if (m.t === 'err') this.err = m.err; },
     close(code) { this.readyState = 3; this.closeCode = code; },
     serializeAttachment(a) { this.att = structuredClone(a); }, deserializeAttachment() { return this.att; } });
   const w = {
@@ -53,7 +54,7 @@ function world() {
       await w.tx(ws, { t: 'hello', key, ver: NET.ver });
       return ws;
     },
-    async tx(ws, o) { if (ws.readyState !== 1) return; n.msgs++; if (o.t === 'draw' || o.t === 'fin') n.up += Buffer.byteLength(JSON.stringify(o)); await (await wake()).webSocketMessage(ws, JSON.stringify(o)); },
+    async tx(ws, o) { if (ws.readyState !== 1) return; n.msgs++; if (o.t === 'stroke') n.stroke += Buffer.byteLength(JSON.stringify(o)); if (o.t === 'draw' || o.t === 'fin') n.up += Buffer.byteLength(JSON.stringify(o)); await (await wake()).webSocketMessage(ws, JSON.stringify(o)); },
     // 時計を進める（1秒きざみ）。ping は5秒ごと（部屋を起こさない）・目ざましが来たら起こす
     async run(ms) {
       for (const end = T + ms; T < end;) {
@@ -75,15 +76,16 @@ const report = (name, n, note = '') => {
 };
 
 // 2人が入って、準備OKで試合が始まるまで
-async function pair(w, shareSec = 20) {
+async function pair(w, shareSec = 20, mode = 'play') {
   await w.make('ABCDE');
   const a = await w.join(KEY('a'));
   await w.run(shareSec * 1000);   // コードを送っている間
   const b = await w.join(KEY('b'));
   await w.run(3000);
+  if (mode === 'hockey') await w.tx(a, { t: 'mode', mode, lobby: a.room.lobby });
   await w.tx(a, { t: 'ready', ok: true, lobby: a.room.lobby });
   await w.tx(b, { t: 'ready', ok: true, lobby: b.room.lobby });
-  assert.equal(a.s && a.s.phase, 'play', '試合が始まらない');
+  assert.equal(a.s && a.s.phase, mode, '試合が始まらない');
   return [a, b];
 }
 
@@ -196,6 +198,44 @@ async function upgrade() {
   assert.deepEqual((await w.join(KEY('a'))).art.mine, []);
 }
 
+// 毎サーブ5本（各席2本＋返す1本）。線の受信で部屋を保存せず、得点時にだけ書く。
+async function hockey() {
+  const w = world(), seats = await pair(w, 20, 'hockey');
+  const before = w.n.put.room;
+  for (let turn = 0; turn < 5; turn++) {
+    const h = structuredClone(seats[0].s.ice);
+    assert.equal(h.turn, turn);
+    const send = (i, line) => w.tx(seats[i], { t: 'stroke', id: h.id, turn, line });
+    for (let k = 0; k < 2; k++) {
+      for (const i of [0, 1]) await send(i, [0, 550, 15+k, 550]);
+      await w.run(1000);
+    }
+    const i = h.vy > 0 ? 0 : 1;
+    simulateIce(h, h.start + 760);
+    const x = Math.round(i ? 360 - h.x : h.x), y = Math.round(i ? 560 - h.y : h.y);
+    await send(i, [x - 36, y, x + 36, y]);
+    assert.equal(w.n.put.room, before + turn);
+    await w.run(3000);
+    await w.tx(seats[i], { t: 'goal' });
+    assert.equal(seats[i].s.ice.score[i], Math.floor(turn/2)+1);
+  }
+  assert.equal(seats[0].s.phase, 'done');
+  assert.equal(w.n.events, 50);
+  assert.equal(w.n.put.room - before, 5);
+  console.log(`ホッケー5点分：線25本の上り ${w.n.stroke} B・2人への線の下り合計 ${w.n.bar} B・開始後の部屋保存5回（得点時）`);
+  report('ホッケー（入室・準備を含む）', w.n);
+
+  // 残ったソケットから最後の線を復元。保存した部屋にはまだ線がない。
+  const z = world(), [a, b] = await pair(z, 20, 'hockey');
+  await z.tx(a, { t: 'stroke', id: a.s.ice.id, turn: 0, line: [10, 400, 110, 400] });
+  const restored = new Room(z.state, {});
+  await z.state.loaded;
+  assert.equal(restored.room.M.ice.seq, 1);
+  assert.deepEqual(restored.room.M.ice.lines[0].slice(0,4), [10,400,110,400]);
+  assert.equal(b.s.ice.seq, 0);
+}
+
+await hockey();
 await upgrade();
 await match();
 await idle('待合に1人で放置', async (w) => { await w.make('ABCDE'); await w.join(KEY('a')); });
