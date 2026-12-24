@@ -478,23 +478,26 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
 .flagbtn[hidden] { display: none; }
 #sc-result .roombar > .btn { min-width: 4.25rem; justify-content: center; }
 #sc-result .roombar > .btn[hidden] { display: block; visibility: hidden; }
+#sc-result .roombar > [data-exit][hidden], #sc-result .roombar > [data-home][hidden] { display: none; }   
 .gallery.one .galhead { height: 30px; font-size: 1rem; line-height: 30px; font-weight: 800; }
 .gallery.one figcaption { display: none; }
 .res-foot { flex: none; display: flex; flex-direction: column; gap: 0.4rem; padding: 0.55rem 0.7rem 0.75rem; background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); box-shadow: var(--paper-shadow); margin: 0 0.125rem 0.3rem; }
-.res-foot .note { min-height: 1.4rem; text-align: center; font-size: 0.9375rem; }
-.res-foot .note:empty { display: none; }
+.res-foot .note { height: 1.4rem; line-height: 1.4rem; overflow: hidden; text-align: center; font-size: 0.9375rem; }
 .res-foot .row2 { margin-top: 0; }
-.res-foot .row2[hidden], .endbox[hidden] { display: none; }
-.endbox { display: flex; flex-direction: column; gap: 0.5rem; }
-.endbox .row2 .btn { min-height: 2.75rem; padding: 0.375rem 0.5rem; font-size: 0.9375rem; background: #f7f5ff; }
-#sc-result [data-continue] [data-advance]:not(.big) { background: #f7f5ff; }
+.res-foot .row2[hidden] { display: none; }
+.res-foot .row2 .btn { min-height: 3.5rem; font-size: 1.0625rem; }
+#sc-result .res-foot .row2 .btn:not(.big) { flex: 0 0 38%; padding: 0.15rem 0.25rem; font-size: 0.9375rem; line-height: 1.25; background: #f7f5ff; }   
+#sc-result [data-continue] [data-advance] { flex: 1; font-size: 1.0625rem; }
+#sc-result [data-swap] { white-space: pre-line; }
+.res-foot .btn.picked { box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px #1fae95; opacity: 1; }
+#sc-wait [data-lobby-ready] { min-height: 3.5rem; font-size: 1.125rem; }
 @media (max-height: 700px) {
   #sc-wait .card { gap: 0.45rem; padding-top: 0.9rem; padding-bottom: 0.7rem; }
   .modecard { min-height: 5.75rem; padding-top: 0.5rem; }
   .modecard svg { width: 2rem; height: 2rem; }
   #sc-wait .qr { width: min(40%, 20vh); }
   .res-foot { gap: 0.3rem; padding: 0.4rem 0.6rem 0.55rem; }
-  .res-foot .btn.big { min-height: 3rem; }
+  .res-foot .row2 .btn, #sc-wait [data-lobby-ready] { min-height: 3rem; }
 }
 </style>
 </head>
@@ -659,6 +662,7 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
 <section class="scene" id="sc-result" hidden>
   <div class="roombar">
     <button class="btn small" data-exit data-t="home"></button>
+    <button class="btn small" data-home data-t="home" hidden></button>
     <div class="res-title"><h2 data-title></h2><p class="dots" data-dots aria-hidden="true"></p></div>
     <button class="btn small flagbtn" data-report hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 5h11l-2.5 4L17 13H6"/></svg><span data-t="reportShort"></span></button>
   </div>
@@ -676,12 +680,9 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
     <div class="row2" data-continue hidden>
       <button class="btn big" data-advance></button>
     </div>
-    <div class="endbox" data-end hidden>
+    <div class="row2" data-end hidden>
       <button class="btn big" data-again data-t="again"></button>
-      <div class="row2">
-        <button class="btn" data-swap hidden></button>
-        <button class="btn" data-home data-t="home"></button>
-      </div>
+      <button class="btn" data-swap hidden></button>
     </div>
   </div>
 </section>
@@ -2043,7 +2044,8 @@ const JA = {
   reportFail: 'つながっていなくて通報できなかったよ。もう一度ためしてね',
   home: 'ホーム',
   galMineWord: '自分「{0}」', galPeerWord: '相手「{0}」',
-  chipOk: 'OK', chipWait: 'まだ', reportShort: '通報',
+  resIce: 'ホッケーで\nあそぶ', resIceInvited: 'ホッケーの\nお誘い！',   // リザルトの小さいボタン（2行に折る所を決めておく）
+  chipOk: 'OK', chipWait: 'まだ', chipAgain: 'もう一度', chipIce: 'ホッケー', chipGone: '退出', reportShort: '通報',
   galMine: '自分',
   galPeer: '相手',
   sound: '音',
@@ -3749,7 +3751,7 @@ const GAP = 8, PAD = 8, HEAD = 20, HEAD_ONE = 30;   // 作品のならびのす�
 function resultScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
   const ui = { title: q('title'), dots: q('dots'), pair: q('res-pair'), note: q('note'), judge: q('judge'), next: q('advance'), cont: q('continue'), end: q('end'), again: q('again'), report: q('report'), gallery: q('gallery') };
-  const s = { rev: -1, galKey: '', note: '', phase: '', asking: 0 };
+  const s = { rev: -1, galKey: '', note: '', phase: '', asking: 0, vote: '' };
   const titleOf = (v) => {
     if (v.phase === 'result') return t('resSet', v.round);
     if (v.phase === 'judge') return t('resJudge');
@@ -3795,11 +3797,18 @@ function resultScene(el) {
     const done = v.history.length;
     if (ui.dots.dataset.n !== String(done)) { ui.dots.dataset.n = String(done); ui.dots.innerHTML = Array.from({ length: RULE.rounds }, (x, k) => `<i${k < done ? ' class="on"' : ''}></i>`).join(''); }
     ui.dots.hidden = !!v.solo && v.phase === 'done';
-    const chips = !v.solo && (v.phase === 'result' || v.phase === 'judge') && v.loser === null;
-    ui.pair.hidden = !chips;
-    if (chips) for (const [node, ok] of [[q('res-me'), v.ready], [q('res-peer'), v.peerReady]]) { node.textContent = t(ok ? 'chipOk' : 'chipWait'); node.classList.toggle('ok', !!ok); }
-    q('exit').hidden = v.phase === 'done';
-    ui.judge.hidden = !(v.phase === 'judge' && !v.ready);
+    const end = v.phase === 'done';
+    ui.pair.hidden = !!v.solo;
+    const chip = (node, ok, swap, gone) => {
+      node.textContent = t(gone ? 'chipGone' : swap ? 'chipIce' : ok ? (end ? 'chipAgain' : 'chipOk') : 'chipWait');
+      node.classList.toggle('ok', !gone && !!(ok || swap));
+    };
+    chip(q('res-me'), end ? v.again : v.ready, end && v.swap, false);
+    chip(q('res-peer'), end ? v.peerAgain : v.peerReady, end && v.peerSwap, end && v.peerGone);
+    q('exit').hidden = end; q('home').hidden = !end;
+    ui.judge.hidden = v.phase !== 'judge';
+    if (v.phase !== 'judge' || !v.ready) s.vote = '';
+    for (const k of ['star', 'skip']) { const b = q(k); b.disabled = !!v.ready; b.classList.toggle('picked', !!v.ready && s.vote === k); }
     ui.cont.hidden = !one;
     ui.next.textContent = t(v.ready ? 'cancelNext' : 'resNext');
     ui.next.classList.toggle('big', !v.ready);
@@ -3809,7 +3818,7 @@ function resultScene(el) {
     ui.again.disabled = offline || !!v.again || !!v.peerGone;
     q('swap').hidden = !!v.solo || !!v.peerGone;
     q('swap').disabled = offline || !!v.swap;
-    q('swap').textContent = t(v.swap ? 'againWait' : v.peerSwap ? 'iceInvited' : 'iceNext');
+    q('swap').textContent = t(!v.swap && v.peerSwap ? 'resIceInvited' : 'resIce');   // えらんだかどうかは、上の2人の札で見せる
     ui.report.hidden = !!v.solo;
     if (v.phase !== s.phase) { s.phase = v.phase; if (v.phase === 'done') se('end'); }
     gallery(v);
@@ -3832,8 +3841,8 @@ function resultScene(el) {
     const yes = await ask(t(game.view.solo ? 'quitSolo' : 'quitAsk'), { ok: t('quitOk'), cancel: t('quitNo') });
     if (my === s.asking && yes) { leaveGame(); go('title'); }
   });
-  act(q('star'), () => { sendVote(true); se('star'); });
-  act(q('skip'), () => sendVote(false));
+  act(q('star'), () => { s.vote = 'star'; sendVote(true); se('star'); });
+  act(q('skip'), () => { s.vote = 'skip'; sendVote(false); });
   act(q('swap'), () => game.s.swap(game.room.lobby));
   act(q('again'), () => sendAgain());
   act(q('home'), () => { leaveGame(); go('title'); });

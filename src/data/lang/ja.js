@@ -125,7 +125,8 @@ export const JA = {
   reportFail: 'つながっていなくて通報できなかったよ。もう一度ためしてね',
   home: 'ホーム',
   galMineWord: '自分「{0}」', galPeerWord: '相手「{0}」',
-  chipOk: 'OK', chipWait: 'まだ', reportShort: '通報',
+  resIce: 'ホッケーで\nあそぶ', resIceInvited: 'ホッケーの\nお誘い！',   // リザルトの小さいボタン（2行に折る所を決めておく）
+  chipOk: 'OK', chipWait: 'まだ', chipAgain: 'もう一度', chipIce: 'ホッケー', chipGone: '退出', reportShort: '通報',
   galMine: '自分',
   galPeer: '相手',
   sound: '音',

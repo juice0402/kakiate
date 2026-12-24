@@ -14,7 +14,7 @@ const GAP = 8, PAD = 8, HEAD = 20, HEAD_ONE = 30;   // 作品のならびのす�
 export function resultScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
   const ui = { title: q('title'), dots: q('dots'), pair: q('res-pair'), note: q('note'), judge: q('judge'), next: q('advance'), cont: q('continue'), end: q('end'), again: q('again'), report: q('report'), gallery: q('gallery') };
-  const s = { rev: -1, galKey: '', note: '', phase: '', asking: 0 };
+  const s = { rev: -1, galKey: '', note: '', phase: '', asking: 0, vote: '' };
 
   const titleOf = (v) => {
     if (v.phase === 'result') return t('resSet', v.round);
@@ -68,12 +68,22 @@ export function resultScene(el) {
     const done = v.history.length;
     if (ui.dots.dataset.n !== String(done)) { ui.dots.dataset.n = String(done); ui.dots.innerHTML = Array.from({ length: RULE.rounds }, (x, k) => `<i${k < done ? ' class="on"' : ''}></i>`).join(''); }
     ui.dots.hidden = !!v.solo && v.phase === 'done';
-    // 2人の「OK」の札（途中結果と最終審査）
-    const chips = !v.solo && (v.phase === 'result' || v.phase === 'judge') && v.loser === null;
-    ui.pair.hidden = !chips;
-    if (chips) for (const [node, ok] of [[q('res-me'), v.ready], [q('res-peer'), v.peerReady]]) { node.textContent = t(ok ? 'chipOk' : 'chipWait'); node.classList.toggle('ok', !!ok); }
-    q('exit').hidden = v.phase === 'done';
-    ui.judge.hidden = !(v.phase === 'judge' && !v.ready);
+    // 下の箱は、どの場面でも同じ高さ：ひとこと・2人の札・ボタン1段（左が大きいボタン・右に小さいボタン）
+    // 2人の札：途中結果と最終審査は「OK／まだ」・終わりは えらんだ物（もう一度／ホッケー／まだ）
+    const end = v.phase === 'done';
+    ui.pair.hidden = !!v.solo;
+    const chip = (node, ok, swap, gone) => {
+      node.textContent = t(gone ? 'chipGone' : swap ? 'chipIce' : ok ? (end ? 'chipAgain' : 'chipOk') : 'chipWait');
+      node.classList.toggle('ok', !gone && !!(ok || swap));
+    };
+    chip(q('res-me'), end ? v.again : v.ready, end && v.swap, false);
+    chip(q('res-peer'), end ? v.peerAgain : v.peerReady, end && v.peerSwap, end && v.peerGone);
+    // 「ホーム」はいつも左上（途中は確かめてから・終わりはそのまま出る）
+    q('exit').hidden = end; q('home').hidden = !end;
+    // 最終審査：えらんだあとも、ボタンは同じ場所に残す（押せない形・えらんだほうに印）
+    ui.judge.hidden = v.phase !== 'judge';
+    if (v.phase !== 'judge' || !v.ready) s.vote = '';
+    for (const k of ['star', 'skip']) { const b = q(k); b.disabled = !!v.ready; b.classList.toggle('picked', !!v.ready && s.vote === k); }
     ui.cont.hidden = !one;
     ui.next.textContent = t(v.ready ? 'cancelNext' : 'resNext');
     ui.next.classList.toggle('big', !v.ready);
@@ -83,7 +93,7 @@ export function resultScene(el) {
     ui.again.disabled = offline || !!v.again || !!v.peerGone;
     q('swap').hidden = !!v.solo || !!v.peerGone;
     q('swap').disabled = offline || !!v.swap;
-    q('swap').textContent = t(v.swap ? 'againWait' : v.peerSwap ? 'iceInvited' : 'iceNext');
+    q('swap').textContent = t(!v.swap && v.peerSwap ? 'resIceInvited' : 'resIce');   // えらんだかどうかは、上の2人の札で見せる
     ui.report.hidden = !!v.solo;
     if (v.phase !== s.phase) { s.phase = v.phase; if (v.phase === 'done') se('end'); }
     gallery(v);
@@ -108,8 +118,8 @@ export function resultScene(el) {
     const yes = await ask(t(game.view.solo ? 'quitSolo' : 'quitAsk'), { ok: t('quitOk'), cancel: t('quitNo') });
     if (my === s.asking && yes) { leaveGame(); go('title'); }
   });
-  act(q('star'), () => { sendVote(true); se('star'); });
-  act(q('skip'), () => sendVote(false));
+  act(q('star'), () => { s.vote = 'star'; sendVote(true); se('star'); });
+  act(q('skip'), () => { s.vote = 'skip'; sendVote(false); });
   act(q('swap'), () => game.s.swap(game.room.lobby));
   act(q('again'), () => sendAgain());
   act(q('home'), () => { leaveGame(); go('title'); });

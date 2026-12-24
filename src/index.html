@@ -168,6 +168,7 @@
 <section class="scene" id="sc-result" hidden>
   <div class="roombar">
     <button class="btn small" data-exit data-t="home"></button>
+    <button class="btn small" data-home data-t="home" hidden></button>
     <div class="res-title"><h2 data-title></h2><p class="dots" data-dots aria-hidden="true"></p></div>
     <button class="btn small flagbtn" data-report hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 5h11l-2.5 4L17 13H6"/></svg><span data-t="reportShort"></span></button>
   </div>
@@ -185,12 +186,9 @@
     <div class="row2" data-continue hidden>
       <button class="btn big" data-advance></button>
     </div>
-    <div class="endbox" data-end hidden>
+    <div class="row2" data-end hidden>
       <button class="btn big" data-again data-t="again"></button>
-      <div class="row2">
-        <button class="btn" data-swap hidden></button>
-        <button class="btn" data-home data-t="home"></button>
-      </div>
+      <button class="btn" data-swap hidden></button>
     </div>
   </div>
 </section>

@@ -59,16 +59,21 @@
 /* 題をまん中に保つ：左右のボタンがないときも、同じ幅をあけておく */
 #sc-result .roombar > .btn { min-width: 4.25rem; justify-content: center; }
 #sc-result .roombar > .btn[hidden] { display: block; visibility: hidden; }
+#sc-result .roombar > [data-exit][hidden], #sc-result .roombar > [data-home][hidden] { display: none; }   /* 左上は、どちらか1つがいつも出ている */
 .gallery.one .galhead { height: 30px; font-size: 1rem; line-height: 30px; font-weight: 800; }
 .gallery.one figcaption { display: none; }
 .res-foot { flex: none; display: flex; flex-direction: column; gap: 0.4rem; padding: 0.55rem 0.7rem 0.75rem; background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); box-shadow: var(--paper-shadow); margin: 0 0.125rem 0.3rem; }
-.res-foot .note { min-height: 1.4rem; text-align: center; font-size: 0.9375rem; }
-.res-foot .note:empty { display: none; }
+/* 下の箱は、どの場面でも同じ高さ（ひとこと1行・2人の札・ボタン1段）。場面が変わっても、作品とボタンの場所が動かない */
+.res-foot .note { height: 1.4rem; line-height: 1.4rem; overflow: hidden; text-align: center; font-size: 0.9375rem; }
 .res-foot .row2 { margin-top: 0; }
-.res-foot .row2[hidden], .endbox[hidden] { display: none; }
-.endbox { display: flex; flex-direction: column; gap: 0.5rem; }
-.endbox .row2 .btn { min-height: 2.75rem; padding: 0.375rem 0.5rem; font-size: 0.9375rem; background: #f7f5ff; }
-#sc-result [data-continue] [data-advance]:not(.big) { background: #f7f5ff; }
+.res-foot .row2[hidden] { display: none; }
+.res-foot .row2 .btn { min-height: 3.5rem; font-size: 1.0625rem; }
+#sc-result .res-foot .row2 .btn:not(.big) { flex: 0 0 38%; padding: 0.15rem 0.25rem; font-size: 0.9375rem; line-height: 1.25; background: #f7f5ff; }   /* 2行になっても、段の高さは変わらない */
+#sc-result [data-continue] [data-advance] { flex: 1; font-size: 1.0625rem; }
+#sc-result [data-swap] { white-space: pre-line; }
+.res-foot .btn.picked { box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px #1fae95; opacity: 1; }
+/* 待合の「準備OK ⇄ 取り消す」も、高さは同じ */
+#sc-wait [data-lobby-ready] { min-height: 3.5rem; font-size: 1.125rem; }
 
 @media (max-height: 700px) {
   #sc-wait .card { gap: 0.45rem; padding-top: 0.9rem; padding-bottom: 0.7rem; }
@@ -76,5 +81,5 @@
   .modecard svg { width: 2rem; height: 2rem; }
   #sc-wait .qr { width: min(40%, 20vh); }
   .res-foot { gap: 0.3rem; padding: 0.4rem 0.6rem 0.55rem; }
-  .res-foot .btn.big { min-height: 3rem; }
+  .res-foot .row2 .btn, #sc-wait [data-lobby-ready] { min-height: 3rem; }
 }
