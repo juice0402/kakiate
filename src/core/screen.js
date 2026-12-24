@@ -7,7 +7,7 @@ import { safe } from './log.js';
 
 export const info = { w: 0, h: 0, portrait: true, phone: true, inApp: false };
 const fns = [];
-let queued = false;
+let queued = false, holdHeight = false;
 
 function measure() {
   const w = innerWidth, h = innerHeight, root = document.documentElement;
@@ -16,6 +16,7 @@ function measure() {
   root.style.setProperty('--vw', `${w}px`);
   root.classList.toggle('is-portrait', info.portrait);
   root.classList.toggle('is-landscape', !info.portrait);
+  root.classList.toggle('is-short', h <= 740);
   root.classList.toggle('is-phone', info.phone);
   root.classList.toggle('is-tablet', !info.phone);
   root.classList.toggle('is-app', info.inApp);
@@ -31,6 +32,8 @@ function queue() {
   queued = true;
   requestAnimationFrame(() => {
     queued = false;
+    // 回答中はキーボードやツールバーで高さを変えない。幅が変わる回転や分割表示は反映。
+    if (innerWidth === info.w && (innerHeight === info.h || holdHeight)) return;
     measure();
     for (const f of fns) safe(() => f(info), 'resize');
   });
@@ -38,7 +41,18 @@ function queue() {
 
 export function onResize(fn) { fns.push(fn); }
 
-export function initScreen() {
+export function initScreen(overlayInput) {
+  if (overlayInput) {
+    let release;
+    overlayInput.addEventListener('focus', () => {
+      clearTimeout(release);
+      holdHeight = true;
+    });
+    overlayInput.addEventListener('blur', () => {
+      // 閉じるアニメーションや、かな変換で一瞬だけフォーカスが外れる場合を待つ。
+      release = setTimeout(() => { holdHeight = false; queue(); }, 500);
+    });
+  }
   // 列の幅は rem で（iPad は字といっしょに少し広く）
   document.documentElement.style.setProperty('--maxw', CONFIG.maxWidth ? `${CONFIG.maxWidth / 16}rem` : 'none');
   measure();

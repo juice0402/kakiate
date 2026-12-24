@@ -26,7 +26,7 @@
 | src/core/save.js（114） | セーブ：load・markDirty・flush・saveNow・saveOpt・resetAll・snap・awayMs |
 | src/core/shape.js（38） | セーブの形の道具：int・num・bool・str・list・map・clean・fresh |
 | src/core/input.js（103） | 操作：bindInput（tap・stick・swipe）・classify・releaseAll |
-| src/core/screen.js（68） | 画面：initScreen・onResize・fitCanvas・reducedMotion・「縦にしてね」の札 |
+| src/core/screen.js（85） | 画面：initScreen（回答中は幅が同じなら高さを固定。確認は python3 tests/keyboard.py）・onResize・fitCanvas・reducedMotion・「縦にしてね」の札 |
 | src/core/sound.js（171） | 音：initSound・unlock・se・bgm・setMute・setVolume（もどったら鳴らしなおす） |
 | src/core/art.js（55） | 絵と音のファイル：img・mediaBuffer・hasMedia（使うときに1枚ずつ） |
 | src/core/app.js（64） | アプリのつなぎ：haptic・share・review・score・achieve・openRanking・notify・data-gc |

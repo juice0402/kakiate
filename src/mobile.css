@@ -62,6 +62,7 @@ button:focus-visible,input:focus {outline:3px solid #006a84;outline-offset:2px;}
 }
 /* 対戦：上はミント、下はあんず色。紙の外側をはっきり分ける */
 #app:has(#sc-play:not([hidden])) {
+  height:var(--vh,100%);bottom:auto;
   padding:calc(var(--sa-t) + .375rem) calc(var(--sa-r) + .5rem)
           calc(var(--sa-b) + .375rem) calc(var(--sa-l) + .5rem);
 }
@@ -117,12 +118,12 @@ button:focus-visible,input:focus {outline:3px solid #006a84;outline-offset:2px;}
   .logo {font-size:min(13vw,2.9rem);}
   #sc-title>.sub {margin:.55rem 0 .6rem;}
   #b-make {min-height:3.25rem;}
-  #sc-play {gap:5px;}
-  .sheet {padding:4px;gap:4px;}
-  .status {min-height:1.25rem;font-size:.875rem;}
-  .hint {font-size:.75rem;min-height:1rem;}
   #sc-wait .card {gap:.5rem;}
 }
+html.is-short #sc-play {gap:5px;}
+html.is-short .sheet {padding:4px;gap:4px;}
+html.is-short .status {min-height:1.25rem;font-size:.875rem;}
+html.is-short .hint {font-size:.75rem;min-height:1rem;}
 @media (max-width:359px) {
   .tools {gap:2px;}
   .bar {gap:3px;}
@@ -152,8 +153,8 @@ button:focus-visible,input:focus {outline:3px solid #006a84;outline-offset:2px;}
 @media (max-height:700px) {
   #sc-title:has(#b-resume:not([hidden])) .mascot {width:24vh;}
 }
-@media (min-width:700px) and (orientation:portrait) {
-  #app:has(#sc-play:not([hidden])) {max-width:min(94vw,65vh);}
+@media (min-width:700px) {
+  html.is-portrait #app:has(#sc-play:not([hidden])) {max-width:min(94vw,calc(var(--vh) * .65));}
 }
 #b-make {--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3%2011L12%203%2021%2011M5%2010V21H19V10M9%2015H15M12%2012V18%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");}
 #b-solo,.topic b {--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3%2021L4%2016%2017%203Q18%202%2019%203L21%205Q22%206%2021%207L8%2020Z%20M14%206L18%2010M4%2016L8%2020%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");}
