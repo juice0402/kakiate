@@ -1,5 +1,6 @@
 // 日本語の言葉の表（もと）。ほかの言語は同じ形のファイルを足して src/data/lang/index.js にならべる
 // {0} {1} は入れる所。画面の字は data-t="<名前>" か t('<名前>') で引く（コードに字を直書きしない）
+import { JA_WORDS, JA_ALT } from './ja-words.js';
 export const JA = {
   name: 'にほんご',
   title: 'ギスるバトル',
@@ -136,21 +137,7 @@ export const JA = {
   resetDone: 'セーブを消しました',
   creditsText: '字：端末の字\n音：コードで作った音\n絵：コードで描いた絵',
   rotate: '縦にしてね',
-  words: {
-    cat: 'ねこ', dog: 'いぬ', rabbit: 'うさぎ', elephant: 'ぞう', giraffe: 'きりん', pig: 'ぶた', fish: 'さかな', octopus: 'たこ', crab: 'かに', penguin: 'ぺんぎん',
-    snake: 'へび', turtle: 'かめ', butterfly: 'ちょうちょ', whale: 'くじら', chick: 'ひよこ', apple: 'りんご', watermelon: 'すいか', banana: 'ばなな', strawberry: 'いちご', carrot: 'にんじん',
-    onigiri: 'おにぎり', pudding: 'ぷりん', icecream: 'あいす', donut: 'どーなつ', mushroom: 'きのこ', pizza: 'ぴざ', friedegg: 'めだまやき', cherry: 'さくらんぼ', car: 'くるま', train: 'でんしゃ',
-    ship: 'ふね', airplane: 'ひこうき', rocket: 'ろけっと', bicycle: 'じてんしゃ', umbrella: 'かさ', scissors: 'はさみ', clock: 'とけい', glasses: 'めがね', pencil: 'えんぴつ', shoe: 'くつ',
-    hat: 'ぼうし', bag: 'かばん', house: 'いえ', castle: 'おしろ', mountain: 'やま', sun: 'たいよう', moon: 'つき', star: 'ほし', rainbow: 'にじ', snowman: 'ゆきだるま',
-    lightning: 'かみなり', ghost: 'おばけ', flower: 'はな', tree: 'き', cake: 'けーき', guitar: 'ぎたー', tv: 'てれび', balloon: 'ふうせん', letter: 'てがみ', key: 'かぎ',
-  },
-  // 別の言い方（これも正解にする）。かなで書く。のばす音のゆれ（けーき・けえき）は自動でそろうので書かなくてよい
-  alt: {
-    cat: ['にゃんこ', 'ねこちゃん'], dog: ['わんこ', 'わんちゃん'], rabbit: ['うさちゃん', 'うさぎさん'], elephant: ['ぞうさん'], giraffe: ['きりんさん'], pig: ['ぶたさん', 'こぶた'], fish: ['おさかな'],
-    octopus: ['たこさん'], crab: ['かにさん'], penguin: ['ぺんぎんさん'], turtle: ['かめさん'], butterfly: ['ちょう', 'ちょうちょう', 'ちょうちょさん'], chick: ['ひよこさん', 'ひよこちゃん'],
-    onigiri: ['おむすび'], icecream: ['あいすくりーむ', 'そふとくりーむ'], donut: ['どーなっつ'], pizza: ['ぴっつぁ'], cherry: ['ちぇりー'], car: ['じどうしゃ'], train: ['きしゃ', 'れっしゃ'],
-    ship: ['おふね'], bicycle: ['ちゃり', 'ちゃりんこ'], bag: ['ばっぐ'], house: ['おうち', 'うち'], castle: ['しろ'], mountain: ['おやま', 'ふじさん'], sun: ['おひさま'],
-    moon: ['おつきさま', 'みかづき'], star: ['おほしさま', 'すたー'], lightning: ['いなずま', 'いなづま'], ghost: ['ゆうれい', 'ごーすと'], flower: ['おはな'], tv: ['てれびじょん'],
-    balloon: ['ばるーん'], letter: ['おてがみ', 'れたー'], key: ['きー'],
-  },
+  // お題の名前と別の言い方は ja-words.js（数が多いので分けた）
+  words: JA_WORDS,
+  alt: JA_ALT,
 };

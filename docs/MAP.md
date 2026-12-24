@@ -42,9 +42,10 @@
 | src/data/sounds.js | コードの音（SFX）と曲（MUSIC） |
 | src/data/game.js | ゲームの数字（ペンの色 PEN・ひとり練習 SOLO） |
 | src/data/net.js | 通信の数字と版（NET.ver・サーバーの場所・絵を送る間） |
-| src/data/words.js | お題の表 WORDS（60・通信では番号）と、ひとり練習の見本の絵 SAMPLES |
+| src/data/words.js | お題の表（12/24 に 60 → 938）：かたまり BLOCKS［段, id のならび］→ WORDS（通信では番号）・WORD_LV（番号 → 段。1＝見てすぐ描ける 362・2＝動き・しごと・場所・行事 351・3＝気持ちや概念 225）と、ひとり練習の見本の絵 SAMPLES。**足すときは いちばん下に新しいかたまり**（とちゅうに入れない）→ lang/ja-words.js に名前 → NET.ver を上げる |
 | src/data/lang/ja.js・index.js | 言葉の表（日本語がもと）と、言語のならび LANGS |
-| src/rules/match.js（約215） | **対戦のきまり**（通信も保存もしない）：RULE（数字）・MATCH_V（試合の形の版）・newMatch・startRound・finishRound（作品）・advance（次へ）・here（いるよ）・button（ローカル操作）・reveal（答え合わせ）・tick（切断・ヒントの段）・draw（絵）・finalArt・answer（字で答える）・vote（星・点は変わらない）・again・forfeit・view。サーバーとひとり練習が同じ物を使う |
+| src/data/lang/ja-words.js | お題の名前 JA_WORDS（画面に出る・正解）と別の言い方 JA_ALT（これも正解）。かなで書く・同じ音を2つのお題に書かない（npm test が止める）。確かめの道具が「表にない言葉」に使う字（ばいおりん・ひみつのことば・ぽぽちのえ）は足さない |
+| src/rules/match.js（約215） | **対戦のきまり**（通信も保存もしない）：RULE（数字。roundLv＝セットごとのお題の段［1,1,2,2,3］・2人は同じ段）・MATCH_V（試合の形の版）・newMatch(rand, used)・dealWords（お題をくばる：段ごとに2つずつ・M.used＝この部屋で出たお題は出しきるまで出さない。「もう一度」と遊びの切りかえ〔server の R.used〕でも持ちこす・ホッケーではくばらない）・startRound・finishRound（作品）・advance（次へ）・here（いるよ）・button（ローカル操作）・reveal（答え合わせ）・tick（切断・ヒントの段）・draw（絵）・finalArt・answer（字で答える）・vote（星・点は変わらない）・again・forfeit・view。サーバーとひとり練習が同じ物を使う |
 | src/rules/art-sync.js | **絵の差分の送り**（12/24 #17）：applyArt（keep＝前と同じ線の数・add＝足す線・tail＝さいごの線にのびた座標）・artSender（端末の送り手：送った絵と版 rev をおぼえて、変わった分だけ送る・retry でまるごと送りなおす・final は結果の版と手元が同じなら fin を省く） |
 | src/rules/answer.js | **字の答えの判定**：readAnswer（かなにそろえる・かなでなければ null）・soundKey（のばす音のゆれをそろえる）・wordOf（字 → お題の番号）・answerText・hintOf。正解の字は src/data/lang/ja.js の words と alt（別の言い方） |
 | src/rules/hockey.js | **お絵描きホッケーのきまり**（12/24 #19・GPT）：ICE（数字）・newIce・simulateIce（8ms きざみ・サーバーと両端末が同じ計算。長さは len＝＋・×・Math.sqrt だけ。Math.hypot は使わない＝ブラウザごとに さいごの1けたが ちがう）・scoreIce（得点はサーバーだけが決める）・iceLine（線の形の確かめ）・placeIce（線を置く・0.3秒あける） |

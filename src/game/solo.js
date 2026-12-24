@@ -1,7 +1,7 @@
 // ひとり練習：きまり（src/rules/match.js）をこの端末で動かす。相手の席は見本の絵（2秒ごとに少しずつ出る）
 // 自分の絵は判定しない。当てて、絵も描いていたら次のセットへ。最終審査はとばす
 import { RULE, shuffle, newMatch, startRound, finishRound, finalArt, tick, draw, answer, advance, view } from '../rules/match.js';
-import { WORDS, SAMPLES } from '../data/words.js';
+import { WORDS, WORD_LV, SAMPLES } from '../data/words.js';
 import { SOLO } from '../data/game.js';
 
 // 線の頭から、点の数で frac ぶんだけ取り出す
@@ -26,7 +26,8 @@ export function sampleLines(wordIndex) {
 export function makeSolo(cb, { rand = Math.random, now = Date.now } = {}) {
   const M = newMatch(rand);
   const keys = shuffle(Object.keys(SAMPLES), rand).slice(0, RULE.rounds);
-  const mine = shuffle(WORDS.map((w, i) => i).filter((i) => !SAMPLES[WORDS[i]]), rand);
+  const rest = shuffle(WORDS.map((w, i) => i).filter((i) => !SAMPLES[WORDS[i]]), rand);
+  const mine = RULE.roundLv.map((lv) => rest.splice(rest.findIndex((i) => WORD_LV[i] === lv), 1)[0]);   // 自分のお題も、セットごとの段から
   M.deck = keys.flatMap((k, n) => [mine[n], WORDS.indexOf(k)]);   // 自分のお題・見本のお題 の順
   let shown = -1;
   const emit = () => cb.view({ ...view(M, 0, now()), solo: true });

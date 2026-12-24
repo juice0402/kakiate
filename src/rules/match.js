@@ -6,6 +6,7 @@
 import { newIce, scoreIce, ICE } from './hockey.js';
 import { applyArt } from './art-sync.js';
 import { readAnswer, soundKey, wordOf, hintOf } from './answer.js';
+import { WORDS, WORD_LV } from '../data/words.js';
 
 export const MATCH_V = 4;   // 試合の形の版（サーバーに残っている古い形の部屋は閉じる）
 export const RULE = {
@@ -14,7 +15,8 @@ export const RULE = {
   idleGraceMs: 30e3,     // 確認後の猶予
   rounds: 5,          // セットの数
   leadMs: 3000,       // 1セット目だけ、始まる前の「よーい」
-  words: 60,          // お題の数（WORDS と同じ）
+  roundLv: [1, 1, 2, 2, 3],   // セットごとのお題の段（1＝見てすぐ描ける・2＝動きや場所・3＝気持ちや概念。2人は同じ段）
+  words: WORDS.length,   // お題の数
   W: 480, H: 300, colors: 6,   // 絵の大きさ・色の数（5 は消しゴム）
   firstInk: 55, inkLine: 10,       // 「描いた」と数える目安（ここから相手が答えられる）
   maxLines: 360, maxNums: 8000,   // 1枚の絵の線の数と、数字の数の上限
@@ -61,8 +63,9 @@ export function inkOf(lines, measure = true) {
 }
 
 // 試合。phase：wait（始まる前）→ play ⇄ result → judge（最終審査）→ done
-export function newMatch(rand) {
-  return { v: MATCH_V, phase: 'wait', round: 0, hint: 0, deck: shuffle(range(RULE.words), rand), begin: 0, end: 0,
+// used＝この部屋でもう出たお題（「もう一度」でも かぶらせない）。お題は、お絵描きの1セット目でくばる（ホッケーではくばらない）
+export function newMatch(rand, used = []) {
+  return { v: MATCH_V, phase: 'wait', round: 0, hint: 0, deck: [], used: used.slice(), begin: 0, end: 0,
     players: [], art: [[], []], history: [], gallery: [], loser: null,
     ready: [false, false], voted: [false, false], again: [false, false], gone: [false, false], off: [0, 0], fin: [false, false], finAt: 0 };
 }
@@ -73,9 +76,23 @@ export function beginGame(M, t, rand, mode) {
   M.deck = [];
 }
 
+// お題をくばる：セットごとの段（RULE.roundLv）から2つずつ。used にある物は出さない。段の中を出しきったら、その段だけ忘れて はじめから
+export function dealWords(rand, used = []) {
+  const set = new Set(used), deck = [];
+  for (let r = 0; r < RULE.rounds; r++) {
+    const lv = RULE.roundLv[r] || 1;
+    const all = range(RULE.words).filter((w) => WORD_LV[w] === lv && !deck.includes(w));
+    let pool = all.filter((w) => !set.has(w));
+    if (pool.length < 2) { for (const w of all) set.delete(w); pool = all; }
+    for (const w of shuffle(pool, rand).slice(0, 2)) { set.add(w); deck.push(w); }
+  }
+  return { deck, used: [...set] };
+}
+
 // セットを始める。お題を2つ引く。miss＝まちがいの数・tries＝まちがい（お題の表にある言葉は番号・ない言葉は -1）・said＝打った答え（そろえた字）
 export function startRound(M, t, rand) {
   M.round++;
+  if (M.round === 1 && !M.deck.length) Object.assign(M, dealWords(rand, M.used));
   M.phase = 'play';
   M.begin = t + (M.round === 1 ? RULE.leadMs : 0);
   M.end = 0;
@@ -261,7 +278,7 @@ export function again(M, i, t, rand) {
   M.again[i] = true;
   if (!(M.again[0] && M.again[1])) return 'wait';
   const off = M.off;
-  Object.assign(M, newMatch(rand), { off });
+  Object.assign(M, newMatch(rand, M.used), { off });
   delete M.swap;
   beginGame(M, t, rand, M.ice ? 'hockey' : 'draw');
   return 'start';
