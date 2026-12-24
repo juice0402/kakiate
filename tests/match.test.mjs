@@ -296,3 +296,15 @@ test('通報して出る：その場で終わり・勝ち終了なし・とち�
   assert.equal(again(M, 1, b + 4000, rand), null);
   assert.equal(tick(M, b + 99999, rand), false);
 });
+
+test('次の目ざましは部屋の期限とヒントの早い方。練習は部屋の期限なし', () => {
+  const {M,b,rand} = init();
+  assert.equal(nextWake(null, 123), 123);
+  assert.equal(nextWake(M, b+1000), b+1000);
+  assert.equal(nextWake(M, b+RULE.idleAskMs), b+RULE.hintLen);
+  tick(M, b+RULE.idleAskMs+RULE.idleGraceMs, rand);
+  assert.equal(M.phase, 'play');
+  assert.equal(nextWake(M), Infinity);
+  assert.equal(RULE.maxLines, 360);
+  assert.equal(RULE.maxNums, 8000);
+});

@@ -7,6 +7,8 @@ import { readAnswer, soundKey, wordOf, hintOf } from './answer.js';
 
 export const MATCH_V = 3;   // 試合の形の版（サーバーに残っている古い形の部屋は閉じる）
 export const RULE = {
+  idleAskMs: 3 * 60e3,   // 部屋全体で操作がないときの確認（練習には適用しない）
+  idleGraceMs: 30e3,     // 確認後の猶予
   rounds: 5,          // セットの数
   leadMs: 3000,       // 1セット目だけ、始まる前の「よーい」
   words: 60,          // お題の数（WORDS と同じ）
@@ -130,7 +132,11 @@ export function tick(M, t, rand) {
 }
 
 // 次に時計を見る時刻（サーバーの目ざまし）
-export function nextWake(M) {
+export function nextWake(M, roomDeadline = Infinity) {
+  return Math.min(roomDeadline, M ? matchWake(M) : Infinity);
+}
+
+function matchWake(M) {
   if (M.phase === 'play') return Math.min(idleAt(M, 0), idleAt(M, 1), M.hint < 1 ? M.begin + RULE.hintLen : M.hint < 2 ? M.begin + RULE.hintHead : Infinity);
   if (M.phase === 'result' || M.phase === 'judge') return Math.min(idleAt(M, 0), idleAt(M, 1));
   return Infinity;

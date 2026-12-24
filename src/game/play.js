@@ -169,7 +169,7 @@ export function playScene(el) {
       // つなぎ直したあと：切れている間に送った絵は届いていないかもしれない → もう一度送る
       if (s.net !== game.net) { if (game.net === 'ok' && pad.lines().length) s.dirty = true; s.net = game.net; }
       const lead = leadLeft(), lock = lockLeft();
-      ui.ready.hidden = lead <= 0;
+      if (ui.ready.hidden !== (lead <= 0)) ui.ready.hidden = lead <= 0;
       pad.enable(lead <= 0);
       const can = lead <= 0 && !v.hit && v.available && lock <= 0 && game.net === 'ok';
       if (ui.send.disabled !== !can) ui.send.disabled = !can;

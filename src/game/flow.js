@@ -10,6 +10,16 @@ import { answerText } from '../rules/answer.js';
 
 export const game = { s: null, kind: '', code: '', view: null, at: 0, peer: [], peerRev: 0, mine: null, mineRound: 0, mineRev: 0, gallery: [], galRev: 0, room: null, net: 'ok', rev: 0, counted: false, demo: false };
 
+// 無操作の判定はサーバーのみ。通常の通信がないボタンだけ、操作を補足する。
+const idleCheck = document.getElementById('idle-check');
+document.addEventListener('click', (e) => {
+  if (game.kind !== 'net' || !game.s || !e.isTrusted) return;
+  const b = e.target.closest('button');
+  if (!b || b.disabled) return;
+  if (b.hasAttribute('data-here')) game.s.activity(true);
+  else if (b.matches('.pen,[data-share],[data-undo],[data-clear],[data-quit],[data-report],[data-exit],#dialog [data-cancel]')) game.s.activity(false);
+}, true);
+
 const now = () => performance.now();
 const since = () => (game.view ? now() - game.at : 0);
 export const lockLeft = () => (game.view ? Math.max(0, game.view.lock - since()) : 0);
@@ -29,6 +39,7 @@ function count(v, before) {
 }
 
 function reset(kind, code) {
+  idleCheck.hidden = true;
   if (game.s) game.s.leave();
   Object.assign(game, { s: null, kind, code, view: null, at: 0, peer: [], mine: null, mineRound: 0, gallery: [], room: null, net: 'ok', counted: false, demo: false });
   game.peerRev++; game.mineRev++; game.rev++;
@@ -42,7 +53,7 @@ function callbacks(onFail) {
     peer(lines) { game.peer = lines; game.peerRev++; },
     mine(lines, r) { game.mine = lines; game.mineRound = r || 0; game.mineRev++; },
     gallery(g) { game.gallery = g; game.galRev++; game.rev++; },
-    room(r) { game.room = r; game.rev++; },
+    room(r) { idleCheck.hidden = !r.warned; game.room = r; game.rev++; },
     net(n) { if (game.net !== n) { game.net = n; game.rev++; } },
     fail(err) { onFail(err); },
   };

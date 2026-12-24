@@ -336,6 +336,13 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
 }
 .gallery.stack {grid-template-columns:1fr;}
 .gallery.stack .galhead:nth-child(2) {grid-row:3;}
+#idle-check {
+  position:fixed;z-index:1100;top:calc(var(--sa-t) + .5rem);left:50%;transform:translateX(-50%);
+  width:max-content;max-width:94%;display:flex;align-items:center;gap:1rem;
+  background:#fff3c7;border:2px solid var(--line);border-radius:var(--radius);
+  padding:.4rem .5rem .4rem 1rem;box-shadow:var(--paper-shadow);font-weight:800;
+}
+#idle-check button {background:#65e0c7;}
 </style>
 </head>
 <body>
@@ -481,6 +488,10 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
 
 </div>
 
+<aside id="idle-check" hidden role="alert">
+  <span data-t="stillThere"></span>
+  <button class="btn small" data-here data-t="stillHere"></button>
+</aside>
 <!-- ひな形の部品（ゲームごとに変えない） -->
 <div id="rotate" hidden><p data-t="rotate">縦にしてね</p></div>
 <div id="toast" hidden></div>
@@ -1535,6 +1546,10 @@ const JA = {
   codeBad: '5文字のコードを入れてね',
   making: '部屋をつくっています…',
   joining: '部屋に入っています…',
+  stillThere: 'まだいる？',
+  stillHere: 'いるよ！',
+  errIdle: 'しばらく動きがなかったので、部屋を閉じたよ',
+  errLifetime: '部屋の利用時間が終わったよ。また新しい部屋で遊ぼう！',
   errNone: 'その部屋は見つからなかったよ',
   errFull: 'その部屋はもういっぱいだよ',
   errVer: 'ゲームの版がちがうみたい。2人ともページを開きなおしてね',
@@ -1731,7 +1746,7 @@ return { pickLang, initLang, lang, fill, t, wordName, applyText };
 // src/data/net.js
 __m["src/data/net.js"] = (function () {
 const NET = {
-  ver: 'k5',
+  ver: 'k6',
   api: 'https://kakiate-api.juice-juice-0402.workers.dev',   // 部屋のサーバー（server/）。このページ自体がそこから出ているときは、同じ所を使う
   sendMs: 2000,        // 絵を送る間（約2秒ごと＝12/24 しょーくん「反映が少し遅い気がするから2秒くらいに」。はじめは5秒）
   firstMs: 1000,       // 描きはじめてから、はじめの絵を送るまで（点のような絵が届かないように）
@@ -1804,6 +1819,8 @@ __m["src/rules/match.js"] = (function () {
 const { readAnswer, soundKey, wordOf, hintOf } = __m["src/rules/answer.js"];
 const MATCH_V = 3;   // 試合の形の版（サーバーに残っている古い形の部屋は閉じる）
 const RULE = {
+  idleAskMs: 3 * 60e3,   // 部屋全体で操作がないときの確認（練習には適用しない）
+  idleGraceMs: 30e3,     // 確認後の猶予
   rounds: 5,          // セットの数
   leadMs: 3000,       // 1セット目だけ、始まる前の「よーい」
   words: 60,          // お題の数（WORDS と同じ）
@@ -1905,7 +1922,10 @@ function tick(M, t, rand) {
   }
   return false;
 }
-function nextWake(M) {
+function nextWake(M, roomDeadline = Infinity) {
+  return Math.min(roomDeadline, M ? matchWake(M) : Infinity);
+}
+function matchWake(M) {
   if (M.phase === 'play') return Math.min(idleAt(M, 0), idleAt(M, 1), M.hint < 1 ? M.begin + RULE.hintLen : M.hint < 2 ? M.begin + RULE.hintHead : Infinity);
   if (M.phase === 'result' || M.phase === 'judge') return Math.min(idleAt(M, 0), idleAt(M, 1));
   return Infinity;
@@ -2085,7 +2105,7 @@ return { partial, sampleLines, makeSolo };
 __m["src/game/link.js"] = (function () {
 const { NET } = __m["src/data/net.js"];
 const { note } = __m["src/core/log.js"];
-const FATAL = { none: 'errNone', full: 'errFull', ver: 'errVer', key: 'errNet', moved: 'errMoved', closed: 'errNone' };
+const FATAL = { idle: 'errIdle', lifetime: 'errLifetime', none: 'errNone', full: 'errFull', ver: 'errVer', key: 'errNet', moved: 'errMoved', closed: 'errNone' };
 function apiBase() {
   const q = new URLSearchParams(location.search).get('api');
   if (q && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(q)) return q;
@@ -2155,7 +2175,7 @@ function makeLink(code, key, cb) {
       try { m = JSON.parse(e.data); } catch (err) { return; }
       try { on(m); } catch (err) { note('error', `便り：${err && err.message}`); }
     };
-    ws.onclose = (e) => { if (ws !== st.ws) return; if (e && e.code === 4009) fail('moved'); else lost(); };
+    ws.onclose = (e) => { if (ws !== st.ws) return; if (e.code === 4010) fail('idle'); else if (e.code === 4011) fail('lifetime'); else if (e.code === 4009) fail('moved'); else lost(); };
     ws.onerror = () => {};
   }
   function setPeer(lines, round) { st.peer = lines; st.artRound = round; cb.peer(lines); }
@@ -2204,6 +2224,7 @@ function makeLink(code, key, cb) {
     kind: 'net',
     code,
     pump() {},
+    activity: (here) => tx({ t: here ? 'here' : 'button' }),
     draw: (lines) => tx({ t: 'draw', r: st.round, lines }),
     final: (lines) => tx({ t: 'fin', r: st.round, lines }),
     answer: (x) => tx({ t: 'ans', r: st.round, x }),
@@ -2234,6 +2255,14 @@ const { makeSolo } = __m["src/game/solo.js"];
 const { makeLink, createRoom } = __m["src/game/link.js"];
 const { answerText } = __m["src/rules/answer.js"];
 const game = { s: null, kind: '', code: '', view: null, at: 0, peer: [], peerRev: 0, mine: null, mineRound: 0, mineRev: 0, gallery: [], galRev: 0, room: null, net: 'ok', rev: 0, counted: false, demo: false };
+const idleCheck = document.getElementById('idle-check');
+document.addEventListener('click', (e) => {
+  if (game.kind !== 'net' || !game.s || !e.isTrusted) return;
+  const b = e.target.closest('button');
+  if (!b || b.disabled) return;
+  if (b.hasAttribute('data-here')) game.s.activity(true);
+  else if (b.matches('.pen,[data-share],[data-undo],[data-clear],[data-quit],[data-report],[data-exit],#dialog [data-cancel]')) game.s.activity(false);
+}, true);
 const now = () => performance.now();
 const since = () => (game.view ? now() - game.at : 0);
 const lockLeft = () => (game.view ? Math.max(0, game.view.lock - since()) : 0);
@@ -2250,6 +2279,7 @@ function count(v, before) {
   markDirty();
 }
 function reset(kind, code) {
+  idleCheck.hidden = true;
   if (game.s) game.s.leave();
   Object.assign(game, { s: null, kind, code, view: null, at: 0, peer: [], mine: null, mineRound: 0, gallery: [], room: null, net: 'ok', counted: false, demo: false });
   game.peerRev++; game.mineRev++; game.rev++;
@@ -2261,7 +2291,7 @@ function callbacks(onFail) {
     peer(lines) { game.peer = lines; game.peerRev++; },
     mine(lines, r) { game.mine = lines; game.mineRound = r || 0; game.mineRev++; },
     gallery(g) { game.gallery = g; game.galRev++; game.rev++; },
-    room(r) { game.room = r; game.rev++; },
+    room(r) { idleCheck.hidden = !r.warned; game.room = r; game.rev++; },
     net(n) { if (game.net !== n) { game.net = n; game.rev++; } },
     fail(err) { onFail(err); },
   };
@@ -2716,7 +2746,7 @@ function playScene(el) {
       if (s.peerRev !== game.peerRev) { s.peerRev = game.peerRev; showArt(ui.other, game.peer, s.ow, s.oh); }
       if (s.net !== game.net) { if (game.net === 'ok' && pad.lines().length) s.dirty = true; s.net = game.net; }
       const lead = leadLeft(), lock = lockLeft();
-      ui.ready.hidden = lead <= 0;
+      if (ui.ready.hidden !== (lead <= 0)) ui.ready.hidden = lead <= 0;
       pad.enable(lead <= 0);
       const can = lead <= 0 && !v.hit && v.available && lock <= 0 && game.net === 'ok';
       if (ui.send.disabled !== !can) ui.send.disabled = !can;

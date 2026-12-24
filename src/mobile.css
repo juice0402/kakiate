@@ -168,3 +168,11 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
 }
 .gallery.stack {grid-template-columns:1fr;}
 .gallery.stack .galhead:nth-child(2) {grid-row:3;}
+
+#idle-check {
+  position:fixed;z-index:1100;top:calc(var(--sa-t) + .5rem);left:50%;transform:translateX(-50%);
+  width:max-content;max-width:94%;display:flex;align-items:center;gap:1rem;
+  background:#fff3c7;border:2px solid var(--line);border-radius:var(--radius);
+  padding:.4rem .5rem .4rem 1rem;box-shadow:var(--paper-shadow);font-weight:800;
+}
+#idle-check button {background:#65e0c7;}
