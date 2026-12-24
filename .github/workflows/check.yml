@@ -13,7 +13,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -40,6 +40,17 @@ jobs:
         run: if [ -f tools/mash.py ]; then python3 tools/mash.py 20; fi
       - name: セーブ（tools/savecheck.py があるとき）
         run: if [ -f tools/savecheck.py ]; then python3 tools/savecheck.py; fi
+      - name: ひとり練習の通し（描く → 当てる → 5セット）
+        run: python3 tools/solocheck.py --out tools/out
+      - name: 部屋のサーバーを手元で動かす（対戦の確かめ用）
+        run: |
+          cd server && npm ci && npm run public
+          (npx wrangler dev --port 8799 --ip 127.0.0.1 > ../tools/out/wrangler.log 2>&1 &)
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8799/v1/health && break; sleep 2; done
+      - name: 部屋の確かめ（2つのつなぎで1試合・切断と復帰・連打）
+        run: node tools/roomtest.mjs
+      - name: 2つの画面の対戦
+        run: python3 tools/paircheck.py --out tools/out
       - uses: actions/upload-artifact@v4
         if: always()
         with:

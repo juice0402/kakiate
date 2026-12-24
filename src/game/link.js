@@ -1,0 +1,130 @@
+// 部屋とのつなぎ（WebSocket）。切れたらつなぎ直す（同じ合鍵で同じ席にもどる）。便りの形は server/src/room.js と同じ
+// 受ける：room（部屋のようす）・s（試合の見せる形）・art（相手の絵：足した線だけ。入り直したときは full と自分の mine）・gal（作品）・err
+// 送る：hello・ping・draw（絵まるごと・約5秒ごと）・fin（セットの終わりの絵）・ans・vote・again・leave
+import { NET } from '../data/net.js';
+import { note } from '../core/log.js';
+
+const FATAL = { none: 'errNone', full: 'errFull', ver: 'errVer', key: 'errNet', moved: 'errNone', closed: 'errNone' };
+
+// 部屋のサーバーの場所。このページがサーバー（workers.dev）や手元（localhost）から出ているときは同じ所
+export function apiBase() {
+  const q = new URLSearchParams(location.search).get('api');
+  if (q && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(q)) return q;
+  const h = location.hostname, local = h === 'localhost' || h === '127.0.0.1';
+  if (local && navigator.webdriver) return '';   // 点検の道具（tools/shot.py・mash.py）のページにはサーバーがない → つなぎに行かない（ためすときは ?api=）
+  const own = location.protocol.startsWith('http') && (local || h.endsWith('.workers.dev'));
+  return own && !window.__ARTIFACT ? location.origin : NET.api;
+}
+
+export async function createRoom() {
+  if (!apiBase()) return '';
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), 7000);
+  try {
+    const r = await fetch(`${apiBase()}/v1/rooms`, { method: 'POST', signal: ac.signal });
+    if (!r.ok) return '';
+    const j = await r.json();
+    return typeof j.code === 'string' ? j.code : '';
+  } catch (e) {
+    return '';
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function makeLink(code, key, cb) {
+  const st = { ws: null, closed: false, ever: false, tries: 0, last: 0, pinged: 0, downAt: 0, timer: null, beat: null, peer: [], artRound: 0, round: 0, gal: [] };
+  const url = `${apiBase().replace(/^http/, 'ws')}/v1/rooms/${code}/ws`;
+  const now = () => performance.now();
+  const isOpen = () => st.ws && st.ws.readyState === 1;
+  const tx = (o) => { if (!isOpen()) return false; try { st.ws.send(JSON.stringify(o)); return true; } catch (e) { return false; } };
+
+  function fail(err) {
+    if (st.closed) return;
+    close();
+    cb.fail(FATAL[err] || 'errNet');
+  }
+  function close() {
+    st.closed = true;
+    clearTimeout(st.timer); clearInterval(st.beat);
+    document.removeEventListener('visibilitychange', wake);
+    const ws = st.ws; st.ws = null;
+    if (ws) { try { ws.close(1000, 'bye'); } catch (e) { /* もう閉じている */ } }
+  }
+  function lost() {
+    if (st.closed) return;
+    const ws = st.ws; st.ws = null;
+    if (ws) { ws.onclose = null; ws.onmessage = null; try { ws.close(); } catch (e) { /* もう閉じている */ } }
+    if (!st.downAt) { st.downAt = now(); cb.net('retry'); }
+    if (now() - st.downAt > (st.ever ? NET.giveUpMs : 8000)) { fail('net'); return; }
+    clearTimeout(st.timer);
+    st.timer = setTimeout(open, Math.min(3000, 400 * 2 ** st.tries++));
+  }
+  function open() {
+    if (st.closed || st.ws) return;
+    if (!apiBase()) { setTimeout(() => fail('net'), 0); return; }
+    let ws;
+    try { ws = new WebSocket(url); } catch (e) { lost(); return; }
+    st.ws = ws; st.last = now();
+    ws.onopen = () => { st.last = now(); tx({ t: 'hello', key, ver: NET.ver }); };
+    ws.onmessage = (e) => {
+      if (ws !== st.ws || typeof e.data !== 'string') return;
+      st.last = now();
+      let m = null;
+      try { m = JSON.parse(e.data); } catch (err) { return; }
+      try { on(m); } catch (err) { note('error', `便り：${err && err.message}`); }
+    };
+    ws.onclose = () => { if (ws === st.ws) lost(); };
+    ws.onerror = () => {};
+  }
+  function setPeer(lines, round) { st.peer = lines; st.artRound = round; cb.peer(lines); }
+  function on(m) {
+    if (!m || typeof m.t !== 'string') return;
+    if (m.t === 'err') { fail(m.err); return; }
+    if (m.t === 'room') {
+      st.ever = true; st.tries = 0;
+      if (st.downAt) { st.downAt = 0; }
+      cb.net('ok'); cb.room(m);
+      return;
+    }
+    if (m.t === 's') {
+      st.round = m.round;
+      if (m.phase === 'play' && st.artRound !== m.round) setPeer([], m.round);
+      if (m.phase === 'play' && m.round === 1 && st.gal.length) { st.gal = []; cb.gallery([]); }   // もう一度：前の試合の作品をかたづける
+      cb.view(m);
+      return;
+    }
+    if (m.t === 'art') {
+      if (Array.isArray(m.full)) setPeer(m.full, m.r);
+      else if (m.r === st.artRound && Array.isArray(m.add)) setPeer(st.peer.slice(0, m.keep).concat(m.add), m.r);
+      if (Array.isArray(m.mine)) cb.mine(m.mine, m.r);
+      return;
+    }
+    if (m.t === 'gal') {
+      if (Array.isArray(m.g)) st.gal = m.g; else if (Array.isArray(m.a)) st.gal[m.k] = m.a;
+      cb.gallery(st.gal.slice());
+    }
+  }
+  function wake() { if (!document.hidden && !st.closed && !isOpen()) { clearTimeout(st.timer); if (st.ws) lost(); else open(); } }
+
+  st.beat = setInterval(() => {
+    if (st.closed || !st.ws) return;
+    const t = now();
+    if (t - st.last > NET.deadMs) { lost(); return; }
+    if (isOpen() && t - st.pinged >= NET.pingMs) { st.pinged = t; tx({ t: 'ping' }); }
+  }, 1000);
+  document.addEventListener('visibilitychange', wake);
+  open();
+
+  return {
+    kind: 'net',
+    code,
+    pump() {},
+    draw: (lines) => tx({ t: 'draw', r: st.round, lines }),
+    final: (lines) => tx({ t: 'fin', r: st.round, lines }),
+    answer: (w) => tx({ t: 'ans', r: st.round, w }),
+    vote: (star) => tx({ t: 'vote', r: st.round, star: !!star }),
+    again: () => tx({ t: 'again' }),
+    leave() { tx({ t: 'leave' }); close(); },
+  };
+}

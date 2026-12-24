@@ -1,0 +1,69 @@
+// 部屋のきまり（通信も保存もしない・ここだけでテストできる）。試合のきまりは src/rules/match.js
+// 部屋：{ v, code, made, seen, closed, seats:[席, 席], M（試合。2人そろうまで null） }
+// 席：null か { key（合鍵）, ver, on（つながっている）, gone（試合のあとで出た） }。席0は部屋を作った人
+import { newMatch, startRound, setOnline, forfeit } from '../../src/rules/match.js';
+
+export const LIMIT = {
+  idleMs: 15 * 60e3,    // だれもいないまま この間たったら部屋を消す
+  msgBytes: 48000,      // 便り1通の大きさ（絵まるごとが入る）
+  perSec: 20,           // つなぎごとに1秒に受ける便りの数
+};
+
+export function newRoom(code, now) {
+  return { v: 1, code, made: now, seen: now, closed: false, seats: [null, null], M: null };
+}
+
+// 2人ともつながっていたら試合を始める（待っている間に片方が切れていたら、もどるまで待つ）
+function begin(room, now, rand) {
+  if (room.M || !room.seats.every((s) => s && s.on)) return false;
+  room.M = newMatch(rand);
+  startRound(room.M, now, rand);
+  return true;
+}
+
+// 入る：同じ合鍵なら同じ席にもどる。あいていれば座る。試合が始まったあとは新しい人は入れない。版がちがえば入れない
+export function join(room, { key, ver }, now, rand) {
+  if (typeof key !== 'string' || !/^[\w-]{16,64}$/.test(key) || typeof ver !== 'string' || ver.length > 16) return { err: 'key' };
+  if (room.closed) return { err: 'none' };
+  let seat = room.seats.findIndex((s) => s && s.key === key);
+  if (seat >= 0) {
+    const s = room.seats[seat];
+    if (s.gone) return { err: 'none' };
+    if (s.ver !== ver) return { err: 'ver' };
+    s.on = true;
+  } else {
+    if (room.M) return { err: 'full' };
+    const first = room.seats.find(Boolean);
+    if (first && first.ver !== ver) return { err: 'ver' };
+    seat = room.seats.findIndex((s) => !s);
+    if (seat < 0) return { err: 'full' };
+    room.seats[seat] = { key, ver, on: true };
+  }
+  room.seen = now;
+  if (room.M) setOnline(room.M, seat, true, now);
+  return { seat, started: begin(room, now, rand) };
+}
+
+// 切れた（leave＝自分で出た）。切れただけなら席はのこす（もどって来られる・試合中は20秒で負け）
+// 自分で出た：試合中ならその人の負け。待っている間に作った人が出たら、部屋を閉じる
+export function drop(room, seat, now, leave = false) {
+  const s = room.seats[seat];
+  if (!s) return;
+  room.seen = now;
+  s.on = false;
+  if (room.M) {
+    if (leave) { forfeit(room.M, seat, now); s.gone = true; } else setOnline(room.M, seat, false, now);
+    if (room.seats.every((x) => !x || x.gone)) room.closed = true;
+  } else if (leave) {
+    room.seats[seat] = null;
+    if (seat === 0 || !room.seats.some(Boolean)) room.closed = true;
+  }
+}
+
+export const empty = (room) => room.seats.every((s) => !s || !s.on);
+export const stale = (room, now) => empty(room) && now - room.seen > LIMIT.idleMs;
+
+// 部屋のようす（合鍵は出さない）
+export function roomView(room, you) {
+  return { t: 'room', code: room.code, you, n: room.seats.filter(Boolean).length, on: room.seats.map((s) => !!(s && s.on)) };
+}

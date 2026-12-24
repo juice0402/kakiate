@@ -1,0 +1,169 @@
+// 対戦の部屋（Durable Object・部屋1つに1つ）。ここは通信と保存だけ。きまりは logic.js と src/rules/match.js
+// 時計と採点はここ（サーバー）が持つ：便りを見る前にかならず tick（残り1秒の入力も、サーバーの時刻で決まる）
+// 保存は3つに分ける（毎回ぜんぶ書かない）：room＝部屋と試合の数字／art＝いまのセットの絵／gal＝終わったセットの絵
+import { tick, nextWake, draw, finalArt, answer, vote, again, view } from '../../src/rules/match.js';
+import { newRoom, join, drop, roomView, stale, empty, LIMIT } from './logic.js';
+
+const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } });
+const ERR = ['key', 'ver', 'full', 'none'];
+
+export class Room {
+  constructor(state) {
+    this.state = state; this.room = null; this.rate = new WeakMap();
+    state.blockConcurrencyWhile(async () => {
+      const m = await state.storage.get(['room', 'art', 'gal']);
+      this.room = m.get('room') || null;
+      if (this.room && this.room.M) { this.room.M.art = m.get('art') || [[], []]; this.room.M.gallery = m.get('gal') || []; }
+    });
+  }
+  save(what = 'core') {
+    const R = this.room, M = R.M, puts = { room: M ? { ...R, M: { ...M, art: null, gallery: null } } : R };
+    if (M && what !== 'core') puts.art = M.art;
+    if (M && what === 'all') puts.gal = M.gallery;
+    return this.state.storage.put(puts);
+  }
+  seatOf(ws) { const a = ws.deserializeAttachment(); return a ? a.seat : -1; }
+  socks(seat) { return this.state.getWebSockets().filter((w) => (seat == null ? this.seatOf(w) >= 0 : this.seatOf(w) === seat)); }
+  send(ws, o) { try { ws.send(JSON.stringify(o)); } catch { /* もう閉じている */ } }
+  cast(fn) { for (const w of this.socks()) this.send(w, fn(this.seatOf(w))); }
+  castRoom() { this.cast((seat) => roomView(this.room, seat)); }
+  castView(now) { const M = this.room.M; if (M) this.cast((seat) => ({ t: 's', ...view(M, seat, now) })); }
+  castGal(k) { const M = this.room.M; this.cast(() => ({ t: 'gal', k, a: M.gallery[k] })); }
+  retire(ws) { try { ws.serializeAttachment({ seat: -2 }); } catch { /* もう閉じている */ } }
+  // 目ざまし：試合の次の区切りか、だれもいない部屋の片づけ
+  arm(now) {
+    const R = this.room, wake = R.M ? nextWake(R.M) : Infinity;
+    const sweep = empty(R) ? R.seen + LIMIT.idleMs + 500 : now + LIMIT.idleMs;
+    return this.state.storage.setAlarm(Math.max(now + 20, Math.min(wake, sweep)));
+  }
+  // 試合が進んだあと：新しく終わったセットの絵を配り、見せる形を配り、保存して、目ざましをかけなおす
+  async after(now, hist, what = 'all') {
+    const M = this.room.M;
+    if (M && M.history.length > hist) this.castGal(M.gallery.length - 1);
+    this.castView(now);
+    await this.save(what);
+    await this.arm(now);
+  }
+
+  // 時計を進める（便りを見る前と目ざましで）。進んだら配って保存する
+  async step(now) {
+    const M = this.room.M;
+    if (!M) return;
+    const hist = M.history.length;
+    if (tick(M, now, Math.random)) await this.after(now, hist);
+  }
+
+  async fetch(req) {
+    const url = new URL(req.url), now = Date.now();
+    if (url.pathname === '/make') {
+      if (this.room && !this.room.closed && !stale(this.room, now)) return json({ err: 'taken' }, 409);
+      await this.state.storage.deleteAll();
+      this.room = newRoom(url.searchParams.get('code'), now);
+      await this.save();
+      await this.arm(now);
+      return json({ ok: true });
+    }
+    if (url.pathname === '/ws') {
+      if (req.headers.get('Upgrade') !== 'websocket') return json({ err: 'upgrade' }, 426);
+      const pair = new WebSocketPair();
+      if (!this.room || this.room.closed) {   // 部屋がない：つないでから「ない」と伝える（遊ぶ人に「見つからなかった」と出せる）
+        pair[1].accept();
+        pair[1].send(JSON.stringify({ t: 'err', err: 'none' }));
+        pair[1].close(4003, 'none');
+        return new Response(null, { status: 101, webSocket: pair[0] });
+      }
+      this.state.acceptWebSocket(pair[1]);
+      pair[1].serializeAttachment({ seat: -1 });
+      return new Response(null, { status: 101, webSocket: pair[0] });
+    }
+    return json({ err: 'path' }, 404);
+  }
+
+  async webSocketMessage(ws, raw) {
+    const R = this.room;
+    if (!R || typeof raw !== 'string' || raw.length > LIMIT.msgBytes) return;
+    const now = Date.now(), sec = Math.floor(now / 1000);
+    const c = this.rate.get(ws) || { sec: 0, n: 0 };
+    if (c.sec !== sec) { c.sec = sec; c.n = 0; }
+    this.rate.set(ws, c);
+    if (++c.n > LIMIT.perSec) return;   // 送りすぎはすてる
+    let m;
+    try { m = JSON.parse(raw); } catch { return; }
+    if (!m || typeof m.t !== 'string') return;
+    const seat = this.seatOf(ws);
+    await this.step(now);
+
+    if (m.t === 'hello') {
+      if (seat !== -1) return;
+      const hist = R.M ? R.M.history.length : 0;
+      const r = join(R, m, now, Math.random);
+      if (r.err) { this.send(ws, { t: 'err', err: r.err }); try { ws.close(4000 + ERR.indexOf(r.err), r.err); } catch { /* もう閉じている */ } return; }
+      for (const old of this.socks(r.seat)) { this.retire(old); try { old.close(4009, 'moved'); } catch { /* もう閉じている */ } }   // 同じ席の古いつなぎは切る
+      ws.serializeAttachment({ seat: r.seat });
+      this.castRoom();
+      const M = R.M;
+      if (M) {   // 入り直した人へ：いまの絵（相手のと自分の）と、終わったセットの絵
+        this.send(ws, { t: 'art', r: M.round, full: M.art[1 - r.seat], mine: M.art[r.seat] });
+        if (M.gallery.length) this.send(ws, { t: 'gal', g: M.gallery });
+      }
+      await this.after(now, hist);
+      return;
+    }
+    if (seat < 0) return;
+    if (m.t === 'ping') { this.send(ws, { t: 'pong' }); return; }
+    if (m.t === 'leave') {
+      const hist = R.M ? R.M.history.length : 0;
+      drop(R, seat, now, true);
+      this.retire(ws);
+      try { ws.close(1000, 'leave'); } catch { /* もう閉じている */ }
+      if (R.closed) for (const w of this.socks()) { this.send(w, { t: 'err', err: 'none' }); this.retire(w); try { w.close(4003, 'none'); } catch { /* もう閉じている */ } }
+      this.castRoom();
+      await this.after(now, hist);
+      return;
+    }
+    const M = R.M;
+    if (!M) return;
+    const hist = M.history.length, round = M.round;
+    let changed = false, what = 'core';
+    if (m.t === 'draw' && m.r === M.round) {
+      const d = draw(M, seat, m.lines, now);
+      if (d) {
+        what = 'art';
+        for (const w of this.socks(1 - seat)) this.send(w, { t: 'art', r: M.round, keep: d.keep, add: d.add });
+        if (d.first) changed = true; else await this.save('art');
+      }
+    } else if (m.t === 'fin') {
+      if (finalArt(M, seat, m.r, m.lines, now)) { this.castGal(M.gallery.length - 1); await this.save('all'); }
+    } else if (m.t === 'ans' && m.r === M.round) {
+      if (answer(M, seat, m.w, now)) changed = true;
+    } else if (m.t === 'vote' && m.r === M.round) {
+      if (vote(M, seat, !!m.star)) changed = true;
+    } else if (m.t === 'again') {
+      if (again(M, seat, now, Math.random)) changed = true;
+    }
+    if (changed) await this.after(now, hist, M.history.length !== hist || M.round !== round ? 'all' : what);
+  }
+
+  async webSocketClose(ws, code) { try { ws.close(code === 1005 || code === 1006 ? 1000 : code, 'bye'); } catch { /* もう閉じている */ } await this.gone(ws); }
+  async webSocketError(ws) { await this.gone(ws); }
+  async gone(ws) {
+    const seat = this.seatOf(ws), R = this.room;
+    if (!R || seat < 0) return;
+    this.retire(ws);
+    if (this.socks(seat).some((w) => w !== ws && w.readyState === 1)) return;   // 新しいつなぎがもうある
+    const now = Date.now();
+    await this.step(now);
+    const hist = R.M ? R.M.history.length : 0;
+    drop(R, seat, now);
+    this.castRoom();
+    await this.after(now, hist);
+  }
+
+  async alarm() {
+    const R = this.room, now = Date.now();
+    if (!R) return;
+    if (this.socks().length === 0 && stale(R, now)) { this.room = null; await this.state.storage.deleteAll(); return; }
+    await this.step(now);
+    await this.arm(now);
+  }
+}

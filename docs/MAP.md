@@ -40,11 +40,26 @@
 | src/data/save-migrate.js | セーブの移しかえ（MIGRATE[n]＝版 n → n+1） |
 | src/data/media.js | 絵・音・字の表（A か C・道具・日・プロンプトか出どころ） |
 | src/data/sounds.js | コードの音（SFX）と曲（MUSIC） |
-| src/data/game.js | 見本の数字と字（ROUND_SEC・ITEMS・ACH・TEXT・CREDITS） |
-| src/game/index.js（39） | 見本：setupGame（タイトルとボタン・場面を足す）・shotSave（スクショのセーブ） |
-| src/game/play.js（138） | 見本：遊ぶ（玉・タップ・スティック・スワイプ・案内・やめる） |
-| src/game/result.js・shop.js・settings.js | 見本：結果（grant）・お店（spend）・設定（音・権利表記・最初から） |
-| src/game/game.css | 見本の見た目 |
+| src/data/game.js | ゲームの数字（ペンの色 PEN・ひとり練習 SOLO） |
+| src/data/net.js | 通信の数字と版（NET.ver・サーバーの場所・絵を送る間） |
+| src/data/words.js | お題の表 WORDS（60・通信では番号）と、ひとり練習の見本の絵 SAMPLES |
+| src/data/lang/ja.js・index.js | 言葉の表（日本語がもと）と、言語のならび LANGS |
+| src/rules/match.js（約190） | **対戦のきまり**（通信も保存もしない）：RULE（数字）・newMatch・startRound・finishRound（点）・tick（時計・放置）・draw（絵）・finalArt・answer・vote・again・forfeit・view。サーバーとひとり練習が同じ物を使う |
+| src/rules/code.js | 招待コード（5字・makeCode・cleanCode・validCode） |
+| src/game/index.js | ホーム（部屋をつくる・参加・練習・遊び方）と setupGame（場面を足す）・shotSave |
+| src/game/flow.js | 試合の流れ：game（届いた物を1か所に）・startSolo・hostRoom・enterRoom・leaveGame・send〜・場面の切りかえ（route）・demo（?scene= の絵）・debugState |
+| src/game/solo.js | ひとり練習（きまりをこの端末で動かす・相手は見本の絵） |
+| src/game/link.js | 部屋とのつなぎ（WebSocket・つなぎ直し・apiBase・createRoom） |
+| src/game/pad.js | 描く所（makePad：指の追従・インク）と、絵を描く showArt・fitBox |
+| src/game/play.js | 対戦の場面（自分の絵・相手の絵・6択・約5秒ごとの送り） |
+| src/game/result.js | 結果の場面（途中結果・最終審査・終わり・作品のならび） |
+| src/game/wait.js・settings.js | 待合（招待コード・送る）・設定 |
+| src/game/i18n.js | 言葉：t・wordName・applyText（data-t）・?lang= |
+| src/game/game.css | 見た目（スケッチブックと文具・色は :root の変数） |
+| server/src/index.js | サーバーの入口（/v1/health・POST /v1/rooms・/v1/rooms/<コード>/ws・ほかはゲームのページ） |
+| server/src/room.js | 部屋（Durable Object）：通信と保存だけ。便りの前にかならず時計を進める・目ざまし（alarm） |
+| server/src/logic.js | 部屋のきまり（席・入る・切れる・出る・片づけ） |
+| server/tools/public.mjs・wrangler.toml | ゲームの index.html を server/public に写す・サーバーの設定（kakiate-api） |
 | tools/build.mjs（197） | ビルド |
 | tools/shot.py（132） | スクショと見た目の点検（道具の見本・serve・launch・open_page・page_errors をほかの道具も使う） |
 | tools/mash.py | 連打：でたらめにさわる → 動いているか・セーブの数・最初の場面にもどれるか（`python3 tools/mash.py 20`） |
@@ -57,9 +72,36 @@
 | docs/kobo/ | App Store 用の見本：app.sample.json（【ios】が写す）・gamecenter.sample.json |
 
 ## 道具との約束（window.__hina・src/core/hooks.js）
-ready・bootMs（起動の時間）・cfg（{ id, saveVersion, start }）・scenes()・scene()・go(名前, params)・freeze(true/false)・step(こま数)・fps()・snap()・saveNow()・saveStatus()・errors()
+ready・bootMs（起動の時間）・kaki()（試合のようす）・cfg（{ id, saveVersion, start }）・scenes()・scene()・go(名前, params)・freeze(true/false)・step(こま数)・fps()・snap()・saveNow()・saveStatus()・errors()
 - 開き方：`index.html?scene=<場面>&seed=7`（セーブを読まない・書かない）→ ready を待つ → freeze(true) → step(n)＝いつも同じ絵
 - 切りかえの直後 0.25 秒はボタンを受けない（連打の守り）。道具でボタンを押すときは、ready のあと 0.3 秒待つ
 
-## 場面（見本）
-title・play・result（params：got・runId）・shop・settings
+## 場面
+title（ホーム）・wait（待合）・play（対戦）・result（途中結果・最終審査・終わり）・settings
+- 試合のようすは flow.js の game に入り、場面は毎こま game.rev を見て描きなおす。場面の切りかえは flow.js の route（届いた phase で決まる）
+- `?scene=play` などで開くと、通信なしの見本の試合（flow.js の demo）を見せる
+- 道具との約束に足した物：`__hina.kaki()`（試合のようす。ひとり練習のときだけ answer＝見本のお題）
+
+## 通信（WORLD REROLL と同じ形：Cloudflare Workers＋Durable Objects）
+- サーバーは server/（Worker「kakiate-api」）。main に入ると .github/workflows/server.yml が出す（秘密 CLOUDFLARE_API_TOKEN・CLOUDFLARE_ACCOUNT_ID）。2台でためすページ＝ https://kakiate-api.juice-juice-0402.workers.dev
+- 時計と採点はサーバー。ゲームは「見せる形」（match.js の view）を受けて描くだけ。残りの秒は届いた時刻からこの端末で数える
+- 便り（JSON）：受ける room・s・art（相手の絵：足した線だけ／入り直しは full と mine）・gal（作品）・err／送る hello（合鍵と版）・ping・draw（絵まるごと・約5秒ごと）・fin（セットの終わりの絵）・ans・vote・again・leave
+- 席の合鍵はセーブ（seatKey）。部屋のコードもセーブ（room・15分）→ リロードしても「対戦にもどる」
+- 保存は3つ（room・art・gal）に分ける。絵のたびに書くのは art だけ
+- 点検の道具のページ（localhost＋webdriver）はサーバーにつなぎに行かない。手元でためすときは `?api=http://127.0.0.1:8799`。同じブラウザの2つのタブでためすときは `?p=2`
+
+## 試作（GPT の public/game.js）から変えた所
+- 1秒ごとの問い合わせ → つなぎっぱなしの部屋（サーバーから知らせる）・コード6字 → 5字
+- お題は番号で送る（言語がちがう2人でも遊べる）・絵はサーバーが「足した線だけ」を相手へ
+- 1セット目だけ始まる前に「よーい」3秒（RULE.leadMs）
+- はじめの絵は、描きはじめて1秒＋インク55から（NET.firstMs）。そのあと約5秒ごと（サーバーは4.5秒あけて受けとる）
+- セットが終わった直後の2秒、さいごの絵を1回受けとる（作品のならび用・点は変わらない＝RULE.finMs）
+- 待っている間に片方が切れていたら、もどるまで始めない。ホストが待合で「やめる」と部屋は閉じる
+- 試合中に自分で出ると、20秒待たずにその人の負け。途中結果で、そのセットの2人の絵を見せる
+- 切れても同じ席にもどれる（まちがい・絵・点ももどる）
+
+## 確かめ
+- `npm test`（きまり・部屋・招待コード・ひな形の部品）・`node tools/build.mjs --check`
+- `python3 tools/shot.py --sizes all`・`python3 tools/mash.py 20`・`python3 tools/savecheck.py`・`python3 tools/perf.py`
+- `python3 tools/solocheck.py`：ひとり練習の通し（約1分）
+- 通信：`cd server && npm i && npm run public && npx wrangler dev --port 8799`（run_in_background で・ゲームを直したら npm run public をもう一度）→ `node tools/roomtest.mjs`（約50秒）・`python3 tools/paircheck.py`（2つの画面）

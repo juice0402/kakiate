@@ -2,11 +2,11 @@
 // 効果音：notes＝[[高さ Hz, 始まり秒, 長さ秒], …]
 export const SFX = {
   tap: { wave: 'triangle', vol: 0.25, notes: [[660, 0, 0.05]] },
-  coin: { wave: 'square', vol: 0.1, notes: [[988, 0, 0.05], [1319, 0.05, 0.09]] },
-  gold: { wave: 'square', vol: 0.1, notes: [[1047, 0, 0.05], [1319, 0.05, 0.05], [1568, 0.1, 0.12]] },
-  buy: { wave: 'triangle', vol: 0.3, notes: [[523, 0, 0.07], [784, 0.07, 0.12]] },
-  ng: { wave: 'sawtooth', vol: 0.08, notes: [[196, 0, 0.1], [175, 0.1, 0.12]] },
-  end: { wave: 'triangle', vol: 0.3, notes: [[784, 0, 0.1], [659, 0.1, 0.1], [523, 0.2, 0.25]] },
+  go: { wave: 'triangle', vol: 0.28, notes: [[523, 0, 0.07], [784, 0.07, 0.12]] },                       // セットの始まり
+  ok: { wave: 'square', vol: 0.1, notes: [[1047, 0, 0.05], [1319, 0.05, 0.05], [1568, 0.1, 0.12]] },     // 正解
+  ng: { wave: 'sawtooth', vol: 0.08, notes: [[196, 0, 0.1], [175, 0.1, 0.12]] },                         // まちがい
+  star: { wave: 'square', vol: 0.1, notes: [[988, 0, 0.05], [1319, 0.05, 0.09]] },                       // 星をおくる
+  end: { wave: 'triangle', vol: 0.3, notes: [[784, 0, 0.1], [659, 0.1, 0.1], [523, 0.2, 0.25]] },        // 試合の終わり
 };
 
 // BGM：1ループぶん。steps＝16分音符の数・parts の notes＝[[何こま目, MIDI の高さ, 何こま], …]

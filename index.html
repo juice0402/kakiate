@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#1b2230">
+<meta name="theme-color" content="#f6f1e4">
 <title>かきあて！お絵描きバトル</title>
 <style>
 :root {
@@ -90,91 +90,190 @@ input[type="range"] { width: 55%; height: 2.75rem; accent-color: var(--accent); 
   .scene.in, .guide-ring { animation: none; }
   .tapglow { display: none; }
 }
+:root {
+  --bg: #f6f1e4; --panel: #fffdf7; --line: #20264a; --text: #20264a; --muted: #666b88;
+  --accent: #63dcc6; --accent-line: #20264a; --danger: #e2493f;
+  --pink: #ff8fab; --yellow: #ffd84d; --rose: #b02a55; --paper-line: #d6cdb6;
+  --radius: 6px; --gap: 0.625rem;
+  --font: "Hiragino Maru Gothic ProN", "Zen Maru Gothic", system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+}
+body { background: radial-gradient(var(--paper-line) 1px, transparent 1.4px) 0 0 / 18px 18px, var(--bg); }
 h2 { font-size: 1.375rem; }
-.logo { font-size: 2rem; letter-spacing: 0.04em; }
-.sub, .coins { color: var(--muted); }
-.coins b { color: var(--text); }
+.sub { color: var(--muted); }
 .menu { display: flex; flex-direction: column; gap: 0.625rem; }
+.btn { box-shadow: 0 3px 0 var(--line); }
+.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); background: var(--panel); }
+.btn.big { color: var(--text); }
+.btn:disabled { box-shadow: none; }
+#toast { color: #fff; }
+#dialog .btn.danger { color: #fff; }
+#dialog p { max-height: 60vh; overflow-y: auto; }
 #sc-title { justify-content: center; text-align: center; }
-#sc-play { gap: 0.5rem; }
-.hud { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
-.field {
-  position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none;
-  background: #141a25; outline: 2px solid var(--line); outline-offset: -2px; border-radius: var(--radius);
+.mascot { width: min(64%, 15rem); margin: 0 auto -0.5rem; flex: none; }
+.logo { font-size: 3rem; line-height: 1.1; letter-spacing: -0.02em; text-shadow: 2px 3px 0 #fff, 4px 6px 0 var(--pink); }
+.joinrow { display: flex; gap: 0.5rem; }
+.joinrow .btn { flex: none; }
+#in-code {
+  flex: 1; min-width: 0; height: 3rem; padding: 0 0.5rem; font: inherit; font-size: 1.125rem; font-weight: 700; color: var(--text);
+  text-align: center; text-transform: uppercase; letter-spacing: 0.2em; background: #fff; border: 2px solid var(--line); border-radius: var(--radius);
+  -webkit-user-select: text; user-select: text;
 }
-.field canvas { position: absolute; left: 0; top: 0; }
-#sc-result { justify-content: center; text-align: center; }
-.big-num { font-size: 1.375rem; }
-.big-num b { font-size: 3rem; }
+#in-code::placeholder { letter-spacing: 0; font-weight: 400; font-size: 0.9375rem; color: var(--muted); }
+.pair { display: flex; gap: 0.5rem; }
+.pair .btn { flex: 1; }
+#b-solo { background: #ece6ff; }
+#b-resume { background: var(--yellow); }
+.msg { min-height: 1.5rem; color: var(--rose); font-weight: 700; }
+.card { padding: 1rem; text-align: center; background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); box-shadow: 0 4px 0 var(--line); }
+#sc-wait { justify-content: center; }
+#sc-wait .card { display: flex; flex-direction: column; gap: 0.75rem; }
+.code { font: 800 3rem/1.2 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 0.18em; text-indent: 0.18em; -webkit-user-select: text; user-select: text; }
+#sc-play { gap: 0.375rem; }
+.bar { display: flex; align-items: center; gap: 0.5rem; }
+.bar .btn.small { padding: 0.25rem 0.625rem; }
+.timer { min-width: 4.25rem; padding: 0.125rem 0.5rem; text-align: center; color: #fff; background: var(--line); border-radius: var(--radius); font-variant-numeric: tabular-nums; }
+.timer.hurry { background: var(--danger); }
+.scores { margin-left: auto; font-size: 0.8125rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.sheet { display: flex; flex-direction: column; gap: 0.375rem; min-height: 0; padding: 0.375rem; background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); }
+.sheet.mine { flex: 1.5 1 0; }
+.sheet.other { flex: 1 1 0; }
+.toprow { display: flex; align-items: center; gap: 0.375rem; }
+.topic { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.25rem; }
+.topic b { font-size: 1.0625rem; line-height: 1.2; }
+.gauge { display: block; height: 0.5rem; overflow: hidden; background: #ebe5d4; border: 1px solid var(--line); border-radius: 2px; }
+.gauge i { display: block; width: 100%; height: 100%; background: var(--accent); }
+.gauge i.low { background: var(--danger); }
+.tool { flex: none; width: 2.75rem; height: 2.75rem; display: flex; align-items: center; justify-content: center; background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); cursor: pointer; }
+.tool:active { background: #ebe5d4; }
+.tool svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: var(--line); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.paper { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.paper canvas { flex: none; background: #fff; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--paper-line); touch-action: none; }
+.paper [data-mine] { cursor: crosshair; }
+.over { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1.75rem; font-weight: 800; background: rgba(255, 253, 247, 0.82); }
+.tools { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.375rem; }
+.pen { height: 2.75rem; min-width: 2.75rem; font: inherit; font-weight: 700; color: var(--text); background: var(--pen); border: 2px solid var(--line); border-radius: var(--radius); cursor: pointer; }
+.pen[aria-pressed="true"] { outline: 3px solid var(--yellow); outline-offset: 1px; box-shadow: 0 0 0 5px var(--line); }
+.status { min-height: 1.5rem; text-align: center; font-size: 0.9375rem; font-weight: 700; color: var(--rose); }
+.choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.375rem; padding-bottom: 3px; }
+.choice { min-height: 2.75rem; padding: 0.25rem; font-size: 0.9375rem; line-height: 1.15; background: var(--yellow); overflow-wrap: anywhere; }
+.choice.miss { background: #ebe5d4; text-decoration: line-through; }
+.hint { min-height: 1.25rem; text-align: center; font-size: 0.8125rem; color: var(--muted); }
+#sc-result { gap: 0.625rem; }
+#sc-result .card { display: flex; flex-direction: column; gap: 0.25rem; flex: none; }
+.scoreline { font-size: 1.125rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.note { min-height: 1.5rem; font-weight: 700; color: var(--rose); }
+.note.hurry { color: var(--danger); }
+.row2 { display: flex; gap: 0.5rem; margin-top: 0.375rem; }
+.row2 .btn { flex: 1; padding-left: 0.5rem; padding-right: 0.5rem; }
+.gallery { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; align-content: start; justify-items: center; gap: 8px; overflow: hidden; }
+.galhead { width: 100%; height: 20px; font-size: 0.8125rem; font-weight: 700; line-height: 20px; text-align: center; color: var(--muted); }
+.gallery figure { position: relative; padding: 2px; background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); line-height: 0; }
+.gallery canvas { background: #fff; border-radius: 2px; }
+.gallery figcaption { position: absolute; left: 2px; bottom: 2px; padding: 0 0.25rem; font-size: 0.75rem; font-weight: 700; line-height: 1.4; white-space: nowrap; background: rgba(255, 253, 247, 0.9); border-radius: 2px; }
 .list { display: flex; flex-direction: column; gap: 0.5rem; min-height: 0; overflow-y: auto; list-style: none; }
-.list li {
-  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 3.5rem; padding: 0.5rem 0.75rem;
-  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
-}
-#sc-shop .menu, #sc-settings .menu { margin-top: auto; }
+.list li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 3.5rem; padding: 0.5rem 0.75rem; background: var(--panel); border: 1.5px solid var(--line); border-radius: var(--radius); }
+#sc-settings .menu { margin-top: auto; padding-bottom: 3px; }
 </style>
 </head>
 <body>
 <div id="app">
 
-<!-- タイトル（スクリプトがこけても見えるように、ここだけ hidden なし） -->
+<!-- タイトル（スクリプトがこけても見えるように、ここだけ hidden なし）。字は data-t で言葉の表から入れなおす -->
 <section class="scene" id="sc-title">
-  <h1 class="logo">かきあて！お絵描きバトル</h1>
-  <p class="sub">玉をタップしてコインを集めよう</p>
+  <svg class="mascot" viewBox="0 0 320 155" aria-hidden="true" stroke="#20264a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <g transform="rotate(-12 110 80)"><path fill="#63dcc6" d="M50 75L55 18 90 42Q110 36 130 42L166 18 170 75Q186 138 110 138T50 75Z"/><path d="M84 76v8m52-8v8M96 98q7 13 14 0 7 13 14 0" fill="none"/></g>
+    <g transform="rotate(15 208 85)"><rect x="157" y="35" width="108" height="105" rx="37" fill="#ff8fab"/><path d="M186 80l13 6-13 6m46-12-13 6 13 6M201 108q8 10 16 0" fill="none"/></g>
+    <path fill="#ffd84d" d="M268 20l7 16 17 4-16 8-3 17-9-16-17-3 16-8Z M32 95l5 12 12 5-12 5-5 12-5-12-12-5 12-5Z"/>
+  </svg>
+  <h1 class="logo" data-t="title">かきあて！</h1>
+  <p class="sub" data-t="sub">ふたりで同時に、お絵描きバトル</p>
   <div class="menu">
-    <button class="btn big" id="b-start">はじめる</button>
-    <button class="btn" id="b-shop">お店</button>
-    <button class="btn" id="b-howto">遊び方</button>
-    <button class="btn" id="b-settings">設定</button>
+    <button class="btn" id="b-resume" hidden></button>
+    <button class="btn big" id="b-make" data-t="make">部屋をつくる</button>
+    <div class="joinrow">
+      <input id="in-code" maxlength="5" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" data-t-ph="codeHint" data-t-label="codeHint" placeholder="招待コード">
+      <button class="btn" id="b-join" data-t="join">参加する</button>
+    </div>
+    <button class="btn" id="b-solo" data-t="solo">ひとりで練習</button>
+    <div class="pair">
+      <button class="btn small" id="b-howto" data-t="howto">遊び方</button>
+      <button class="btn small" id="b-settings" data-t="settings">設定</button>
+    </div>
   </div>
-  <p class="coins">コイン <b id="t-coin">0</b></p>
-  <button class="corner" id="b-rank" data-gc hidden>ランキング</button>
+  <p class="msg" id="t-msg" role="status"></p>
+</section>
+
+<section class="scene" id="sc-wait" hidden>
+  <div class="card">
+    <h2 data-t="waitTitle"></h2>
+    <p class="code" data-code></p>
+    <p class="sub" data-state></p>
+    <div class="menu">
+      <button class="btn big" data-share data-t="share"></button>
+      <button class="btn" data-cancel data-t="cancel"></button>
+    </div>
+  </div>
 </section>
 
 <section class="scene" id="sc-play" hidden>
-  <div class="hud">
-    <button class="btn small" data-quit>やめる</button>
-    <span>のこり <b data-time>20</b></span>
-    <span>コイン <b data-got>0</b></span>
+  <div class="bar">
+    <button class="btn small" data-quit data-t="home"></button>
+    <b class="setno" data-set></b>
+    <b class="timer" data-timer></b>
+    <span class="scores" data-score></span>
   </div>
-  <div class="field"><canvas></canvas></div>
+  <div class="sheet mine">
+    <div class="toprow">
+      <div class="topic"><b data-topic></b><span class="gauge" data-t-label="ink"><i data-ink></i></span></div>
+      <button class="tool" data-undo data-t-label="undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h10a5 5 0 0 1 0 10h-3"/></svg></button>
+      <button class="tool" data-clear data-t-label="clear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
+    </div>
+    <div class="paper" data-box="mine"><canvas data-mine></canvas><p class="over" data-ready data-t="ready" hidden></p></div>
+    <div class="tools" data-tools></div>
+  </div>
+  <div class="sheet other">
+    <p class="status" data-status role="status"></p>
+    <div class="paper" data-box="other"><canvas data-other></canvas></div>
+    <div class="choices" data-choices></div>
+  </div>
+  <p class="hint" data-hint></p>
 </section>
 
 <section class="scene" id="sc-result" hidden>
-  <h2>けっか</h2>
-  <p class="big-num"><b data-got>0</b> コイン</p>
-  <p class="sub" data-best></p>
-  <div class="menu">
-    <button class="btn big" data-again>もう一回</button>
-    <button class="btn" data-home>タイトル</button>
-    <button class="btn" data-share hidden>共有</button>
+  <div class="card">
+    <h2 data-title></h2>
+    <p class="scoreline" data-score></p>
+    <p class="sub" data-word></p>
+    <p class="sub" data-gain></p>
+    <p class="note" data-note role="status"></p>
+    <div class="row2" data-judge hidden>
+      <button class="btn big" data-star data-t="star"></button>
+      <button class="btn" data-skip data-t="skip"></button>
+    </div>
+    <div class="row2" data-end hidden>
+      <button class="btn big" data-again data-t="again"></button>
+      <button class="btn" data-home data-t="home"></button>
+    </div>
   </div>
-  <button class="corner" data-rank data-gc hidden>ランキング</button>
-</section>
-
-<section class="scene" id="sc-shop" hidden>
-  <h2>お店</h2>
-  <p class="coins">コイン <b data-coin>0</b></p>
-  <ul class="list" data-list></ul>
-  <div class="menu"><button class="btn" data-back>もどる</button></div>
+  <div class="gallery" data-gallery></div>
 </section>
 
 <section class="scene" id="sc-settings" hidden>
-  <h2>設定</h2>
+  <h2 data-t="settings"></h2>
   <ul class="list">
-    <li><span>音</span><button class="btn small" data-mute>オン</button></li>
-    <li><span>BGM</span><input type="range" min="0" max="100" step="5" data-bgm></li>
-    <li><span>効果音</span><input type="range" min="0" max="100" step="5" data-se></li>
-    <li><span>権利表記</span><button class="btn small" data-credits>見る</button></li>
-    <li><span>最初から</span><button class="btn small danger" data-reset>データを消す</button></li>
+    <li><span data-t="sound"></span><button class="btn small" data-mute></button></li>
+    <li><span data-t="bgm"></span><input type="range" min="0" max="100" step="5" data-bgm data-t-label="bgm"></li>
+    <li><span data-t="se"></span><input type="range" min="0" max="100" step="5" data-se data-t-label="se"></li>
+    <li><span data-t="credits"></span><button class="btn small" data-credits data-t="see"></button></li>
+    <li><span data-t="reset"></span><button class="btn small danger" data-reset data-t="resetBtn"></button></li>
   </ul>
-  <div class="menu"><button class="btn" data-back>もどる</button></div>
+  <div class="menu"><button class="btn" data-back data-t="back"></button></div>
 </section>
 
 </div>
 
 <!-- ひな形の部品（ゲームごとに変えない） -->
-<div id="rotate" hidden><p>縦にしてね</p></div>
+<div id="rotate" hidden><p data-t="rotate">縦にしてね</p></div>
 <div id="toast" hidden></div>
 <div id="dialog" hidden><div class="box"><p data-text></p><div class="row"><button class="btn" data-cancel>やめる</button><button class="btn" data-ok>はい</button></div></div></div>
 <div id="bootfail" hidden><p>うまく始まりませんでした</p><button class="btn" onclick="location.reload()">もう一度</button></div>
@@ -192,6 +291,7 @@ __m["src/data/config.js"] = (function () {
 const CONFIG = {
   id: 'kakiate',            // 記号（英小文字・数字）。セーブのキーの頭（<id>.v<版>）
   name: 'かきあて！お絵描きバトル',        // ゲームの名前
+  search: 'かきあて！お絵描きバトルの試しのページ。2人で同時に絵を描いて、相手の絵が何かを6つの中から当てるお絵描きクイズの対戦ゲーム。スマホを縦に持って指で描く。このページではひとり練習が遊べる。',   // 試しのページの説明（tools/build.mjs --artifact）
   saveVersion: 1,            // セーブの版。形を変えたら1つ上げて src/data/save-migrate.js に移しかえを足す
   orientation: 'portrait',   // 'portrait'（縦）・'landscape'（横）・'both'
   input: ['tap'],            // 使う操作：'tap'（いつも）・'stick'（左下のスティック）・'swipe'
@@ -298,12 +398,17 @@ const SAVE_SHAPE = {
   items: map(int(0, 99), 200),           // 持っている物
   color: str(16, 'red', ['red', 'blue', 'gold']),   // 見本：玉の色
   tutorial: bool(false),                 // 案内を見たか
+  seatKey: str(64, ''),                  // 席の合鍵（この端末のしるし。部屋にもどるときに使う・サーバーは外に出さない）
+  room: str(8, ''),                      // いま入っている部屋のコード（もどるため）
+  roomAt: int(0, 9999999999999),         // その部屋に入った時刻
+  wins: int(0, 999999999),               // 対戦で勝った回数
   lastAt: int(0, 9999999999999),         // 前にセーブした時刻（留守の時間を数える）
 };
 const OPT_SHAPE = {
   mute: bool(false),
   bgm: int(0, 100, 60),
   se: int(0, 100, 80),
+  lang: str(12, ''),                     // 言語（''＝端末の言語）
 };
 return { SAVE_SHAPE, OPT_SHAPE };
 })();
@@ -693,11 +798,11 @@ return { hasMedia, mediaUrl, img, mediaBuffer };
 __m["src/data/sounds.js"] = (function () {
 const SFX = {
   tap: { wave: 'triangle', vol: 0.25, notes: [[660, 0, 0.05]] },
-  coin: { wave: 'square', vol: 0.1, notes: [[988, 0, 0.05], [1319, 0.05, 0.09]] },
-  gold: { wave: 'square', vol: 0.1, notes: [[1047, 0, 0.05], [1319, 0.05, 0.05], [1568, 0.1, 0.12]] },
-  buy: { wave: 'triangle', vol: 0.3, notes: [[523, 0, 0.07], [784, 0.07, 0.12]] },
-  ng: { wave: 'sawtooth', vol: 0.08, notes: [[196, 0, 0.1], [175, 0.1, 0.12]] },
-  end: { wave: 'triangle', vol: 0.3, notes: [[784, 0, 0.1], [659, 0.1, 0.1], [523, 0.2, 0.25]] },
+  go: { wave: 'triangle', vol: 0.28, notes: [[523, 0, 0.07], [784, 0.07, 0.12]] },                       // セットの始まり
+  ok: { wave: 'square', vol: 0.1, notes: [[1047, 0, 0.05], [1319, 0.05, 0.05], [1568, 0.1, 0.12]] },     // 正解
+  ng: { wave: 'sawtooth', vol: 0.08, notes: [[196, 0, 0.1], [175, 0.1, 0.12]] },                         // まちがい
+  star: { wave: 'square', vol: 0.1, notes: [[988, 0, 0.05], [1319, 0.05, 0.09]] },                       // 星をおくる
+  end: { wave: 'triangle', vol: 0.3, notes: [[784, 0, 0.1], [659, 0.1, 0.1], [523, 0.2, 0.25]] },        // 試合の終わり
 };
 const arp = (chords, every, len) => chords.flatMap((c, i) => c.map((m, j) => [i * c.length * every + j * every, m, len]));
 const bass = (roots, each) => roots.map((m, i) => [i * each, m, each - 1]);
@@ -1162,167 +1267,925 @@ function ask(text, { ok = 'はい', cancel = 'やめる', danger = false } = {})
 function isAsking() { return pending !== null; }
 return { toast, closeAsk, ask, isAsking };
 })();
+// src/rules/code.js
+__m["src/rules/code.js"] = (function () {
+const CODE_LEN = 5;
+const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+function makeCode(rand) {
+  let s = '';
+  for (let i = 0; i < CODE_LEN; i++) s += CODE_CHARS[Math.floor(rand() * CODE_CHARS.length) % CODE_CHARS.length];
+  return s;
+}
+function cleanCode(s) {
+  return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, CODE_LEN);
+}
+function validCode(s) {
+  return typeof s === 'string' && s.length === CODE_LEN && [...s].every((c) => CODE_CHARS.includes(c));
+}
+return { CODE_LEN, CODE_CHARS, makeCode, cleanCode, validCode };
+})();
+// src/data/lang/ja.js
+__m["src/data/lang/ja.js"] = (function () {
+const JA = {
+  name: 'にほんご',
+  title: 'かきあて！',
+  sub: 'ふたりで同時に、お絵描きバトル',
+  make: '部屋をつくる',
+  join: '参加する',
+  codeHint: '招待コード',
+  solo: 'ひとりで練習',
+  howto: '遊び方',
+  settings: '設定',
+  back: 'もどる',
+  close: 'とじる',
+  resume: '対戦にもどる（{0}）',
+  howtoText: '上に自分のお題を描いて、下の相手の絵を6つの中から当てよう。字と数字は書かないでね。\n\n絵は約5秒ごとに相手へ届くよ。1セット75秒・ぜんぶで5セット。当てたあとも描けるよ。\n\n当てると100点＋残りの秒数。まちがえると5秒お休み（当てたときに1回15点ひかれる）。相手が当てると、描いた人にも60点＋早く描きはじめたぶん。\n\nさいごに相手の作品へ星をおくると、相手に30点。\n\n30秒描かないと失格。通信が20秒とぎれても失格だよ。',
+  codeBad: '5文字のコードを入れてね',
+  making: '部屋をつくっています…',
+  joining: '部屋に入っています…',
+  errNone: 'その部屋は見つからなかったよ',
+  errFull: 'その部屋はもういっぱいだよ',
+  errVer: 'ゲームの版がちがうみたい。2人ともページを開きなおしてね',
+  errNet: 'つながらなかったよ。電波をたしかめて、もう一度ためしてね',
+  errOffline: 'このページでは対戦できないよ。ひとりで練習してね',
+  waitTitle: '友だちに伝えよう',
+  waitText: '参加を待っています…',
+  waitPeer: '相手がもどるのを待っています…',
+  share: 'コードを送る',
+  shareText: '「かきあて！」で対戦しよう。招待コード：{0}',
+  copied: 'コードをコピーしたよ',
+  cancel: 'やめる',
+  quitAsk: 'ホームにもどる？ 対戦中は負けになるよ',
+  quitSolo: '練習をやめてホームにもどる？',
+  quitOk: 'もどる',
+  quitNo: 'つづける',
+  setNo: '{0} / {1}',
+  sec: '{0}秒',
+  me: '自分',
+  peer: '相手',
+  score: '得点',
+  topic: '描こう：{0}',
+  ink: 'インク',
+  eraser: '消',
+  undo: '1つもどす',
+  clear: '全部けす',
+  colorNames: ['黒', '赤', '青', '緑', '黄', '消しゴム'],
+  ready: 'よーい…',
+  stWait: '相手の絵を待ってね',
+  stGuess: '何を描いているかな？',
+  stLock: 'おしい！ あと{0}秒',
+  stHit: '正解！ 絵を仕上げよう',
+  stHitBoth: '正解！',
+  stSolved: '相手が正解！ つぎはあなたの番',
+  hintDraw: 'あと{0}秒のうちに線を描いて送ろう',
+  hintInk: 'インクがなくなったよ',
+  netRetry: 'つなぎ直しています…',
+  peerOff: '相手がつなぎ直しています…',
+  resSet: '第 {0} セット',
+  resJudge: '最後の審査',
+  resWin: 'あなたの勝ち！',
+  resLose: '相手の勝ち！',
+  resDraw: '引き分け',
+  resSolo: '練習おつかれさま！',
+  resBoth: '両者失格',
+  resIdleLose: '放置・切断で負け',
+  resIdleWin: '相手の放置・切断で勝ち',
+  resPeerWord: '相手のお題は「{0}」',
+  resGain: '回答 +{0}　絵 +{1}',
+  resGainSolo: '回答 +{0}',
+  resNext: '次のセットまで {0}秒',
+  star: '★ 相手に30点',
+  skip: '見送る',
+  judgeWait: '相手の審査を待っています（あと{0}秒）',
+  judgeAsk: '相手の作品に星をおくる？（あと{0}秒）',
+  again: 'もう一度',
+  againWait: '相手を待っています…',
+  againPeer: '相手が「もう一度」をえらんだよ',
+  peerGone: '相手は部屋を出たよ',
+  home: 'ホーム',
+  galMine: '自分',
+  galPeer: '相手',
+  sound: '音',
+  on: 'オン',
+  off: 'オフ',
+  bgm: 'BGM',
+  se: '効果音',
+  credits: '権利表記',
+  see: '見る',
+  reset: '最初から',
+  resetBtn: 'データを消す',
+  resetAsk: 'セーブを消して最初からにする？ 音の設定は残るよ',
+  resetOk: '消す',
+  resetDone: 'セーブを消しました',
+  creditsText: '字：端末の字\n音：コードで作った音\n絵：コードで描いた絵',
+  rotate: '縦にしてね',
+  words: {
+    cat: 'ねこ', dog: 'いぬ', rabbit: 'うさぎ', elephant: 'ぞう', giraffe: 'きりん', pig: 'ぶた', fish: 'さかな', octopus: 'たこ', crab: 'かに', penguin: 'ぺんぎん',
+    snake: 'へび', turtle: 'かめ', butterfly: 'ちょうちょ', whale: 'くじら', chick: 'ひよこ', apple: 'りんご', watermelon: 'すいか', banana: 'ばなな', strawberry: 'いちご', carrot: 'にんじん',
+    onigiri: 'おにぎり', pudding: 'ぷりん', icecream: 'あいす', donut: 'どーなつ', mushroom: 'きのこ', pizza: 'ぴざ', friedegg: 'めだまやき', cherry: 'さくらんぼ', car: 'くるま', train: 'でんしゃ',
+    ship: 'ふね', airplane: 'ひこうき', rocket: 'ろけっと', bicycle: 'じてんしゃ', umbrella: 'かさ', scissors: 'はさみ', clock: 'とけい', glasses: 'めがね', pencil: 'えんぴつ', shoe: 'くつ',
+    hat: 'ぼうし', bag: 'かばん', house: 'いえ', castle: 'おしろ', mountain: 'やま', sun: 'たいよう', moon: 'つき', star: 'ほし', rainbow: 'にじ', snowman: 'ゆきだるま',
+    lightning: 'かみなり', ghost: 'おばけ', flower: 'はな', tree: 'き', cake: 'けーき', guitar: 'ぎたー', tv: 'てれび', balloon: 'ふうせん', letter: 'てがみ', key: 'かぎ',
+  },
+};
+return { JA };
+})();
+// src/data/lang/index.js
+__m["src/data/lang/index.js"] = (function () {
+const { JA } = __m["src/data/lang/ja.js"];
+const LANGS = { ja: JA };
+const BASE_LANG = 'ja';
+return { LANGS, BASE_LANG };
+})();
+// src/data/words.js
+__m["src/data/words.js"] = (function () {
+const WORDS = [
+  'cat', 'dog', 'rabbit', 'elephant', 'giraffe', 'pig', 'fish', 'octopus', 'crab', 'penguin',
+  'snake', 'turtle', 'butterfly', 'whale', 'chick', 'apple', 'watermelon', 'banana', 'strawberry', 'carrot',
+  'onigiri', 'pudding', 'icecream', 'donut', 'mushroom', 'pizza', 'friedegg', 'cherry', 'car', 'train',
+  'ship', 'airplane', 'rocket', 'bicycle', 'umbrella', 'scissors', 'clock', 'glasses', 'pencil', 'shoe',
+  'hat', 'bag', 'house', 'castle', 'mountain', 'sun', 'moon', 'star', 'rainbow', 'snowman',
+  'lightning', 'ghost', 'flower', 'tree', 'cake', 'guitar', 'tv', 'balloon', 'letter', 'key',
+];
+const SAMPLES = {
+  house: '110 135 240 34 370 135 110 135 145 135 145 265 335 265 335 135|212 265 212 188 268 188 268 265',
+  star: '240 19 278 110 382 110 300 172 329 269 240 210 151 269 180 172 98 110 202 110 240 19',
+  fish: '322 150 276 95 200 78 130 102 75 150 130 198 200 222 276 205 322 150 390 94 390 206 322 150|144 135 148 135|180 91 200 150 180 209',
+  umbrella: '68 143 98 92 150 59 240 40 330 59 382 92 412 143 68 143|240 20 240 244 225 264 202 264 187 244',
+  ship: '65 180 415 180 360 246 120 246 65 180|225 180 225 22 352 154 225 154|52 270 109 258 166 270 223 258 280 270 337 258 394 270',
+  letter: '75 58 405 58 405 242 75 242 75 58 240 174 405 58|75 242 201 148|405 242 279 148',
+  mountain: '45 245 204 44 370 245 45 245|152 112 187 142 214 106 236 139 268 122',
+  cat: '125 130 130 40 192 90 288 90 350 40 355 130 368 194 320 245 240 262 160 245 112 194 125 130|182 151 186 151|294 151 298 151|220 193 240 206 260 193|150 184 64 164|330 184 416 164',
+};
+return { WORDS, SAMPLES };
+})();
+// src/game/i18n.js
+__m["src/game/i18n.js"] = (function () {
+const { LANGS, BASE_LANG } = __m["src/data/lang/index.js"];
+const { WORDS } = __m["src/data/words.js"];
+const { opt } = __m["src/core/save.js"];
+const st = { lang: BASE_LANG };
+function pickLang(want, list = Object.keys(LANGS)) {
+  for (const w of want) {
+    if (!w) continue;
+    const s = String(w);
+    if (list.includes(s)) return s;
+    const low = s.toLowerCase();
+    const hit = list.find((k) => k.toLowerCase() === low) || list.find((k) => low.startsWith(`${k.toLowerCase()}-`)) || list.find((k) => k.toLowerCase().startsWith(`${low.split('-')[0]}-`));
+    if (hit) return hit;
+  }
+  return BASE_LANG;
+}
+function initLang() {
+  const q = new URLSearchParams(location.search).get('lang');
+  st.lang = pickLang([q, opt.lang, ...(navigator.languages || [navigator.language])]);
+  document.documentElement.lang = st.lang;
+  applyText(document);
+}
+function lang() { return st.lang; }
+function fill(s, args) { return String(s).replace(/\{(\d)\}/g, (m, n) => (args[n] === undefined ? '' : args[n])); }
+function t(key, ...args) {
+  const v = LANGS[st.lang][key] !== undefined ? LANGS[st.lang][key] : LANGS[BASE_LANG][key];
+  if (v === undefined) return key;
+  return typeof v === 'string' ? fill(v, args) : v;
+}
+function wordName(i) {
+  const id = WORDS[i];
+  const w = LANGS[st.lang].words || {};
+  return w[id] || LANGS[BASE_LANG].words[id] || '';
+}
+function applyText(root) {
+  for (const el of root.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
+  for (const el of root.querySelectorAll('[data-t-ph]')) el.placeholder = t(el.dataset.tPh);
+  for (const el of root.querySelectorAll('[data-t-label]')) el.setAttribute('aria-label', t(el.dataset.tLabel));
+}
+return { pickLang, initLang, lang, fill, t, wordName, applyText };
+})();
+// src/data/net.js
+__m["src/data/net.js"] = (function () {
+const NET = {
+  ver: 'k1',
+  api: 'https://kakiate-api.juice-juice-0402.workers.dev',   // 部屋のサーバー（server/）。このページ自体がそこから出ているときは、同じ所を使う
+  sendMs: 5000,        // 絵を送る間（約5秒ごと＝守るルール）
+  firstMs: 1000,       // 描きはじめてから、はじめの絵を送るまで（点のような絵が届かないように）
+  pingMs: 5000,        // つながっているかの便り
+  deadMs: 12000,       // この間 何も届かなければ つなぎ直す
+  giveUpMs: 90000,     // つなぎ直しをあきらめるまで
+  roomKeepMs: 15 * 60e3,   // 「対戦にもどる」を出しておく間
+};
+return { NET };
+})();
+// src/rules/match.js
+__m["src/rules/match.js"] = (function () {
+const RULE = {
+  rounds: 5,          // セットの数
+  playMs: 75000,      // 1セットの長さ
+  leadMs: 3000,       // 1セット目だけ、始まる前の「よーい」
+  resultMs: 7000,     // 途中結果を見せる長さ
+  judgeMs: 30000,     // 最終審査の長さ
+  options: 6,         // 答えの択の数
+  words: 60,          // お題の数（WORDS と同じ）
+  W: 480, H: 300, colors: 6,   // 絵の大きさ・色の数（5 は消しゴム）
+  inkMax: 3600, inkLine: 10,   // インクの上限・線1本ごとのインク
+  firstInk: 55,       // 「描いた」と数えるインク（ここから相手が答えられる）
+  maxLines: 360, maxNums: 8000,   // 1枚の絵の線の数と、数字の数の上限
+  syncMs: 4500,       // 絵を受けとる間（遊ぶ人は約5秒ごとに送る）
+  finMs: 2000,        // セットが終わったあと、さいごの絵（作品用）を受けとる間
+  lockMs: 5000,       // まちがえたあと答えられない間
+  noDrawMs: 30000,    // この間に描かないと放置
+  offMs: 20000,       // この間つながらないと放置
+  hit: 100, wrong: 15, art: 60, star: 30,   // 点
+};
+const range = (n) => Array.from({ length: n }, (_, i) => i);
+const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+function shuffle(list, rand) {
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1)) % (i + 1);
+    const x = a[i]; a[i] = a[j]; a[j] = x;
+  }
+  return a;
+}
+function inkOf(lines) {
+  if (!Array.isArray(lines) || lines.length > RULE.maxLines) return -1;
+  let n = 0, nums = 0;
+  for (const l of lines) {
+    if (!Array.isArray(l) || l.length < 3 || l.length % 2 === 0) return -1;
+    nums += l.length;
+    if (nums > RULE.maxNums) return -1;
+    if (!Number.isInteger(l[0]) || l[0] < 0 || l[0] >= RULE.colors) return -1;
+    for (let i = 1; i < l.length; i++) {
+      const v = l[i];
+      if (!Number.isInteger(v) || v < 0 || v > (i % 2 ? RULE.W : RULE.H)) return -1;
+    }
+    n += RULE.inkLine;
+    for (let i = 3; i < l.length; i += 2) n += Math.hypot(l[i] - l[i - 2], l[i + 1] - l[i - 1]);
+  }
+  return n;
+}
+function newMatch(rand) {
+  return { v: 1, phase: 'wait', round: 0, score: [0, 0], deck: shuffle(range(RULE.words), rand), begin: 0, end: 0,
+    players: [], art: [[], []], history: [], gallery: [], loser: null,
+    ready: [false, false], voted: [false, false], again: [false, false], gone: [false, false], off: [0, 0], fin: [false, false], finAt: 0 };
+}
+function startRound(M, t, rand) {
+  M.round++;
+  M.phase = 'play';
+  M.begin = t + (M.round === 1 ? RULE.leadMs : 0);
+  M.end = M.begin + RULE.playMs;
+  M.ready = [false, false];
+  const pair = M.deck.splice(0, 2);
+  const rest = range(RULE.words).filter((w) => !pair.includes(w));
+  M.players = pair.map((word, i) => ({ word,
+    options: shuffle([pair[1 - i], ...shuffle(rest, rand).slice(0, RULE.options - 1)], rand),
+    wrong: [], lock: 0, hit: 0, first: 0, sync: 0 }));
+  M.art = [[], []];
+}
+function finishRound(M, t, loser = null) {
+  const P = M.players, T = RULE.playMs;
+  const gain = P.map((p, i) => {
+    const q = P[1 - i];
+    return [p.hit ? RULE.hit + Math.floor((T - p.hit) / 1000) - RULE.wrong * p.wrong.length : 0,
+      q.hit ? RULE.art + Math.floor((T - p.first) / 2000) : 0];
+  });
+  gain.forEach((g, i) => { M.score[i] += g[0] + g[1]; });
+  M.history.push({ gain, words: P.map((p) => p.word) });
+  M.gallery.push(M.art);
+  M.fin = [false, false]; M.finAt = t;
+  M.loser = loser;
+  if (loser !== null) { M.phase = 'done'; M.end = t; }
+  else if (M.round >= RULE.rounds) { M.phase = 'judge'; M.end = t + RULE.judgeMs; }
+  else { M.phase = 'result'; M.end = t + RULE.resultMs; }
+}
+function idleAt(M, i) {
+  const p = M.players[i];
+  return Math.min(M.off[i] ? M.off[i] + RULE.offMs : Infinity, p.first ? Infinity : M.begin + RULE.noDrawMs);
+}
+function tick(M, t, rand) {
+  if (M.phase === 'play') {
+    const a = idleAt(M, 0), b = idleAt(M, 1);
+    if (Math.min(a, b) <= Math.min(t, M.end)) { finishRound(M, t, a === b ? 2 : a < b ? 0 : 1); return true; }
+    if (t >= M.end) { finishRound(M, t); return true; }
+    return false;
+  }
+  if (M.phase === 'result' && t >= M.end) { startRound(M, t, rand); return true; }
+  if (M.phase === 'judge' && t >= M.end) { M.phase = 'done'; return true; }
+  return false;
+}
+function nextWake(M) {
+  if (M.phase === 'play') return Math.min(M.end, idleAt(M, 0), idleAt(M, 1));
+  if (M.phase === 'result' || M.phase === 'judge') return M.end;
+  return Infinity;
+}
+function setOnline(M, i, on, t) { M.off[i] = on ? 0 : (M.off[i] || t); }
+function draw(M, i, lines, t) {
+  const p = M.players[i];
+  if (M.phase !== 'play' || !p || t < M.begin || t >= M.end || t < p.sync) return null;
+  const n = inkOf(lines);
+  if (n < 0 || n > RULE.inkMax) return null;
+  const old = M.art[i];
+  let keep = 0;
+  while (keep < old.length && keep < lines.length && same(old[keep], lines[keep])) keep++;
+  M.art[i] = lines;
+  p.sync = t + RULE.syncMs;
+  let first = false;
+  if (!p.first && n >= RULE.firstInk) { p.first = Math.max(1, t - M.begin); first = true; }
+  return { keep, add: lines.slice(keep), first };
+}
+function finalArt(M, i, round, lines, t) {
+  if (M.phase === 'wait' || M.phase === 'play' || round !== M.round || !M.gallery.length || M.fin[i] || t > M.finAt + RULE.finMs) return false;
+  const n = inkOf(lines);
+  if (n < 0 || n > RULE.inkMax) return false;
+  M.fin[i] = true;
+  M.gallery[M.gallery.length - 1][i] = lines;
+  return true;
+}
+function answer(M, i, w, t) {
+  const p = M.players[i], q = M.players[1 - i];
+  if (M.phase !== 'play' || !p || t < M.begin || t >= M.end) return null;
+  if (p.hit || !q.first || t < p.lock || !p.options.includes(w) || p.wrong.includes(w)) return null;
+  if (w === q.word) {
+    p.hit = Math.max(1, t - M.begin);
+    if (q.hit) finishRound(M, t);
+    return 'hit';
+  }
+  p.wrong.push(w);
+  p.lock = t + RULE.lockMs;
+  return 'miss';
+}
+function vote(M, i, star) {
+  if (M.phase !== 'judge' || M.ready[i]) return false;
+  M.ready[i] = true;
+  if (star && M.loser === null && !M.voted[i]) { M.score[1 - i] += RULE.star; M.voted[i] = true; }
+  if (M.ready[0] && M.ready[1]) M.phase = 'done';
+  return true;
+}
+function again(M, i, t, rand) {
+  if (M.phase !== 'done' || M.gone[0] || M.gone[1]) return null;
+  M.again[i] = true;
+  if (!(M.again[0] && M.again[1])) return 'wait';
+  const off = M.off;
+  Object.assign(M, newMatch(rand), { off });
+  startRound(M, t, rand);
+  return 'start';
+}
+function forfeit(M, i, t) {
+  if (M.gone[i]) return;
+  M.gone[i] = true;
+  if (M.phase === 'play') finishRound(M, t, i);
+  else if (M.phase === 'result') { M.phase = 'done'; M.loser = i; M.end = t; }
+  else if (M.phase === 'judge') { M.phase = 'done'; M.end = t; }
+}
+function view(M, i, t) {
+  const p = M.players[i] || {}, q = M.players[1 - i] || {};
+  return { phase: M.phase, i, round: M.round, score: M.score, left: Math.max(0, M.end - t), lead: Math.max(0, M.begin - t),
+    word: p.word, options: p.options || [], wrong: p.wrong || [], lock: Math.max(0, (p.lock || 0) - t),
+    hit: !!p.hit, sent: !!p.first, available: !!q.first, solved: !!q.hit,
+    history: M.history, loser: M.loser, ready: !!M.ready[i], again: !!M.again[i], peerAgain: !!M.again[1 - i], peerGone: !!M.gone[1 - i] };
+}
+return { RULE, shuffle, inkOf, newMatch, startRound, finishRound, tick, nextWake, setOnline, draw, finalArt, answer, vote, again, forfeit, view };
+})();
 // src/data/game.js
 __m["src/data/game.js"] = (function () {
-const { CONFIG } = __m["src/data/config.js"];
-const ROUND_SEC = 20;          // 1回の長さ
-const SPAWN_SEC = 0.55;        // 玉が出る間
-const BALL = { r: 26, life: 2.4, goldRate: 0.1, gold: 5 };
-const SWIPE_COOL = 3;          // スワイプ（オンのときだけ）で全部取ったあと、次まで
-const STICK_SPEED = 240;       // スティック（オンのときだけ）で動く速さ（px／秒）
-const COLORS = { red: '#d9553f', blue: '#3f78d9', gold: '#d9a93f' };
-const ITEMS = [
-  { id: 'red', name: '赤い玉', price: 0 },
-  { id: 'blue', name: '青い玉', price: 30 },
-  { id: 'gold', name: '金の玉', price: 120 },
-];
-const ACH = { first: `${CONFIG.id}_first`, coin50: `${CONFIG.id}_coin50`, shop: `${CONFIG.id}_shop` };
-const REVIEW_AT = 3;           // この回数あそんだ結果で、レビューのお願い
-const TEXT = {
-  howto: '出てくる玉をタップしてコインを集めよう。金の玉は5コイン。20秒で終わり。',
-  tutorial: '玉をタップしてね',
-  quit: 'やめてタイトルにもどる？このラウンドのコインはもらえないよ',
-  reset: 'セーブを消して最初からにする？音の設定は残るよ',
-  resetDone: 'セーブを消しました',
-  short: 'コインが足りないよ',
-  best: 'さいこう記録',
-};
-const shareText = (n) => `${CONFIG.name}で ${n} コイン集めたよ`;
-const boughtText = (name) => `${name}を買いました`;
-const CREDITS = [
-  '字：端末の字',
-  '音：コードで作った音',
-  '絵：コードで描いた絵',
-];
-return { ROUND_SEC, SPAWN_SEC, BALL, SWIPE_COOL, STICK_SPEED, COLORS, ITEMS, ACH, REVIEW_AT, TEXT, shareText, boughtText, CREDITS };
+const PEN = { colors: ['#20264a', '#ff496c', '#3f7dff', '#14b78b', '#ffb522', '#ffffff'], width: 6, eraser: 24, minMove: 3 };
+const SOLO = { stepMs: 5000, steps: 4 };
+const HURRY_SEC = 10;
+return { PEN, SOLO, HURRY_SEC };
+})();
+// src/game/solo.js
+__m["src/game/solo.js"] = (function () {
+const { RULE, shuffle, newMatch, startRound, finishRound, finalArt, tick, draw, answer, view } = __m["src/rules/match.js"];
+const { WORDS, SAMPLES } = __m["src/data/words.js"];
+const { SOLO } = __m["src/data/game.js"];
+function partial(lines, frac) {
+  const total = lines.reduce((n, l) => n + (l.length - 1) / 2, 0);
+  let want = Math.ceil(total * Math.max(0, Math.min(1, frac)));
+  const out = [];
+  for (const l of lines) {
+    if (want <= 0) break;
+    const n = Math.min(want, (l.length - 1) / 2);
+    out.push(l.slice(0, 1 + n * 2));
+    want -= n;
+  }
+  return out;
+}
+function sampleLines(wordIndex) {
+  const s = SAMPLES[WORDS[wordIndex]] || '';
+  return s ? s.split('|').map((a) => [0, ...a.split(' ').map(Number)]) : [];
+}
+function makeSolo(cb, { rand = Math.random, now = Date.now } = {}) {
+  const M = newMatch(rand);
+  const keys = shuffle(Object.keys(SAMPLES), rand).slice(0, RULE.rounds);
+  const mine = shuffle(WORDS.map((w, i) => i).filter((i) => !SAMPLES[WORDS[i]]), rand);
+  M.deck = keys.flatMap((k, n) => [mine[n], WORDS.indexOf(k)]);   // 自分のお題・見本のお題 の順
+  let shown = -1;
+  const emit = () => cb.view({ ...view(M, 0, now()), solo: true });
+  startRound(M, now(), rand);
+  emit();
+  return {
+    kind: 'solo',
+    match: M,
+    pump() {
+      const t = now();
+      let ch = tick(M, t, rand);
+      if (ch && M.phase === 'play') shown = -1;
+      if (M.phase === 'play' && t >= M.begin) {
+        const p = M.players[0], q = M.players[1];
+        if (!q.first) { q.first = 1; ch = true; }
+        const step = Math.min(SOLO.steps, Math.floor((t - M.begin) / SOLO.stepMs) + 1);
+        if (step !== shown) { shown = step; M.art[1] = partial(sampleLines(q.word), step / SOLO.steps); cb.peer(M.art[1]); }
+        if (p.hit && p.first) { M.art[1] = sampleLines(q.word); finishRound(M, t); ch = true; }
+      }
+      if (M.phase === 'judge') { M.phase = 'done'; ch = true; }
+      if (!ch) return;
+      if (M.phase !== 'play') cb.gallery(M.gallery);
+      emit();
+    },
+    draw(lines) {
+      const r = draw(M, 0, lines.map((l) => l.slice()), now());
+      if (r && r.first) emit();
+      return !!r;
+    },
+    final(lines) { if (finalArt(M, 0, M.round, lines.map((l) => l.slice()), now())) cb.gallery(M.gallery); },
+    answer(w) { if (answer(M, 0, w, now())) emit(); },
+    vote() {},
+    again() {},
+    leave() {},
+  };
+}
+return { partial, sampleLines, makeSolo };
+})();
+// src/game/link.js
+__m["src/game/link.js"] = (function () {
+const { NET } = __m["src/data/net.js"];
+const { note } = __m["src/core/log.js"];
+const FATAL = { none: 'errNone', full: 'errFull', ver: 'errVer', key: 'errNet', moved: 'errNone', closed: 'errNone' };
+function apiBase() {
+  const q = new URLSearchParams(location.search).get('api');
+  if (q && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(q)) return q;
+  const h = location.hostname, local = h === 'localhost' || h === '127.0.0.1';
+  if (local && navigator.webdriver) return '';   // 点検の道具（tools/shot.py・mash.py）のページにはサーバーがない → つなぎに行かない（ためすときは ?api=）
+  const own = location.protocol.startsWith('http') && (local || h.endsWith('.workers.dev'));
+  return own && !window.__ARTIFACT ? location.origin : NET.api;
+}
+async function createRoom() {
+  if (!apiBase()) return '';
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), 7000);
+  try {
+    const r = await fetch(`${apiBase()}/v1/rooms`, { method: 'POST', signal: ac.signal });
+    if (!r.ok) return '';
+    const j = await r.json();
+    return typeof j.code === 'string' ? j.code : '';
+  } catch (e) {
+    return '';
+  } finally {
+    clearTimeout(timer);
+  }
+}
+function makeLink(code, key, cb) {
+  const st = { ws: null, closed: false, ever: false, tries: 0, last: 0, pinged: 0, downAt: 0, timer: null, beat: null, peer: [], artRound: 0, round: 0, gal: [] };
+  const url = `${apiBase().replace(/^http/, 'ws')}/v1/rooms/${code}/ws`;
+  const now = () => performance.now();
+  const isOpen = () => st.ws && st.ws.readyState === 1;
+  const tx = (o) => { if (!isOpen()) return false; try { st.ws.send(JSON.stringify(o)); return true; } catch (e) { return false; } };
+  function fail(err) {
+    if (st.closed) return;
+    close();
+    cb.fail(FATAL[err] || 'errNet');
+  }
+  function close() {
+    st.closed = true;
+    clearTimeout(st.timer); clearInterval(st.beat);
+    document.removeEventListener('visibilitychange', wake);
+    const ws = st.ws; st.ws = null;
+    if (ws) { try { ws.close(1000, 'bye'); } catch (e) { /* もう閉じている */ } }
+  }
+  function lost() {
+    if (st.closed) return;
+    const ws = st.ws; st.ws = null;
+    if (ws) { ws.onclose = null; ws.onmessage = null; try { ws.close(); } catch (e) { /* もう閉じている */ } }
+    if (!st.downAt) { st.downAt = now(); cb.net('retry'); }
+    if (now() - st.downAt > (st.ever ? NET.giveUpMs : 8000)) { fail('net'); return; }
+    clearTimeout(st.timer);
+    st.timer = setTimeout(open, Math.min(3000, 400 * 2 ** st.tries++));
+  }
+  function open() {
+    if (st.closed || st.ws) return;
+    if (!apiBase()) { setTimeout(() => fail('net'), 0); return; }
+    let ws;
+    try { ws = new WebSocket(url); } catch (e) { lost(); return; }
+    st.ws = ws; st.last = now();
+    ws.onopen = () => { st.last = now(); tx({ t: 'hello', key, ver: NET.ver }); };
+    ws.onmessage = (e) => {
+      if (ws !== st.ws || typeof e.data !== 'string') return;
+      st.last = now();
+      let m = null;
+      try { m = JSON.parse(e.data); } catch (err) { return; }
+      try { on(m); } catch (err) { note('error', `便り：${err && err.message}`); }
+    };
+    ws.onclose = () => { if (ws === st.ws) lost(); };
+    ws.onerror = () => {};
+  }
+  function setPeer(lines, round) { st.peer = lines; st.artRound = round; cb.peer(lines); }
+  function on(m) {
+    if (!m || typeof m.t !== 'string') return;
+    if (m.t === 'err') { fail(m.err); return; }
+    if (m.t === 'room') {
+      st.ever = true; st.tries = 0;
+      if (st.downAt) { st.downAt = 0; }
+      cb.net('ok'); cb.room(m);
+      return;
+    }
+    if (m.t === 's') {
+      st.round = m.round;
+      if (m.phase === 'play' && st.artRound !== m.round) setPeer([], m.round);
+      if (m.phase === 'play' && m.round === 1 && st.gal.length) { st.gal = []; cb.gallery([]); }   // もう一度：前の試合の作品をかたづける
+      cb.view(m);
+      return;
+    }
+    if (m.t === 'art') {
+      if (Array.isArray(m.full)) setPeer(m.full, m.r);
+      else if (m.r === st.artRound && Array.isArray(m.add)) setPeer(st.peer.slice(0, m.keep).concat(m.add), m.r);
+      if (Array.isArray(m.mine)) cb.mine(m.mine, m.r);
+      return;
+    }
+    if (m.t === 'gal') {
+      if (Array.isArray(m.g)) st.gal = m.g; else if (Array.isArray(m.a)) st.gal[m.k] = m.a;
+      cb.gallery(st.gal.slice());
+    }
+  }
+  function wake() { if (!document.hidden && !st.closed && !isOpen()) { clearTimeout(st.timer); if (st.ws) lost(); else open(); } }
+  st.beat = setInterval(() => {
+    if (st.closed || !st.ws) return;
+    const t = now();
+    if (t - st.last > NET.deadMs) { lost(); return; }
+    if (isOpen() && t - st.pinged >= NET.pingMs) { st.pinged = t; tx({ t: 'ping' }); }
+  }, 1000);
+  document.addEventListener('visibilitychange', wake);
+  open();
+  return {
+    kind: 'net',
+    code,
+    pump() {},
+    draw: (lines) => tx({ t: 'draw', r: st.round, lines }),
+    final: (lines) => tx({ t: 'fin', r: st.round, lines }),
+    answer: (w) => tx({ t: 'ans', r: st.round, w }),
+    vote: (star) => tx({ t: 'vote', r: st.round, star: !!star }),
+    again: () => tx({ t: 'again' }),
+    leave() { tx({ t: 'leave' }); close(); },
+  };
+}
+return { apiBase, createRoom, makeLink };
+})();
+// src/game/flow.js
+__m["src/game/flow.js"] = (function () {
+const { go, current } = __m["src/core/scene.js"];
+const { onTick } = __m["src/core/loop.js"];
+const { data, markDirty, flush } = __m["src/core/save.js"];
+const { NET } = __m["src/data/net.js"];
+const { makeSolo } = __m["src/game/solo.js"];
+const { makeLink, createRoom } = __m["src/game/link.js"];
+const game = { s: null, kind: '', code: '', view: null, at: 0, peer: [], peerRev: 0, mine: null, mineRound: 0, mineRev: 0, gallery: [], galRev: 0, room: null, net: 'ok', rev: 0, counted: false, demo: false };
+const now = () => performance.now();
+const since = () => (game.view ? now() - game.at : 0);
+const timeLeft = () => (game.view ? Math.max(0, game.view.left - since()) : 0);
+const lockLeft = () => (game.view ? Math.max(0, game.view.lock - since()) : 0);
+const leadLeft = () => (game.view ? Math.max(0, game.view.lead - since()) : 0);
+function route() {
+  if (!game.s || game.demo) return;
+  const v = game.view;
+  const to = !v || v.phase === 'wait' ? 'wait' : v.phase === 'play' ? 'play' : 'result';
+  if (current() !== to) go(to);
+}
+function count(v) {
+  if (v.phase !== 'done') { if (v.phase === 'play' && v.round === 1) game.counted = false; return; }
+  if (game.counted || game.demo) return;
+  game.counted = true;
+  data.plays += 1;
+  const me = v.score[v.i], you = v.score[1 - v.i];
+  if (v.solo) data.best = Math.max(data.best, me);
+  else if (v.loser === 1 - v.i || (v.loser === null && me > you)) data.wins += 1;
+  markDirty();
+}
+function reset(kind, code) {
+  if (game.s) game.s.leave();
+  Object.assign(game, { s: null, kind, code, view: null, at: 0, peer: [], mine: null, mineRound: 0, gallery: [], room: null, net: 'ok', counted: false, demo: false });
+  game.peerRev++; game.mineRev++; game.rev++;
+}
+function forget() { if (data.room) { data.room = ''; data.roomAt = 0; markDirty(); flush(); } }
+function callbacks(onFail) {
+  return {
+    view(v) { game.view = v; game.at = now(); game.rev++; count(v); route(); },
+    peer(lines) { game.peer = lines; game.peerRev++; },
+    mine(lines, r) { game.mine = lines; game.mineRound = r || 0; game.mineRev++; },
+    gallery(g) { game.gallery = g; game.galRev++; game.rev++; },
+    room(r) { game.room = r; game.rev++; },
+    net(n) { if (game.net !== n) { game.net = n; game.rev++; } },
+    fail(err) { onFail(err); },
+  };
+}
+function startSolo(opts) {
+  reset('solo', '');
+  game.demo = !!(opts && opts.demo);
+  game.s = makeSolo(callbacks(() => {}), opts);
+  route();
+}
+function seatKey() {
+  if (!data.seatKey) {
+    const a = new Uint8Array(16);
+    crypto.getRandomValues(a);
+    data.seatKey = Array.from(a, (x) => x.toString(16).padStart(2, '0')).join('');
+    markDirty();
+  }
+  const p = new URLSearchParams(location.search).get('p');   // 同じブラウザの2つのタブでためすとき：?p=2
+  return p ? `${data.seatKey}-${p.replace(/[^\w]/g, '').slice(0, 8)}` : data.seatKey;
+}
+function enterRoom(code) {
+  reset('net', code);
+  return new Promise((resolve) => {
+    let first = true;
+    const cb = callbacks((err) => {
+      const was = game.s; game.s = null;
+      reset('', '');
+      forget();
+      if (first) { first = false; resolve(err); } else if (was) go('title', { msg: err });
+    });
+    const room = cb.room;
+    cb.room = (r) => {
+      room(r);
+      if (data.room !== code) { data.room = code; data.roomAt = Date.now(); markDirty(); flush(); }
+      if (first) { first = false; resolve(''); route(); }
+    };
+    game.s = makeLink(code, seatKey(), cb);
+  });
+}
+async function hostRoom() {
+  const code = await createRoom();
+  if (!code) return 'errNet';
+  return enterRoom(code);
+}
+function savedRoom() {
+  return data.room && Date.now() - data.roomAt < NET.roomKeepMs ? data.room : '';
+}
+function leaveGame() {
+  const wasNet = game.kind === 'net';
+  reset('', '');
+  if (wasNet) forget();
+}
+function demo(scene) {
+  let t = 1000;
+  startSolo({ rand: Math.random, now: () => t, demo: true });
+  const s = game.s, M = s.match;
+  const guess = () => { s.draw([[0, 60, 60, 200, 180, 300, 90], [1, 320, 60, 380, 200]]); s.answer(M.players[1].word); t += 200; s.pump(); };
+  t = M.begin + 6000; s.pump();
+  if (scene === 'result') { for (let n = 0; n < 5; n++) { guess(); t = M.end + 1; s.pump(); t = M.begin + 6000; s.pump(); } }
+  game.at = now(); game.rev++;
+}
+const sendDraw = (lines) => (game.s ? game.s.draw(lines) : false);
+const sendFinal = (lines) => { if (game.s && !game.demo) game.s.final(lines); };
+const sendAnswer = (w) => { if (game.s) game.s.answer(w); };
+const sendVote = (star) => { if (game.s) game.s.vote(star); };
+const sendAgain = () => { if (game.s && game.kind === 'solo') startSolo(); else if (game.s) game.s.again(); };
+onTick(() => { if (game.s && !game.demo) game.s.pump(); });
+function debugState() {
+  const v = game.view, m = game.s && game.s.match;
+  return { kind: game.kind, code: game.code, net: game.net, phase: v ? v.phase : '', round: v ? v.round : 0, view: v, left: timeLeft(), lead: leadLeft(),
+    peer: game.peer.length, gallery: game.gallery.length, room: game.room, answer: m && m.players[1] ? m.players[1].word : null };
+}
+return { game, timeLeft, lockLeft, leadLeft, startSolo, enterRoom, hostRoom, savedRoom, leaveGame, demo, sendDraw, sendFinal, sendAnswer, sendVote, sendAgain, debugState };
+})();
+// src/game/wait.js
+__m["src/game/wait.js"] = (function () {
+const { go } = __m["src/core/scene.js"];
+const { act } = __m["src/core/guard.js"];
+const { share } = __m["src/core/app.js"];
+const { toast } = __m["src/core/ui.js"];
+const { t } = __m["src/game/i18n.js"];
+const { game, leaveGame } = __m["src/game/flow.js"];
+function waitScene(el) {
+  const q = (k) => el.querySelector(`[data-${k}]`);
+  const codeEl = q('code'), stateEl = q('state');
+  let rev = -1;
+  const show = () => {
+    rev = game.rev;
+    codeEl.textContent = game.code || 'ABCDE';
+    const r = game.room;
+    stateEl.textContent = game.net === 'retry' ? t('netRetry') : r && r.n >= 2 ? t('waitPeer') : t('waitText');
+  };
+  act(q('share'), async () => {
+    const text = t('shareText', game.code);
+    const web = location.protocol.startsWith('http') ? `\n${location.origin}${location.pathname}?room=${game.code}` : '';
+    try {
+      if (share(text + web)) return;
+      await navigator.clipboard.writeText(text + web);
+      toast(t('copied'));
+    } catch (e) {
+      toast(game.code);
+    }
+  });
+  act(q('cancel'), () => { leaveGame(); go('title'); });
+  return { el, enter: show, tick() { if (rev !== game.rev) show(); } };
+}
+return { waitScene };
+})();
+// src/game/pad.js
+__m["src/game/pad.js"] = (function () {
+const { RULE, inkOf } = __m["src/rules/match.js"];
+const { PEN } = __m["src/data/game.js"];
+const { fitCanvas } = __m["src/core/screen.js"];
+function pen(cx, c) {
+  cx.strokeStyle = PEN.colors[c] || PEN.colors[0];
+  cx.lineWidth = c === RULE.colors - 1 ? PEN.eraser : PEN.width;
+  cx.lineCap = 'round'; cx.lineJoin = 'round';
+}
+function showArt(cv, lines, w, h) {
+  const k = fitCanvas(cv, w, h) * (w / RULE.W);
+  const cx = cv.getContext('2d');
+  cx.setTransform(1, 0, 0, 1, 0, 0);
+  cx.clearRect(0, 0, cv.width, cv.height);
+  cx.setTransform(k, 0, 0, k, 0, 0);
+  for (const l of lines) {
+    pen(cx, l[0]);
+    cx.beginPath();
+    cx.moveTo(l[1], l[2]);
+    for (let i = 1; i < l.length; i += 2) cx.lineTo(l[i], l[i + 1]);
+    cx.stroke();
+  }
+  return k;
+}
+function fitBox(bw, bh) {
+  const w = Math.max(40, Math.floor(Math.min(bw, bh * RULE.W / RULE.H)));
+  return [w, Math.floor(w * RULE.H / RULE.W)];
+}
+function makePad(cv, { onChange = () => {}, onFull = () => {} } = {}) {
+  const s = { lines: [], color: 0, active: null, ink: 0, on: false, w: 80, h: 50, k: 1 };
+  const cx = cv.getContext('2d');
+  const redraw = () => { s.k = showArt(cv, s.lines, s.w, s.h); };
+  const clamp = (v, max) => Math.max(0, Math.min(max, Math.round(v)));
+  const at = (e, r) => [clamp((e.clientX - r.left) / r.width * RULE.W, RULE.W), clamp((e.clientY - r.top) / r.height * RULE.H, RULE.H)];
+  const seg = (c, x0, y0, x1, y1) => {
+    cx.setTransform(s.k, 0, 0, s.k, 0, 0);
+    pen(cx, c);
+    cx.beginPath(); cx.moveTo(x0, y0); cx.lineTo(x1, y1); cx.stroke();
+  };
+  const stop = () => { s.active = null; };
+  cv.addEventListener('pointerdown', (e) => {
+    if (!s.on || s.active !== null || e.button > 0) return;
+    if (s.ink + RULE.inkLine > RULE.inkMax || s.lines.length >= RULE.maxLines) { onFull(); return; }
+    e.preventDefault();
+    const [x, y] = at(e, cv.getBoundingClientRect());
+    s.active = e.pointerId;
+    try { cv.setPointerCapture(e.pointerId); } catch (err) { /* 指がもう はなれた */ }
+    s.lines.push([s.color, x, y]);
+    s.ink += RULE.inkLine;
+    seg(s.color, x, y, x, y);
+    onChange();
+  });
+  cv.addEventListener('pointermove', (e) => {
+    if (s.active !== e.pointerId) return;
+    const l = s.lines[s.lines.length - 1];
+    if (!l) return;
+    const r = cv.getBoundingClientRect();
+    const evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
+    let moved = false;
+    for (const ev of (evs.length ? evs : [e])) {
+      const [x, y] = at(ev, r), px = l[l.length - 2], py = l[l.length - 1];
+      const d = Math.hypot(x - px, y - py);
+      if (d < PEN.minMove) continue;
+      if (s.ink + d > RULE.inkMax) { onFull(); stop(); break; }
+      l.push(x, y); s.ink += d; moved = true;
+      seg(l[0], px, py, x, y);
+    }
+    if (moved) onChange();
+  });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(ev, (e) => { if (s.active === e.pointerId) stop(); });
+  return {
+    lines: () => s.lines,
+    ink: () => s.ink,
+    left: () => Math.max(0, 1 - s.ink / RULE.inkMax),
+    color: () => s.color,
+    setColor(c) { s.color = c; },
+    enable(on) { s.on = !!on; if (!on) stop(); },
+    release: stop,
+    undo() { stop(); if (s.lines.pop()) { s.ink = Math.max(0, inkOf(s.lines)); redraw(); onChange(); } },
+    clear() { stop(); if (s.lines.length) { s.lines = []; s.ink = 0; redraw(); onChange(); } },
+    set(lines) { stop(); s.lines = lines.map((l) => l.slice()); s.ink = Math.max(0, inkOf(s.lines)); redraw(); },
+    size(w, h) { s.w = w; s.h = h; redraw(); },
+  };
+}
+return { showArt, fitBox, makePad };
 })();
 // src/game/play.js
 __m["src/game/play.js"] = (function () {
-const { CONFIG } = __m["src/data/config.js"];
-const { ROUND_SEC, SPAWN_SEC, BALL, COLORS, SWIPE_COOL, STICK_SPEED, TEXT } = __m["src/data/game.js"];
+const { RULE } = __m["src/rules/match.js"];
+const { PEN, HURRY_SEC } = __m["src/data/game.js"];
+const { NET } = __m["src/data/net.js"];
 const { go } = __m["src/core/scene.js"];
 const { act } = __m["src/core/guard.js"];
-const { bindInput } = __m["src/core/input.js"];
-const { fitCanvas, onResize } = __m["src/core/screen.js"];
-const { makeRng, seed } = __m["src/core/rng.js"];
-const { data, markDirty } = __m["src/core/save.js"];
+const { onResize } = __m["src/core/screen.js"];
 const { se, bgm } = __m["src/core/sound.js"];
-const { haptic } = __m["src/core/app.js"];
-const { point, clearGuide } = __m["src/core/guide.js"];
+const { haptic, keepAwake } = __m["src/core/app.js"];
 const { ask, closeAsk } = __m["src/core/ui.js"];
+const { t, wordName } = __m["src/game/i18n.js"];
+const { makePad, showArt, fitBox } = __m["src/game/pad.js"];
+const { game, timeLeft, lockLeft, leadLeft, sendDraw, sendFinal, sendAnswer, leaveGame, demo } = __m["src/game/flow.js"];
 function playScene(el) {
-  const field = el.querySelector('.field'), cv = field.querySelector('canvas'), cx = cv.getContext('2d');
-  const hudTime = el.querySelector('[data-time]'), hudGot = el.querySelector('[data-got]');
-  const stick = CONFIG.input.includes('stick');
-  const s = { balls: [], fx: [], t: 0, next: 0, got: 0, runId: '', rng: makeRng(1), w: 1, h: 1, k: 1, over: true, hold: false,
-    cool: 0, left: -1, me: { x: 0, y: 0, vx: 0, vy: 0 } };
+  const q = (k) => el.querySelector(`[data-${k}]`);
+  const ui = { set: q('set'), timer: q('timer'), score: q('score'), topic: q('topic'), ink: q('ink'), status: q('status'), hint: q('hint'),
+    ready: q('ready'), tools: q('tools'), choices: q('choices'), other: q('other'), boxMine: el.querySelector('[data-box="mine"]'), boxOther: el.querySelector('[data-box="other"]') };
+  const s = { rev: -1, peerRev: -1, mineRev: -1, round: 0, dirty: false, sentAt: -1e9, sentOnce: false, ow: 80, oh: 50, picked: -1, txt: {}, full: false, asking: 0, began: 0 };
+  const pad = makePad(q('mine'), { onChange: () => { if (!s.began) s.began = performance.now(); s.dirty = true; s.full = false; gauge(); }, onFull: () => { s.full = true; } });
+  const put = (name, node, text) => { if (s.txt[name] !== text) { s.txt[name] = text; node.textContent = text; } };
+  const gauge = () => { ui.ink.style.width = `${Math.round(pad.left() * 100)}%`; ui.ink.classList.toggle('low', pad.left() < 0.15); };
+  PEN.colors.forEach((col, c) => {
+    const b = document.createElement('button');
+    b.className = 'pen'; b.style.setProperty('--pen', col);
+    b.setAttribute('aria-label', t('colorNames')[c]);
+    if (c === RULE.colors - 1) { b.classList.add('eraser'); b.textContent = t('eraser'); }
+    act(b, () => { pad.setColor(c); pens(); }, { gap: 0, anyTime: true });
+    ui.tools.append(b);
+  });
+  const pens = () => { [...ui.tools.children].forEach((b, c) => b.setAttribute('aria-pressed', String(c === pad.color()))); };
+  act(q('undo'), () => pad.undo(), { gap: 0, anyTime: true });
+  act(q('clear'), () => pad.clear(), { gap: 0, anyTime: true });
   const size = () => {
-    const r = field.getBoundingClientRect();
-    s.w = Math.max(1, r.width); s.h = Math.max(1, r.height); s.k = fitCanvas(cv, s.w, s.h);
+    if (el.hidden) return;
+    const a = ui.boxMine.getBoundingClientRect(), b = ui.boxOther.getBoundingClientRect();
+    pad.size(...fitBox(a.width, a.height));
+    [s.ow, s.oh] = fitBox(b.width, b.height);
+    showArt(ui.other, game.peer, s.ow, s.oh);
   };
-  onResize(() => { if (!el.hidden) size(); });
-  const take = (b) => {
-    const n = b.gold ? BALL.gold : 1;
-    s.got += n;
-    s.fx.push({ x: b.x, y: b.y, age: 0, txt: `+${n}` });
-    se(b.gold ? 'gold' : 'coin');
-    haptic('light');
-    hudGot.textContent = s.got;
-    if (!data.tutorial) { data.tutorial = true; markDirty(); clearGuide(); }
-  };
-  const hit = (x, y) => {
-    for (let i = s.balls.length - 1; i >= 0; i--) {
-      const b = s.balls[i];
-      if (Math.hypot(b.x - x, b.y - y) <= BALL.r + 10) { s.balls.splice(i, 1); take(b); return; }
+  onResize(size);
+  if (window.ResizeObserver) { const ro = new ResizeObserver(size); ro.observe(ui.boxMine); ro.observe(ui.boxOther); }
+  const choices = (v) => {
+    ui.choices.replaceChildren();
+    for (const w of v.options) {
+      const b = document.createElement('button');
+      b.className = 'btn choice'; b.textContent = wordName(w); b.dataset.w = w;
+      act(b, () => { s.picked = w; b.disabled = true; sendAnswer(w); haptic('light'); }, { gap: 200, anyTime: true });
+      ui.choices.append(b);
     }
   };
-  const ballRect = () => {
-    const b = s.balls[0];
-    if (!b) return null;
-    const r = field.getBoundingClientRect();
-    return { left: r.left + b.x - BALL.r, top: r.top + b.y - BALL.r, width: BALL.r * 2, height: BALL.r * 2 };
+  const newRound = (v) => {
+    s.round = v.round; s.dirty = false; s.sentAt = -1e9; s.sentOnce = false; s.picked = -1; s.full = false; s.began = 0;
+    pad.set([]); gauge(); choices(v);
+    put('topic', ui.topic, t('topic', wordName(v.word)));
+    se('go');
   };
-  bindInput(field, {
-    tap: (x, y) => { if (!s.over && !s.hold) hit(x, y); },
-    swipe: () => {
-      if (s.over || s.hold || s.cool > 0) return;
-      s.cool = SWIPE_COOL;
-      for (const b of s.balls.splice(0)) take(b);
-    },
-    stick: (x, y) => { s.me.vx = x; s.me.vy = y; },
-  });
-  act(el.querySelector('[data-quit]'), () => {
-    const my = (s.asking = (s.asking || 0) + 1);   // 連打で窓を開きなおしたときは、新しい窓の答えだけ使う
-    s.hold = true;
-    ask(TEXT.quit, { ok: 'やめる', cancel: 'つづける' }).then((yes) => {
-      if (my !== s.asking) return;
-      s.hold = false;
-      if (yes) go('title');
+  const apply = (v) => {
+    if (v.round !== s.round) newRound(v);
+    if (s.picked >= 0) { if (v.hit) se('ok'); else if (v.wrong.includes(s.picked)) se('ng'); if (v.hit || v.wrong.includes(s.picked)) s.picked = -1; }
+    put('set', ui.set, t('setNo', v.round, RULE.rounds));
+    put('score', ui.score, v.solo ? `${t('score')} ${v.score[0]}` : `${t('me')} ${v.score[v.i]}｜${t('peer')} ${v.score[1 - v.i]}`);
+  };
+  const send = () => {
+    const v = game.view, now = performance.now();
+    if (!v || v.phase !== 'play' || !s.dirty || leadLeft() > 0 || now - s.sentAt < NET.sendMs) return;
+    if (!s.sentOnce && (pad.ink() < RULE.firstInk || now - s.began < NET.firstMs)) return;
+    if (!sendDraw(pad.lines())) return;
+    s.dirty = false; s.sentAt = now; s.sentOnce = true;
+  };
+  act(q('quit'), () => {
+    const my = ++s.asking;
+    const solo = game.kind === 'solo';
+    ask(t(solo ? 'quitSolo' : 'quitAsk'), { ok: t('quitOk'), cancel: t('quitNo'), danger: !solo }).then((yes) => {
+      if (my !== s.asking || !yes) return;
+      leaveGame(); go('title');
     });
-  });
-  const end = () => {
-    s.over = true;
-    clearGuide();
-    se('end');
-    go('result', { got: s.got, runId: s.runId });
-  };
+  }, { anyTime: true });
   return {
     el,
-    enter() {
-      size();
-      Object.assign(s, { balls: [], fx: [], t: 0, next: 0.2, got: 0, over: false, hold: false, cool: 0, left: -1 });
-      s.rng = makeRng(seed() + data.plays);
-      s.runId = `run-${data.plays + 1}`;
-      s.me.x = s.w / 2; s.me.y = s.h * 0.75; s.me.vx = 0; s.me.vy = 0;
-      hudGot.textContent = '0';
-      if (!data.tutorial) point(ballRect, TEXT.tutorial);
-      bgm('play');
+    enter(p) {
+      if (!game.s && p.fixed) demo('play');
+      if (!game.s) { go('title'); return; }
+      s.rev = -1; s.peerRev = -1; s.round = 0; s.txt = {};
+      s.mineRev = -1;
+      pens(); size(); keepAwake(true); bgm('play');
     },
-    leave() { s.over = true; clearGuide(); closeAsk(); },
-    tick(dt) {
-      if (s.over || s.hold) return;
-      s.t += dt;
-      s.cool = Math.max(0, s.cool - dt);
-      if (s.t >= s.next) {
-        s.next += SPAWN_SEC;
-        const r = BALL.r + 8;
-        if (s.w > r * 2 && s.h > r * 2) s.balls.push({ x: s.rng.range(r, s.w - r), y: s.rng.range(r, s.h - r), age: 0, gold: s.rng.next() < BALL.goldRate });
-      }
-      for (const b of s.balls) b.age += dt;
-      s.balls = s.balls.filter((b) => b.age < BALL.life);
-      for (const f of s.fx) f.age += dt;
-      s.fx = s.fx.filter((f) => f.age < 0.6);
-      if (stick) {
-        const m = s.me;
-        m.x = Math.max(16, Math.min(s.w - 16, m.x + m.vx * STICK_SPEED * dt));
-        m.y = Math.max(16, Math.min(s.h - 16, m.y + m.vy * STICK_SPEED * dt));
-        for (let i = s.balls.length - 1; i >= 0; i--) if (Math.hypot(s.balls[i].x - m.x, s.balls[i].y - m.y) < BALL.r + 16) take(s.balls.splice(i, 1)[0]);
-      }
-      const left = Math.max(0, Math.ceil(ROUND_SEC - s.t));
-      if (left !== s.left) { s.left = left; hudTime.textContent = left; }
-      if (s.t >= ROUND_SEC) end();
+    leave() {
+      if (s.round && pad.lines().length) sendFinal(pad.lines());
+      pad.enable(false); closeAsk(); s.asking++; keepAwake(false);
     },
-    draw() {
-      cx.setTransform(s.k, 0, 0, s.k, 0, 0);
-      cx.clearRect(0, 0, s.w, s.h);
-      for (const b of s.balls) {
-        const a = Math.min(1, b.age / 0.15, (BALL.life - b.age) / 0.4);
-        cx.globalAlpha = Math.max(0, a);
-        cx.fillStyle = b.gold ? COLORS.gold : (COLORS[data.color] || COLORS.red);
-        cx.beginPath(); cx.arc(b.x, b.y, BALL.r, 0, Math.PI * 2); cx.fill();
-        cx.fillStyle = 'rgba(255,255,255,0.35)';
-        cx.beginPath(); cx.arc(b.x - BALL.r * 0.35, b.y - BALL.r * 0.35, BALL.r * 0.3, 0, Math.PI * 2); cx.fill();
-      }
-      cx.globalAlpha = 1;
-      if (stick) { cx.fillStyle = '#e8edf5'; cx.fillRect(s.me.x - 14, s.me.y - 14, 28, 28); }
-      cx.font = 'bold 18px system-ui, sans-serif';
-      cx.textAlign = 'center';
-      for (const f of s.fx) {
-        cx.globalAlpha = 1 - f.age / 0.6;
-        cx.fillStyle = '#ffe28a';
-        cx.fillText(f.txt, f.x, f.y - 20 - f.age * 40);
-      }
-      cx.globalAlpha = 1;
+    tick() {
+      const v = game.view;
+      if (!v || v.phase !== 'play') return;
+      if (s.rev !== game.rev) { s.rev = game.rev; apply(v); }
+      if (s.mineRev !== game.mineRev) { s.mineRev = game.mineRev; if (game.mine && game.mine.length && game.mineRound === v.round && !pad.lines().length) { pad.set(game.mine); gauge(); s.sentOnce = true; } }
+      if (s.peerRev !== game.peerRev) { s.peerRev = game.peerRev; showArt(ui.other, game.peer, s.ow, s.oh); }
+      const lead = leadLeft(), left = Math.min(timeLeft(), RULE.playMs), lock = lockLeft();
+      const sec = Math.ceil(left / 1000);
+      put('timer', ui.timer, t('sec', sec));
+      ui.timer.classList.toggle('hurry', sec <= HURRY_SEC && lead <= 0);
+      ui.ready.hidden = lead <= 0;
+      pad.enable(lead <= 0 && left > 0);
+      const can = lead <= 0 && !v.hit && v.available && lock <= 0;
+      for (const b of ui.choices.children) { const off = !can || v.wrong.includes(Number(b.dataset.w)); if (b.disabled !== off) b.disabled = off; b.classList.toggle('miss', v.wrong.includes(Number(b.dataset.w))); }
+      put('status', ui.status, v.hit ? t(v.solved || v.solo ? 'stHitBoth' : 'stHit') : lock > 0 ? t('stLock', Math.ceil(lock / 1000)) : !v.available ? t('stWait') : v.solved ? t('stSolved') : t('stGuess'));
+      const drawBy = left - (RULE.playMs - RULE.noDrawMs);
+      const peerOff = game.kind === 'net' && game.room && game.room.on && game.room.on[1 - v.i] === false;
+      put('hint', ui.hint, game.net === 'retry' ? t('netRetry') : peerOff ? t('peerOff') : s.full ? t('hintInk') : !v.sent && lead <= 0 && drawBy > 0 ? t('hintDraw', Math.ceil(drawBy / 1000)) : '');
+      send();
     },
   };
 }
@@ -1330,104 +2193,123 @@ return { playScene };
 })();
 // src/game/result.js
 __m["src/game/result.js"] = (function () {
-const { ACH, REVIEW_AT, TEXT, shareText } = __m["src/data/game.js"];
+const { HURRY_SEC } = __m["src/data/game.js"];
 const { go } = __m["src/core/scene.js"];
 const { act } = __m["src/core/guard.js"];
-const { data } = __m["src/core/save.js"];
-const { add, grantRun } = __m["src/core/wallet.js"];
-const { bgm } = __m["src/core/sound.js"];
-const { achieve, score, review, share, inApp, openRanking } = __m["src/core/app.js"];
+const { onResize } = __m["src/core/screen.js"];
+const { se, bgm } = __m["src/core/sound.js"];
+const { t, wordName } = __m["src/game/i18n.js"];
+const { showArt, fitBox } = __m["src/game/pad.js"];
+const { game, timeLeft, sendVote, sendAgain, leaveGame, demo } = __m["src/game/flow.js"];
+const GAP = 8, PAD = 8, HEAD = 20;   // 作品のならびのすきま・1枚のふち・見出しの高さ（game.css の .gallery と同じ）
 function resultScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
-  let last = 0;
-  act(q('again'), () => go('play'));
-  act(q('home'), () => go('title'));
-  act(q('rank'), () => openRanking());
-  act(q('share'), () => { share(shareText(last)); });
+  const ui = { title: q('title'), score: q('score'), word: q('word'), gain: q('gain'), note: q('note'), judge: q('judge'), end: q('end'), again: q('again'), gallery: q('gallery') };
+  const s = { rev: -1, galKey: '', note: '', phase: '' };
+  const titleOf = (v) => {
+    const i = v.i, me = v.score[i], you = v.score[1 - i];
+    if (v.phase === 'result') return t('resSet', v.round);
+    if (v.phase === 'judge') return t('resJudge');
+    if (v.loser !== null) return t(v.loser === 2 ? 'resBoth' : v.loser === i ? 'resIdleLose' : 'resIdleWin');
+    if (v.solo) return t('resSolo');
+    return t(me === you ? 'resDraw' : me > you ? 'resWin' : 'resLose');
+  };
+  const gallery = (v) => {
+    const g = game.gallery, from = v.phase === 'result' ? Math.max(0, v.history.length - 1) : 0;
+    const rows = Math.max(1, v.history.length - from), gw = ui.gallery.clientWidth, gh = ui.gallery.clientHeight;
+    const key = `${v.phase}:${from}:${game.galRev}:${v.history.length}:${gw}x${gh}`;
+    if (key === s.galKey) return;
+    s.galKey = key;
+    ui.gallery.replaceChildren();
+    for (const key2 of ['galMine', 'galPeer']) { const p = document.createElement('p'); p.className = 'galhead'; p.textContent = t(key2); ui.gallery.append(p); }
+    const [w, h] = fitBox((gw - GAP) / 2 - PAD, (gh - HEAD - GAP * rows) / rows - PAD);
+    for (let k = from; k < v.history.length; k++) {
+      if (!g[k]) continue;
+      for (const seat of [v.i, 1 - v.i]) {
+        const f = document.createElement('figure'), cv = document.createElement('canvas'), cap = document.createElement('figcaption');
+        cap.textContent = wordName(v.history[k].words[seat]);
+        f.append(cv, cap);
+        ui.gallery.append(f);
+        showArt(cv, g[k][seat] || [], w, h);
+      }
+    }
+  };
+  const show = () => {
+    const v = game.view;
+    if (!v) return;
+    const i = v.i, h = v.history[v.history.length - 1];
+    ui.title.textContent = titleOf(v);
+    ui.score.textContent = v.solo ? `${t('score')} ${v.score[0]}` : `${t('me')} ${v.score[i]}｜${t('peer')} ${v.score[1 - i]}`;
+    const one = v.phase === 'result' && !!h;
+    ui.word.hidden = !one; ui.gain.hidden = !one;
+    ui.word.textContent = one ? t('resPeerWord', wordName(h.words[1 - i])) : '';
+    ui.gain.textContent = !one ? '' : v.solo ? t('resGainSolo', h.gain[i][0]) : t('resGain', h.gain[i][0], h.gain[i][1]);
+    ui.judge.hidden = !(v.phase === 'judge' && !v.ready);
+    ui.end.hidden = v.phase !== 'done';
+    ui.again.disabled = !!v.again || !!v.peerGone;
+    if (v.phase !== s.phase) { s.phase = v.phase; if (v.phase === 'done') se('end'); }
+    gallery(v);
+    note();
+  };
+  const note = () => {
+    const v = game.view;
+    if (!v) return;
+    const sec = Math.ceil(timeLeft() / 1000);
+    let text = '';
+    if (game.net === 'retry') text = t('netRetry');
+    else if (v.phase === 'result') text = t('resNext', sec);
+    else if (v.phase === 'judge') text = t(v.ready ? 'judgeWait' : 'judgeAsk', sec);
+    else if (v.phase === 'done' && !v.solo) text = v.peerGone ? t('peerGone') : v.again ? t('againWait') : v.peerAgain ? t('againPeer') : '';
+    if (text !== s.note) { s.note = text; ui.note.textContent = text; }
+    ui.note.classList.toggle('hurry', v.phase === 'judge' && sec <= HURRY_SEC);
+  };
+  act(q('star'), () => { sendVote(true); se('star'); });
+  act(q('skip'), () => sendVote(false));
+  act(q('again'), () => sendAgain());
+  act(q('home'), () => { leaveGame(); go('title'); });
+  onResize(() => { if (!el.hidden) show(); });
   return {
     el,
     enter(p) {
-      const got = Number.isFinite(p.got) ? Math.max(0, Math.trunc(p.got)) : 25;
-      const best = got > data.best;
-      const first = grantRun(p.runId || 'run-sample', () => { data.plays += 1; add(got); });
-      score(got);
-      achieve(ACH.first);
-      if (got >= 50) achieve(ACH.coin50);
-      if (first && data.plays === REVIEW_AT) review();
-      last = got;
-      q('got').textContent = got;
-      q('best').textContent = best ? `${TEXT.best}を こうしん` : `${TEXT.best} ${data.best}`;
-      q('share').hidden = !(inApp() || (navigator.share && true));
+      if (!game.s && p.fixed) demo('result');
+      if (!game.s) { go('title'); return; }
+      s.rev = -1; s.galKey = ''; s.note = ''; ui.note.textContent = ''; s.phase = game.view ? game.view.phase : '';
       bgm('title');
+      show();
+    },
+    tick() {
+      if (s.rev !== game.rev) { s.rev = game.rev; show(); } else note();
     },
   };
 }
 return { resultScene };
 })();
-// src/game/shop.js
-__m["src/game/shop.js"] = (function () {
-const { ITEMS, ACH, TEXT, boughtText } = __m["src/data/game.js"];
-const { go } = __m["src/core/scene.js"];
-const { act } = __m["src/core/guard.js"];
-const { data, markDirty } = __m["src/core/save.js"];
-const { coin, spend } = __m["src/core/wallet.js"];
-const { se } = __m["src/core/sound.js"];
-const { achieve } = __m["src/core/app.js"];
-const { toast } = __m["src/core/ui.js"];
-function shopScene(el) {
-  const list = el.querySelector('[data-list]'), coinEl = el.querySelector('[data-coin]');
-  act(el.querySelector('[data-back]'), () => go('title'));
-  const owned = (it) => it.price === 0 || data.items[it.id] === 1;
-  const press = (it) => {
-    if (owned(it)) { data.color = it.id; markDirty(); se('tap'); render(); return; }
-    const ok = spend(it.price, () => { data.items[it.id] = 1; data.color = it.id; achieve(ACH.shop); });
-    if (ok) { se('buy'); toast(boughtText(it.name)); } else { se('ng'); toast(TEXT.short); }
-    render();
-  };
-  const render = () => {
-    coinEl.textContent = coin();
-    list.textContent = '';
-    for (const it of ITEMS) {
-      const row = document.createElement('li');
-      const name = document.createElement('span'); name.textContent = it.name;
-      const b = document.createElement('button'); b.className = 'btn small';
-      b.textContent = data.color === it.id ? '使っている' : owned(it) ? '使う' : `${it.price} コイン`;
-      b.disabled = data.color === it.id;
-      act(b, () => press(it));
-      row.append(name, b);
-      list.appendChild(row);
-    }
-  };
-  return { el, enter: render };
-}
-return { shopScene };
-})();
 // src/game/settings.js
 __m["src/game/settings.js"] = (function () {
-const { TEXT, CREDITS } = __m["src/data/game.js"];
 const { go } = __m["src/core/scene.js"];
 const { act } = __m["src/core/guard.js"];
 const { opt, resetAll } = __m["src/core/save.js"];
 const { setMute, setVolume, se } = __m["src/core/sound.js"];
 const { ask, toast } = __m["src/core/ui.js"];
+const { t } = __m["src/game/i18n.js"];
 function settingsScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
   const mute = q('mute'), bgmIn = q('bgm'), seIn = q('se');
   const show = () => {
-    mute.textContent = opt.mute ? 'オフ' : 'オン';
+    mute.textContent = t(opt.mute ? 'off' : 'on');
     mute.setAttribute('aria-pressed', String(!opt.mute));
     bgmIn.value = opt.bgm; seIn.value = opt.se;
   };
   act(mute, () => { setMute(!opt.mute); show(); }, { gap: 200 });
   bgmIn.addEventListener('input', () => setVolume('bgm', bgmIn.value));
   seIn.addEventListener('input', () => setVolume('se', seIn.value));
-  seIn.addEventListener('change', () => se('coin'));
-  act(q('credits'), () => { ask(CREDITS.join('\n'), { ok: 'とじる', cancel: null }); });
+  seIn.addEventListener('change', () => se('ok'));
+  act(q('credits'), () => { ask(t('creditsText'), { ok: t('close'), cancel: null }); });
   act(q('reset'), () => {
-    ask(TEXT.reset, { ok: '消す', cancel: 'やめる', danger: true }).then((yes) => {
+    ask(t('resetAsk'), { ok: t('resetOk'), cancel: t('cancel'), danger: true }).then((yes) => {
       if (!yes) return;
       resetAll();
-      toast(TEXT.resetDone);
+      toast(t('resetDone'));
       go('title');
     });
   });
@@ -1441,35 +2323,59 @@ __m["src/game/index.js"] = (function () {
 const { addScene, go } = __m["src/core/scene.js"];
 const { act } = __m["src/core/guard.js"];
 const { data } = __m["src/core/save.js"];
-const { coin } = __m["src/core/wallet.js"];
 const { bgm } = __m["src/core/sound.js"];
 const { ask } = __m["src/core/ui.js"];
-const { openRanking } = __m["src/core/app.js"];
-const { TEXT } = __m["src/data/game.js"];
+const { CODE_LEN, cleanCode, validCode } = __m["src/rules/code.js"];
+const { initLang, t } = __m["src/game/i18n.js"];
+const { game, startSolo, hostRoom, enterRoom, savedRoom, leaveGame } = __m["src/game/flow.js"];
+const { waitScene } = __m["src/game/wait.js"];
 const { playScene } = __m["src/game/play.js"];
 const { resultScene } = __m["src/game/result.js"];
-const { shopScene } = __m["src/game/shop.js"];
 const { settingsScene } = __m["src/game/settings.js"];
 const $ = (id) => document.getElementById(id);
 function setupGame() {
+  initLang();
+  const msg = $('t-msg'), input = $('in-code'), resume = $('b-resume');
+  const say = (key) => { msg.textContent = key ? t(key) : ''; };
+  const enter = async (job, busyKey) => {
+    say(busyKey);
+    const err = await job();
+    say(err);
+  };
   addScene('title', {
     el: $('sc-title'),
-    enter() { $('t-coin').textContent = coin(); bgm('title'); },
+    enter(p) {
+      if (game.s) leaveGame();   // ホームに来たら試合は終わり（ボタンからは、先に leaveGame している）
+      say(p.msg || '');
+      const code = savedRoom();
+      resume.hidden = !code;
+      resume.textContent = t('resume', code);
+      const q = cleanCode(new URLSearchParams(location.search).get('room'));
+      if (q && !input.value) input.value = q;
+      bgm('title');
+    },
+    leave() { input.blur(); },
   });
-  act($('b-start'), () => go('play'));
-  act($('b-shop'), () => go('shop'));
+  input.addEventListener('input', () => { const v = cleanCode(input.value); if (v !== input.value) input.value = v; });
+  act($('b-make'), () => enter(hostRoom, 'making'));
+  act($('b-join'), () => {
+    const code = cleanCode(input.value);
+    if (!validCode(code)) { say('codeBad'); return null; }
+    input.blur();
+    return enter(() => enterRoom(code), 'joining');
+  });
+  act(resume, () => { const code = savedRoom(); return code ? enter(() => enterRoom(code), 'joining') : null; });
+  act($('b-solo'), () => { say(''); startSolo(); });
   act($('b-settings'), () => go('settings'));
-  act($('b-howto'), () => { ask(TEXT.howto, { ok: 'とじる', cancel: null }); });
-  act($('b-rank'), () => openRanking());
+  act($('b-howto'), () => { ask(t('howtoText'), { ok: t('close'), cancel: null }); });
+  input.maxLength = CODE_LEN;
+  addScene('wait', waitScene($('sc-wait')));
   addScene('play', playScene($('sc-play')));
   addScene('result', resultScene($('sc-result')));
-  addScene('shop', shopScene($('sc-shop')));
   addScene('settings', settingsScene($('sc-settings')));
 }
 function shotSave() {
-  Object.assign(data, { best: 58, plays: 12, color: 'blue', tutorial: true });
-  data.wallet.coin = 345;
-  data.items.blue = 1;
+  Object.assign(data, { best: 580, plays: 12, wins: 7, tutorial: true });
 }
 return { setupGame, shotSave };
 })();
@@ -1489,6 +2395,7 @@ const { clearGuide } = __m["src/core/guide.js"];
 const { installHooks } = __m["src/core/hooks.js"];
 const { initDev } = __m["src/core/dev.js"];
 const { setupGame, shotSave } = __m["src/game/index.js"];
+const { debugState } = __m["src/game/flow.js"];
 catchAll();
 const q = new URLSearchParams(location.search);
 const fixed = q.get('scene') || '';
@@ -1518,7 +2425,7 @@ function shot() {
   return true;
 }
 addEventListener('hashchange', shot);
-const hooks = installHooks({ cfg: { id: CONFIG.id, saveVersion: CONFIG.saveVersion, start: CONFIG.start } });
+const hooks = installHooks({ cfg: { id: CONFIG.id, saveVersion: CONFIG.saveVersion, start: CONFIG.start }, kaki: debugState });
 start();
 if (!shot()) {
   const first = fixed && names().includes(fixed) ? fixed : CONFIG.start;
