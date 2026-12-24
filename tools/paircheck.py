@@ -117,6 +117,8 @@ async def main(webkit, out, base):
         assert (await B.evaluate(K))['phase'] == 'play'
         await A.wait_for_timeout(400); await A.click('[data-reveal]')
         await wait_for(B, "() => !__hina.kaki().view.peerReveal")
+        await wait_for(A, "() => !__hina.kaki().view.reveal")
+        await A.wait_for_timeout(450)  # 同じボタンの連打防止（350ms）が解けてから再申請
         for pg in (B,A):
             await pg.click('[data-reveal]'); await pg.click('#dialog [data-ok]')
         for pg in (A,B):
