@@ -1,32 +1,26 @@
 // 対戦のきまり（通信も保存もしない・時計 t と乱数 rand は外から渡す）
 // サーバー（server/src/room.js）とひとり練習（src/game/solo.js）が、同じこのファイルを使う
-// もとは GPT の試作の public/game.js。数字は RULE に集めた（75秒・放置・ヒントの時刻は仮）
-// 答えは字で打つ（かな・判定は answer.js）。まちがえても点はへらない。星は気持ちだけ（点は変わらない）
+// もとは GPT の試作の public/game.js。数字は RULE に集めた
+// 答えは字で打つ（かな・判定は answer.js）。星は気持ちだけ（点は変わらない）
 // お題は番号（src/data/words.js の WORDS の順）。線は [色 0〜5, x0, y0, x1, y1, …]（整数・480×300 の中）
 import { readAnswer, soundKey, wordOf, hintOf } from './answer.js';
 
-export const MATCH_V = 2;   // 試合の形の版（サーバーに残っている古い形の部屋は閉じる）
+export const MATCH_V = 3;   // 試合の形の版（サーバーに残っている古い形の部屋は閉じる）
 export const RULE = {
   rounds: 5,          // セットの数
-  playMs: 75000,      // 1セットの長さ
   leadMs: 3000,       // 1セット目だけ、始まる前の「よーい」
-  resultMs: 7000,     // 途中結果を見せる長さ
-  judgeMs: 30000,     // 最終審査の長さ
   words: 60,          // お題の数（WORDS と同じ）
   W: 480, H: 300, colors: 6,   // 絵の大きさ・色の数（5 は消しゴム）
-  inkMax: 3600, inkLine: 10,   // インクの上限・線1本ごとのインク
-  firstInk: 55,       // 「描いた」と数えるインク（ここから相手が答えられる）
+  firstInk: 55, inkLine: 10,       // 「描いた」と数える目安（ここから相手が答えられる）
   maxLines: 360, maxNums: 8000,   // 1枚の絵の線の数と、数字の数の上限
   syncMs: 1800,       // 絵を受けとる間（遊ぶ人は約2秒ごとに送る）
   finMs: 2000,        // セットが終わったあと、さいごの絵（作品用）を受けとる間
   freeMiss: 2,        // この回数までは、まちがえても待ちなし
   lockMs: 2000,       // そのあとは、まちがえるたびに答えられない間（連打よけ）
-  hintLen: 45000,     // 始まってからこの時間で、字の数のヒント（残り30秒）
-  hintHead: 60000,    // 始まってからこの時間で、最初の字のヒント（残り15秒）
+  hintLen: 45000,     // 始まってからこの時間で、字の数のヒント
+  hintHead: 60000,    // 始まってからこの時間で、最初の字のヒント
   triesMax: 6, saidMax: 40,   // 相手に見せるまちがいの数・おぼえておく答えの数
-  noDrawMs: 30000,    // この間に描かないと放置
   offMs: 20000,       // この間つながらないと放置
-  hit: 100, art: 100,   // 点：当たったら、当てた人にも描いた人にも同じ基本点（＋早さのボーナス）
 };
 
 const range = (n) => Array.from({ length: n }, (_, i) => i);
@@ -41,7 +35,7 @@ export function shuffle(list, rand) {
   return a;
 }
 
-// インク＝線1本につき10＋線の長さ。形がちがう絵は -1
+// 初回の送信判定用＝線1本につき10＋線の長さ。形がちがう絵は -1
 export function inkOf(lines) {
   if (!Array.isArray(lines) || lines.length > RULE.maxLines) return -1;
   let n = 0, nums = 0;
@@ -62,7 +56,7 @@ export function inkOf(lines) {
 
 // 試合。phase：wait（始まる前）→ play ⇄ result → judge（最終審査）→ done
 export function newMatch(rand) {
-  return { v: MATCH_V, phase: 'wait', round: 0, hint: 0, score: [0, 0], deck: shuffle(range(RULE.words), rand), begin: 0, end: 0,
+  return { v: MATCH_V, phase: 'wait', round: 0, hint: 0, deck: shuffle(range(RULE.words), rand), begin: 0, end: 0,
     players: [], art: [[], []], history: [], gallery: [], loser: null,
     ready: [false, false], voted: [false, false], again: [false, false], gone: [false, false], off: [0, 0], fin: [false, false], finAt: 0 };
 }
@@ -72,36 +66,45 @@ export function startRound(M, t, rand) {
   M.round++;
   M.phase = 'play';
   M.begin = t + (M.round === 1 ? RULE.leadMs : 0);
-  M.end = M.begin + RULE.playMs;
+  M.end = 0;
+  M.reveal = [false, false];
   M.ready = [false, false];
   M.hint = 0;
   M.players = M.deck.splice(0, 2).map((word) => ({ word, miss: 0, tries: [], said: [], lock: 0, hit: 0, first: 0, sync: 0 }));
   M.art = [[], []];
 }
 
-// セットを終える。loser：null＝ふつう・0 か 1＝その席の放置や退出・2＝2人とも放置
-// 点：当てた人＝100＋残りの秒（当てられなければ0）／描いた人＝相手が当てたら100＋描きはじめの残りの秒の半分
+// セットを終える。loser：null＝ふつう・0 か 1＝その席の切断や退出・2＝2人とも切断
 export function finishRound(M, t, loser = null) {
-  const P = M.players, T = RULE.playMs;
-  const gain = P.map((p, i) => {
-    const q = P[1 - i];
-    return [p.hit ? RULE.hit + Math.floor((T - p.hit) / 1000) : 0,
-      q.hit ? RULE.art + Math.floor((T - p.first) / 2000) : 0];
-  });
-  gain.forEach((g, i) => { M.score[i] += g[0] + g[1]; });
-  M.history.push({ gain, words: P.map((p) => p.word), miss: P.map((p) => p.miss) });
+  const P = M.players;
+  M.history.push({ words: P.map((p) => p.word), miss: P.map((p) => p.miss) });
   M.gallery.push(M.art);
   M.fin = [false, false]; M.finAt = t;
   M.loser = loser;
   if (loser !== null) { M.phase = 'done'; M.end = t; }
-  else if (M.round >= RULE.rounds) { M.phase = 'judge'; M.end = t + RULE.judgeMs; }
-  else { M.phase = 'result'; M.end = t + RULE.resultMs; }
+  else if (M.round >= RULE.rounds) { M.phase = 'judge'; M.end = t; }
+  else { M.phase = 'result'; M.end = t; }
 }
 
-// 放置になる時刻（描かない・つながらない）
-function idleAt(M, i) {
-  const p = M.players[i];
-  return Math.min(M.off[i] ? M.off[i] + RULE.offMs : Infinity, p.first ? Infinity : M.begin + RULE.noDrawMs);
+// 接続中は描いていなくても失格にしない。
+function idleAt(M, i) { return M.off[i] ? M.off[i] + RULE.offMs : Infinity; }
+
+// 白紙でも両者の了解で区切れる。
+export function reveal(M, i, round, ok, t) {
+  if (M.phase !== 'play' || t < M.begin || round !== M.round || typeof ok !== 'boolean' ||
+      M.off.some(Boolean) || M.reveal[i] === ok) return false;
+  M.reveal[i] = ok;
+  if (M.reveal.every(Boolean)) finishRound(M, t);
+  return true;
+}
+
+// 途中結果は双方の了解で進む。片方だけなら取り消せる。
+export function advance(M, i, round, ok, t, rand) {
+  if (M.phase !== 'result' || round !== M.round || typeof ok !== 'boolean' ||
+      M.off.some(Boolean) || M.ready[i] === ok) return false;
+  M.ready[i] = ok;
+  if (M.ready.every(Boolean)) startRound(M, t, rand);
+  return true;
 }
 
 // ヒントの段：0＝なし・1＝字の数・2＝最初の字も
@@ -109,35 +112,46 @@ function hintLv(M, t) { return t >= M.begin + RULE.hintHead ? 2 : t >= M.begin +
 
 // 時計を進める（何かの便りを見る前と、目ざましで呼ぶ）。変わったら true
 export function tick(M, t, rand) {
-  if (M.phase === 'play') {
+  if (['play', 'result', 'judge'].includes(M.phase)) {
     const a = idleAt(M, 0), b = idleAt(M, 1);
-    if (Math.min(a, b) <= Math.min(t, M.end)) { finishRound(M, t, a === b ? 2 : a < b ? 0 : 1); return true; }
-    if (t >= M.end) { finishRound(M, t); return true; }
+    if (Math.min(a, b) <= t) {
+      const loser = a === b ? 2 : a < b ? 0 : 1;
+      if (M.phase === 'play') finishRound(M, t, loser);
+      else { if (M.phase === 'result') M.loser = loser; M.phase = 'done'; }
+      return true;
+    }
+  }
+  if (M.phase === 'play') {
     const lv = hintLv(M, t);
     if (lv !== M.hint) { M.hint = lv; return true; }
     return false;
   }
-  if (M.phase === 'result' && t >= M.end) { startRound(M, t, rand); return true; }
-  if (M.phase === 'judge' && t >= M.end) { M.phase = 'done'; return true; }
   return false;
 }
 
 // 次に時計を見る時刻（サーバーの目ざまし）
 export function nextWake(M) {
-  if (M.phase === 'play') return Math.min(M.end, idleAt(M, 0), idleAt(M, 1), M.hint < 1 ? M.begin + RULE.hintLen : M.hint < 2 ? M.begin + RULE.hintHead : Infinity);
-  if (M.phase === 'result' || M.phase === 'judge') return M.end;
+  if (M.phase === 'play') return Math.min(idleAt(M, 0), idleAt(M, 1), M.hint < 1 ? M.begin + RULE.hintLen : M.hint < 2 ? M.begin + RULE.hintHead : Infinity);
+  if (M.phase === 'result' || M.phase === 'judge') return Math.min(idleAt(M, 0), idleAt(M, 1));
   return Infinity;
 }
 
 // つながった・切れた
-export function setOnline(M, i, on, t) { M.off[i] = on ? 0 : (M.off[i] || t); }
+export function setOnline(M, i, on, t) {
+  M.off[i] = on ? 0 : (M.off[i] || t);
+  if (!on) {
+    if (M.phase === 'play') M.reveal = [false, false];
+    if (M.phase === 'result') M.ready = [false, false];
+    M.again = [false, false];
+  }
+}
 
 // 絵を受けとる（まるごと）。相手へ送る分（前と同じ線の数 keep・足す線 add）を返す。受けとらなければ null
 export function draw(M, i, lines, t) {
   const p = M.players[i];
-  if (M.phase !== 'play' || !p || t < M.begin || t >= M.end || t < p.sync) return null;
+  if (M.phase !== 'play' || !p || t < M.begin || t < p.sync) return null;
   const n = inkOf(lines);
-  if (n < 0 || n > RULE.inkMax) return null;
+  if (n < 0) return null;
   const old = M.art[i];
   let keep = 0;
   while (keep < old.length && keep < lines.length && same(old[keep], lines[keep])) keep++;
@@ -152,7 +166,7 @@ export function draw(M, i, lines, t) {
 export function finalArt(M, i, round, lines, t) {
   if (M.phase === 'wait' || M.phase === 'play' || round !== M.round || !M.gallery.length || M.fin[i] || t > M.finAt + RULE.finMs) return false;
   const n = inkOf(lines);
-  if (n < 0 || n > RULE.inkMax) return false;
+  if (n < 0) return false;
   M.fin[i] = true;
   M.gallery[M.gallery.length - 1][i] = lines;
   return true;
@@ -161,7 +175,7 @@ export function finalArt(M, i, round, lines, t) {
 // 答える（打った字で）。'hit'・'miss'・受けとらなければ null（かなでない・もう答えた言葉・待ちの間）。2人とも当てたらセットが終わる
 export function answer(M, i, text, t) {
   const p = M.players[i], q = M.players[1 - i];
-  if (M.phase !== 'play' || !p || t < M.begin || t >= M.end) return null;
+  if (M.phase !== 'play' || !p || t < M.begin) return null;
   if (p.hit || !q.first || t < p.lock) return null;
   const kana = readAnswer(text);
   if (!kana) return null;
@@ -191,7 +205,7 @@ export function vote(M, i, star) {
 
 // もう一度：2人ともえらんだら新しい試合。'start'・'wait'・できなければ null
 export function again(M, i, t, rand) {
-  if (M.phase !== 'done' || M.gone[0] || M.gone[1]) return null;
+  if (M.phase !== 'done' || M.off.some(Boolean) || M.gone[0] || M.gone[1]) return null;
   M.again[i] = true;
   if (!(M.again[0] && M.again[1])) return 'wait';
   const off = M.off;
@@ -200,7 +214,7 @@ export function again(M, i, t, rand) {
   return 'start';
 }
 
-// 部屋を出る：遊んでいる間なら その人の負け
+// 部屋を出る：遊んでいる間なら 終了
 export function forfeit(M, i, t) {
   if (M.gone[i]) return;
   M.gone[i] = true;
@@ -219,9 +233,10 @@ export function walkout(M, i, t) {
 // 席 i の人に見せる形（相手のお題は、セットが終わるまで出さない。相手のまちがいは、お題の表にある言葉の番号だけ＝打った字は相手へ行かない）
 export function view(M, i, t) {
   const p = M.players[i] || {}, q = M.players[1 - i] || {};
-  return { phase: M.phase, i, round: M.round, score: M.score, left: Math.max(0, M.end - t), lead: Math.max(0, M.begin - t),
+  return { phase: M.phase, i, round: M.round, lead: Math.max(0, M.begin - t),
     word: p.word, miss: p.miss || 0, said: p.said || [], peerTries: q.tries || [], lock: Math.max(0, (p.lock || 0) - t),
     hit: !!p.hit, sent: !!p.first, available: !!q.first, solved: !!q.hit,
     hint: M.phase === 'play' && M.hint && !p.hit && q.first ? hintOf(q.word, M.hint) : null, gotStar: M.phase === 'done' && !!M.voted[1 - i],
-    history: M.history, loser: M.loser, ready: !!M.ready[i], again: !!M.again[i], peerAgain: !!M.again[1 - i], peerGone: !!M.gone[1 - i] };
+    reveal: !!M.reveal?.[i], peerReveal: !!M.reveal?.[1-i],
+    history: M.history, loser: M.loser, ready: !!M.ready[i], peerReady: !!M.ready[1 - i], again: !!M.again[i], peerAgain: !!M.again[1 - i], peerGone: !!M.gone[1 - i] };
 }

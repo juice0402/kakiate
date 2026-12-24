@@ -12,7 +12,6 @@ export const game = { s: null, kind: '', code: '', view: null, at: 0, peer: [], 
 
 const now = () => performance.now();
 const since = () => (game.view ? now() - game.at : 0);
-export const timeLeft = () => (game.view ? Math.max(0, game.view.left - since()) : 0);
 export const lockLeft = () => (game.view ? Math.max(0, game.view.lock - since()) : 0);
 export const leadLeft = () => (game.view ? Math.max(0, game.view.lead - since()) : 0);
 
@@ -26,9 +25,6 @@ function route() {
 function count(v, before) {
   if (v.phase !== 'done' || !before || before === 'done' || game.demo) return;   // 終わりに変わったしゅんかんだけ（終わった部屋に入り直しても数えない）
   data.plays += 1;
-  const me = v.score[v.i], you = v.score[1 - v.i];
-  if (v.solo) data.best = Math.max(data.best, me);
-  else if (v.loser === 1 - v.i || (v.loser === null && me > you)) data.wins += 1;
   markDirty();
 }
 
@@ -116,7 +112,7 @@ export function demo(scene) {
   const s = game.s, M = s.match;
   const guess = () => { s.draw([[0, 60, 60, 200, 180, 300, 90], [1, 320, 60, 380, 200]]); s.answer(answerText(M.players[1].word)); t += 200; s.pump(); };
   t = M.begin + 6000; s.pump();
-  if (scene === 'result') { for (let n = 0; n < 5; n++) { guess(); t = M.end + 1; s.pump(); t = M.begin + 6000; s.pump(); } }
+  if (scene === 'result') { for (let n = 0; n < 5; n++) { guess(); s.next(true); t = M.begin + 6000; s.pump(); } }
   game.at = now(); game.rev++;
 }
 
@@ -132,6 +128,8 @@ export async function reportPeer() {
 export const sendDraw = (lines) => (game.s ? game.s.draw(lines) : false);
 export const sendFinal = (lines) => { if (game.s && !game.demo) game.s.final(lines); };
 export const sendAnswer = (text) => { if (game.s) game.s.answer(text); };
+export const sendReveal = (ok) => game.s?.reveal(ok);
+export const sendNext = (ok) => game.s?.next(ok);
 export const sendVote = (star) => { if (game.s) game.s.vote(star); };
 export const sendAgain = () => { if (game.s && game.kind === 'solo') startSolo(); else if (game.s) game.s.again(); };
 
@@ -140,6 +138,6 @@ onTick(() => { if (game.s && !game.demo) game.s.pump(); });
 // 確かめの道具（tools/*.py）用：window.__hina.kaki()。ひとり練習のときだけ、見本のお題の答え（字）も返す。myText＝自分のお題の字
 export function debugState() {
   const v = game.view, m = game.s && game.s.match;
-  return { kind: game.kind, code: game.code, net: game.net, phase: v ? v.phase : '', round: v ? v.round : 0, view: v, left: timeLeft(), lead: leadLeft(),
+  return { kind: game.kind, code: game.code, net: game.net, phase: v ? v.phase : '', round: v ? v.round : 0, view: v, lead: leadLeft(),
     peer: game.peer.length, gallery: game.gallery.length, room: game.room, answer: m && m.players[1] ? answerText(m.players[1].word) : null, myText: v && v.word !== undefined ? answerText(v.word) : '' };
 }

@@ -2,7 +2,7 @@
 // 時計と採点はここ（サーバー）が持つ：便りを見る前にかならず tick（残り1秒の入力も、サーバーの時刻で決まる）
 // つながっているかは ping で見る：'{"t":"ping"}' には部屋を起こさずに自動で返事（setWebSocketAutoResponse）。その時刻と入った時刻で「さいごに便りが来た時」を知る
 // 保存は3つに分ける（毎回ぜんぶ書かない）：room＝部屋と試合の数字／art＝いまのセットの絵／gal＝終わったセットの絵
-import { MATCH_V, tick, nextWake, draw, finalArt, answer, vote, again, view } from '../../src/rules/match.js';
+import { MATCH_V, tick, nextWake, draw, finalArt, answer, reveal, advance, vote, again, view } from '../../src/rules/match.js';
 import { NET } from '../../src/data/net.js';
 import { newRoom, setReady, join, drop, report, roomView, stale, empty, LIMIT } from './logic.js';
 import { hash } from './hash.js';
@@ -205,6 +205,10 @@ export class Room {
       if (finalArt(M, seat, m.r, m.lines, now)) { this.castGal(M.gallery.length - 1); await this.save('all'); }
     } else if (m.t === 'ans' && m.r === M.round) {
       if (answer(M, seat, m.x, now)) changed = true;
+    } else if (m.t === 'reveal') {
+      if (reveal(M, seat, m.r, m.ok, now)) changed = true;
+    } else if (m.t === 'next') {
+      if (advance(M, seat, m.r, m.ok, now, Math.random)) changed = true;
     } else if (m.t === 'vote' && m.r === M.round) {
       if (vote(M, seat, !!m.star)) changed = true;
     } else if (m.t === 'again') {

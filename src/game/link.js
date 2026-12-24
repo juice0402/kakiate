@@ -138,6 +138,8 @@ export function makeLink(code, key, cb) {
     final: (lines) => tx({ t: 'fin', r: st.round, lines }),
     answer: (x) => tx({ t: 'ans', r: st.round, x }),
     ready: (ok, lobby) => tx({ t: 'ready', ok, lobby }),
+    reveal: (ok) => tx({ t: 'reveal', r: st.round, ok }),
+    next: (ok) => tx({ t: 'next', r: st.round, ok }),
     vote: (star) => tx({ t: 'vote', r: st.round, star: !!star }),
     again: () => tx({ t: 'again' }),
     leave() { tx({ t: 'leave' }); close(); },

@@ -69,8 +69,6 @@ button:focus-visible,input:focus {outline:3px solid #006a84;outline-offset:2px;}
 #sc-play {gap:.5rem;}
 .bar {padding:0 .125rem;gap:.375rem;}
 .setno {white-space:nowrap;font-size:.94rem;}
-.timer {display:flex;align-items:center;justify-content:center;gap:.3rem;min-height:2.1rem;}
-.scores {font-size:.875rem;}
 .sheet {padding:.4rem;box-shadow:0 2px var(--line);}
 .sheet.other {background:#c6f4e9;flex:1 1 0;}
 .sheet.mine {background:#ffe3b3;flex:1.08 1 0;}
@@ -79,8 +77,6 @@ button:focus-visible,input:focus {outline:3px solid #006a84;outline-offset:2px;}
 .paper canvas {border-radius:4px;box-shadow:inset 0 0 0 1px #2033566b;}
 .answer .btn {background:#65e0c7;}
 .topic b {font-weight:900;}
-.gauge {height:.625rem;border-radius:4px;background:#fff9ee;}
-.gauge i {background:var(--tape),#0eaf9d;}
 .tool {box-shadow:0 2px var(--line);}
 .tool[data-clear] svg {stroke:#b64041;}
 .pen {position:relative;box-shadow:inset 0 -5px #16274530,inset 0 3px #ffffff60;}
@@ -102,7 +98,6 @@ button:focus-visible,input:focus {outline:3px solid #006a84;outline-offset:2px;}
 /* 待合、作品帳、設定 */
 .card {margin:.6rem .125rem .35rem;padding:1.1rem .875rem .875rem;}
 .code {color:#07575a;background:var(--tape),#c6f4e9;border-radius:5px;}
-.scoreline {color:#07575a;}
 .galhead {background:#a7eddd;color:var(--text);border-radius:4px;}
 .galhead:nth-child(2) {background:#ffda9e;}
 .gallery figure {box-shadow:0 2px #20335650;}
@@ -128,20 +123,17 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
   .tools {gap:2px;}
   .bar {gap:3px;}
   .bar .btn.small {padding-inline:5px;}
-  .scores {font-size:.75rem;}
-  .timer {min-width:3rem;padding-inline:4px;}
   #b-join {padding-inline:.625rem;}
 }
 /* 文字を置き換えても消えない線画アイコン */
-#b-make,#b-solo,#b-settings,#b-howto,.status,.topic b,.timer,.scoreline {--icon-size:1.25rem;}
-:is(#b-make,#b-solo,#b-settings,#b-howto,.status,.topic b,.timer,.scoreline)::before {
+#b-make,#b-solo,#b-settings,#b-howto,.status,.topic b {--icon-size:1.25rem;}
+:is(#b-make,#b-solo,#b-settings,#b-howto,.status,.topic b)::before {
   content:"";display:inline-block;width:var(--icon-size);height:var(--icon-size);
   vertical-align:-.23em;background:currentColor;margin-right:.4rem;
   -webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat;
 }
-.timer::before {--icon-size:1.05rem;margin:0;}
 #b-make::before {--icon-size:1.5rem;}
-@media (max-width:359px) { .timer::before,.topic b::before {display:none;} }
+@media (max-width:359px) { .topic b::before {display:none;} }
 @media (max-height:620px) {
   #sc-title .mascot {width:26vh;margin-bottom:-.65rem;}
   #sc-title:has(#b-resume:not([hidden])) .mascot {display:none;}
@@ -160,9 +152,7 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
 #b-solo,.topic b {--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3%2021L4%2016%2017%203Q18%202%2019%203L21%205Q22%206%2021%207L8%2020Z%20M14%206L18%2010M4%2016L8%2020%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");}
 #b-howto {--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%206Q8%203%202%205V19Q8%2017%2012%2020Q16%2017%2022%2019V5Q16%203%2012%206V20%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");}
 #b-settings {--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3%206H7M12%206H21M3%2012H14M19%2012H21M3%2018H5M10%2018H21M7%204H11V8H7ZM14%2010H18V14H14ZM5%2016H9V20H5Z%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");}
-.timer {--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%203A9%209%200%201%201%2011.99%203M12%207V12L16%2014%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");}
 .status {--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M16%2016L22%2022M10%202A8%208%200%201%201%209.99%202M6%2010Q6%207%2010%206%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");}
-.scoreline {--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%202L15%209%2022%209%2017%2014%2018%2021%2012%2017%206%2021%207%2014%202%209%209%209Z%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");}
 /* ふたりの準備状況。色と文字の両方で表示する */
 .lobby-pair {display:grid;grid-template-columns:1fr 1fr;gap:.6rem;}
 .lobby-pair div {display:grid;gap:.25rem;padding:.7rem 0;background:#cff5ed;border:2px solid var(--line);border-radius:var(--radius);}
@@ -171,3 +161,10 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
 .lobby-pair b {color:var(--muted);}
 .lobby-pair b.ok {color:#07575a;}
 .lobby-pair b.ok::before {content:"✓ ";font-weight:900;}
+
+.bar [data-reveal] {margin-left:auto;padding-inline:.4rem;font-size:.875rem;white-space:nowrap;background:#fff3c7;}
+@media (max-width:389px) {
+  .bar [data-reveal] {padding-inline:3px;font-size:.8rem;}
+}
+.gallery.stack {grid-template-columns:1fr;}
+.gallery.stack .galhead:nth-child(2) {grid-row:3;}

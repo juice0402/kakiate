@@ -1,8 +1,8 @@
 // 対戦の場面：上に相手の絵（かなで打って当てる）・下に自分の絵（描く）。試合のようすは flow.js の game から読む
-// キーボードが出ている間は、見えている所に相手の絵と答えの欄だけをならべる（自分の紙はかくれる）
+// キーボードが出ている間は、画面の位置を固定（自分の紙に重なる）
 import { RULE } from '../rules/match.js';
 import { readAnswer, soundKey } from '../rules/answer.js';
-import { PEN, HURRY_SEC } from '../data/game.js';
+import { PEN } from '../data/game.js';
 import { NET } from '../data/net.js';
 import { go } from '../core/scene.js';
 import { act } from '../core/guard.js';
@@ -12,21 +12,20 @@ import { haptic, keepAwake } from '../core/app.js';
 import { ask, closeAsk, toast } from '../core/ui.js';
 import { t, wordName } from './i18n.js';
 import { makePad, showArt, fitBox } from './pad.js';
-import { game, timeLeft, lockLeft, leadLeft, sendDraw, sendFinal, sendAnswer, leaveGame, reportPeer, demo } from './flow.js';
+import { game, lockLeft, leadLeft, sendDraw, sendFinal, sendAnswer, sendReveal, leaveGame, reportPeer, demo } from './flow.js';
 
 export function playScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
-  const ui = { set: q('set'), timer: q('timer'), score: q('score'), topic: q('topic'), ink: q('ink'), status: q('status'), hint: q('hint'),
+  const ui = { set: q('set'), reveal: q('reveal'), topic: q('topic'), status: q('status'), hint: q('hint'),
     ready: q('ready'), report: q('report'), tools: q('tools'), form: q('answer'), ans: q('ans'), send: q('send'), said: q('said'), other: q('other'), boxMine: el.querySelector('[data-box="mine"]'), boxOther: el.querySelector('[data-box="other"]') };
   const s = { rev: -1, peerRev: -1, mineRev: -1, round: 0, dirty: false, sentAt: -1e9, sentOnce: false, ow: 80, oh: 50, txt: {}, full: false, asking: 0, began: 0, net: 'ok',
     hit: false, miss: 0, flash: '', flashEnd: 0, focus: false, composing: false, baseH: 0, kbTimer: 0, blurTimer: 0 };
   const vv = window.visualViewport;
   const fakeKb = Number(new URLSearchParams(location.search).get('kb')) || 0;   // 確かめ用：キーボードの高さのふり（?kb=280）
-  const pad = makePad(q('mine'), { onChange: () => { if (!s.began) s.began = performance.now(); s.dirty = true; s.full = false; gauge(); }, onFull: () => { s.full = true; } });
+  const pad = makePad(q('mine'), { onChange: () => { if (!s.began) s.began = performance.now(); s.dirty = true; s.full = false; }, onFull: () => { s.full = true; } });
 
   // 字は、変わったときだけ書く（毎こま DOM をさわらない）
   const put = (name, node, text) => { if (s.txt[name] !== text) { s.txt[name] = text; node.textContent = text; } };
-  const gauge = () => { ui.ink.style.width = `${Math.round(pad.left() * 100)}%`; ui.ink.classList.toggle('low', pad.left() < 0.15); };
 
   // ペン：色6つ（5は消しゴム）
   PEN.colors.forEach((col, c) => {
@@ -96,7 +95,7 @@ export function playScene(el) {
   const newRound = (v) => {
     s.round = v.round; s.dirty = false; s.sentAt = -1e9; s.sentOnce = false; s.full = false; s.began = 0;
     s.hit = v.hit; s.miss = v.miss; s.flashEnd = 0; ui.ans.value = '';
-    pad.set([]); gauge();
+    pad.set([]);
     put('topic', ui.topic, t('topic', wordName(v.word)));
     se('go');
   };
@@ -107,7 +106,7 @@ export function playScene(el) {
     s.hit = v.hit; s.miss = v.miss;
     put('said', ui.said, v.said.slice(-3).map((x) => t('saidMine', x)).join('　'));
     put('set', ui.set, t('setNo', v.round, RULE.rounds));
-    put('score', ui.score, v.solo ? `${t('score')} ${v.score[0]}` : `${t('me')} ${v.score[v.i]}\n${t('peer')} ${v.score[1 - v.i]}`);
+    put('reveal', ui.reveal, t(v.reveal ? 'cancelReveal' : v.peerReveal ? 'agreeReveal' : 'reveal'));
     ui.report.hidden = !!v.solo;
   };
 
@@ -120,6 +119,13 @@ export function playScene(el) {
     s.dirty = false; s.sentAt = now; s.sentOnce = true;
   };
 
+  act(ui.reveal, async () => {
+    const v = game.view;
+    if (v.reveal) { sendReveal(false); return; }
+    const my = ++s.asking;
+    const yes = await ask(t(v.solo ? 'soloReveal' : 'askReveal'), { ok: t('reveal'), cancel: t('quitNo') });
+    if (yes && my === s.asking && game.view.phase === 'play' && v.round === game.view.round) sendReveal(true);
+  });
   act(q('quit'), () => {
     const my = ++s.asking;
     const solo = game.kind === 'solo';
@@ -158,27 +164,25 @@ export function playScene(el) {
       if (!v || v.phase !== 'play') return;
       if (s.rev !== game.rev) { s.rev = game.rev; apply(v); }
       // 入り直したとき：サーバーが持っている自分の絵をもどす（同じセットの絵だけ・もう描いていたら上書きしない）
-      if (s.mineRev !== game.mineRev) { s.mineRev = game.mineRev; if (game.mine && game.mine.length && game.mineRound === v.round && !pad.lines().length) { pad.set(game.mine); gauge(); s.sentOnce = true; } }
+      if (s.mineRev !== game.mineRev) { s.mineRev = game.mineRev; if (game.mine && game.mine.length && game.mineRound === v.round && !pad.lines().length) { pad.set(game.mine); s.sentOnce = true; } }
       if (s.peerRev !== game.peerRev) { s.peerRev = game.peerRev; showArt(ui.other, game.peer, s.ow, s.oh); }
       // つなぎ直したあと：切れている間に送った絵は届いていないかもしれない → もう一度送る
       if (s.net !== game.net) { if (game.net === 'ok' && pad.lines().length) s.dirty = true; s.net = game.net; }
-      const lead = leadLeft(), left = Math.min(timeLeft(), RULE.playMs), lock = lockLeft();
-      const sec = Math.ceil(left / 1000);
-      put('timer', ui.timer, t('sec', sec));
-      ui.timer.classList.toggle('hurry', sec <= HURRY_SEC && lead <= 0);
+      const lead = leadLeft(), lock = lockLeft();
       ui.ready.hidden = lead <= 0;
-      pad.enable(lead <= 0 && left > 0);
+      pad.enable(lead <= 0);
       const can = lead <= 0 && !v.hit && v.available && lock <= 0 && game.net === 'ok';
       if (ui.send.disabled !== !can) ui.send.disabled = !can;
       const shut = lead > 0 || v.hit;
       if (ui.ans.disabled !== shut) ui.ans.disabled = shut;
       const dot = t('hintDot'), hint = v.hint ? t('stHint', (v.hint.head || dot) + dot.repeat(Math.max(0, v.hint.n - 1))) : '';
-      put('status', ui.status, performance.now() < s.flashEnd ? s.flash : v.hit ? t(v.solved || v.solo ? 'stHitBoth' : 'stHit') : lock > 0 ? t('stLock', Math.ceil(lock / 1000)) : !v.available ? t('stWait') : hint || (v.solved ? t('stSolved') : t('stGuess')));
-      const drawBy = left - (RULE.playMs - RULE.noDrawMs);
+      put('status', ui.status, performance.now() < s.flashEnd ? s.flash : v.hit ? t(v.solved || v.solo ? 'stHitBoth' : 'stHit') : lock > 0 ? t('stLock') : !v.available ? t('stWait') : hint || (v.solved ? t('stSolved') : t('stGuess')));
       const peerOff = game.kind === 'net' && game.room && game.room.on && game.room.on[1 - v.i] === false;
+      const blocked = lead > 0 || game.net !== 'ok' || !!peerOff;
+      if (ui.reveal.disabled !== blocked) ui.reveal.disabled = blocked;
       // 相手のまちがい（お題の表にある言葉だけ・ほかは「？？？」）：描いている人が見て、絵を足せる
       const tries = v.solved ? '' : v.peerTries.slice(-3).map((w) => (w < 0 ? t('peerSaidOther') : t('peerSaidWord', wordName(w)))).join(' ');
-      put('hint', ui.hint, game.net === 'retry' ? t('netRetry') : peerOff ? t('peerOff') : s.full ? t('hintInk') : !v.sent && lead <= 0 && drawBy > 0 ? t('hintDraw', Math.ceil(drawBy / 1000)) : tries ? t('peerSaid', tries) : '');
+      put('hint', ui.hint, game.net === 'retry' ? t('netRetry') : peerOff ? t('peerOff') : v.reveal ? t('revealWait') : v.peerReveal ? t('revealPeer') : s.full ? t('hintFull') : tries ? t('peerSaid', tries) : '');
       send();
     },
   };

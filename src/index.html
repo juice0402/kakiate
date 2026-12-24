@@ -90,8 +90,7 @@
   <div class="bar">
     <button class="btn small" data-quit data-t="home"></button>
     <b class="setno" data-set></b>
-    <b class="timer" data-timer></b>
-    <span class="scores" data-score></span>
+    <button class="btn small" data-reveal></button>
     <button class="tool" data-report data-t-label="report" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 5h11l-2.5 4L17 13H6"/></svg></button>
   </div>
   <div class="sheet other">
@@ -105,7 +104,7 @@
   </div>
   <div class="sheet mine">
     <div class="toprow">
-      <div class="topic"><b data-topic></b><span class="gauge" data-t-label="ink"><i data-ink></i></span></div>
+      <div class="topic"><b data-topic></b></div>
       <button class="tool" data-undo data-t-label="undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h10a5 5 0 0 1 0 10h-3"/></svg></button>
       <button class="tool" data-clear data-t-label="clear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
     </div>
@@ -118,13 +117,15 @@
 <section class="scene" id="sc-result" hidden>
   <div class="card">
     <h2 data-title></h2>
-    <p class="scoreline" data-score></p>
     <p class="sub" data-word></p>
-    <p class="sub" data-gain></p>
     <p class="note" data-note role="status"></p>
     <div class="row2" data-judge hidden>
       <button class="btn big" data-star data-t="star"></button>
       <button class="btn" data-skip data-t="skip"></button>
+    </div>
+    <div class="row2" data-continue hidden>
+      <button class="btn big" data-advance></button>
+      <button class="btn" data-exit data-t="home"></button>
     </div>
     <div class="row2" data-end hidden>
       <button class="btn big" data-again data-t="again"></button>
