@@ -7,12 +7,13 @@ import { t, wordName } from './i18n.js';
 import { showArt, fitBox } from './pad.js';
 import { game, sendNext, sendVote, sendAgain, leaveGame, reportPeer, demo } from './flow.js';
 import { ask, closeAsk, toast } from '../core/ui.js';
+import { RULE } from '../rules/match.js';
 
-const GAP = 8, PAD = 8, HEAD = 20;   // 作品のならびのすきま・1枚のふち・見出しの高さ（game.css の .gallery と同じ）
+const GAP = 8, PAD = 8, HEAD = 20, HEAD_ONE = 30;   // 作品のならびのすきま・1枚のふち・見出しの高さ（game.css の .gallery と同じ。HEAD_ONE＝途中結果のお題つきの見出し＝room.css）
 
 export function resultScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
-  const ui = { title: q('title'), word: q('word'), note: q('note'), judge: q('judge'), next: q('advance'), cont: q('continue'), end: q('end'), again: q('again'), report: q('report'), gallery: q('gallery') };
+  const ui = { title: q('title'), dots: q('dots'), pair: q('res-pair'), note: q('note'), judge: q('judge'), next: q('advance'), cont: q('continue'), end: q('end'), again: q('again'), report: q('report'), gallery: q('gallery') };
   const s = { rev: -1, galKey: '', note: '', phase: '', asking: 0 };
 
   const titleOf = (v) => {
@@ -33,10 +34,18 @@ export function resultScene(el) {
     ui.gallery.replaceChildren();
     // スクロールなしで ぜんぶ見えるように、行の数で絵の大きさを決める
     // 縦に並べた方が大きく見られる場合だけ、途中結果の作品を上下に配置。
-    const stack = v.phase === 'result' && gh > gw * .625 + 2 * HEAD + 3 * GAP + 2 * PAD;
+    const head = v.phase === 'result' ? HEAD_ONE : HEAD;
+    const stack = v.phase === 'result' && gh > gw * .625 + 2 * head + 3 * GAP + 2 * PAD;
     ui.gallery.classList.toggle('stack', stack);
-    for (const key2 of ['galMine', 'galPeer']) { const p = document.createElement('p'); p.className = 'galhead'; p.textContent = t(key2); ui.gallery.append(p); }
-    const [w, h] = stack ? fitBox(gw - PAD, (gh - 2 * HEAD - GAP * 3) / 2 - PAD) : fitBox((gw - GAP) / 2 - PAD, (gh - HEAD - GAP * rows) / rows - PAD);
+    // 途中結果は、見出しにお題を出す（自分「ごはん」・相手「くじら」）。最終審査と終わりは、絵の中の小さい札に
+    const one = v.phase === 'result' ? v.history[v.history.length - 1] : null;
+    ui.gallery.classList.toggle('one', !!one);
+    for (const [key2, seat] of [['galMine', v.i], ['galPeer', 1 - v.i]]) {
+      const p = document.createElement('p'); p.className = 'galhead';
+      p.textContent = one ? t(key2 + 'Word', wordName(one.words[seat])) : t(key2);
+      ui.gallery.append(p);
+    }
+    const [w, h] = stack ? fitBox(gw - PAD, (gh - 2 * head - GAP * 3) / 2 - PAD) : fitBox((gw - GAP) / 2 - PAD, (gh - head - GAP * rows) / rows - PAD);
     for (let k = from; k < v.history.length; k++) {
       if (!g[k]) continue;
       for (const seat of [v.i, 1 - v.i]) {
@@ -54,18 +63,25 @@ export function resultScene(el) {
     if (!v) return;
     const i = v.i, h = v.history[v.history.length - 1];
     ui.title.textContent = titleOf(v);
-    // 相手のお題は、途中結果のときだけ（最終審査と終わりは、下の作品にぜんぶ出る）
     const one = v.phase === 'result' && !!h;
-    ui.word.hidden = !one;
-    ui.word.textContent = one ? t('resPeerWord', wordName(h.words[1 - i])) : '';
+    // 進みぐあいの点（終わったセットの数）
+    const done = v.history.length;
+    if (ui.dots.dataset.n !== String(done)) { ui.dots.dataset.n = String(done); ui.dots.innerHTML = Array.from({ length: RULE.rounds }, (x, k) => `<i${k < done ? ' class="on"' : ''}></i>`).join(''); }
+    ui.dots.hidden = !!v.solo && v.phase === 'done';
+    // 2人の「OK」の札（途中結果と最終審査）
+    const chips = !v.solo && (v.phase === 'result' || v.phase === 'judge') && v.loser === null;
+    ui.pair.hidden = !chips;
+    if (chips) for (const [node, ok] of [[q('res-me'), v.ready], [q('res-peer'), v.peerReady]]) { node.textContent = t(ok ? 'chipOk' : 'chipWait'); node.classList.toggle('ok', !!ok); }
+    q('exit').hidden = v.phase === 'done';
     ui.judge.hidden = !(v.phase === 'judge' && !v.ready);
     ui.cont.hidden = !one;
     ui.next.textContent = t(v.ready ? 'cancelNext' : 'resNext');
+    ui.next.classList.toggle('big', !v.ready);
     const offline = !v.solo && (game.net !== 'ok' || game.room?.on?.[1 - i] === false);
     ui.next.disabled = offline;
     ui.end.hidden = v.phase !== 'done';
     ui.again.disabled = offline || !!v.again || !!v.peerGone;
-    q('swap').hidden = v.phase !== 'done' || !!v.solo || !!v.peerGone;
+    q('swap').hidden = !!v.solo || !!v.peerGone;
     q('swap').disabled = offline || !!v.swap;
     q('swap').textContent = t(v.swap ? 'againWait' : v.peerSwap ? 'iceInvited' : 'iceNext');
     ui.report.hidden = !!v.solo;

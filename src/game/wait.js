@@ -12,7 +12,7 @@ export function waitScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
   const codeEl = q('code'), stateEl = q('state'), qrEl = q('qr'), qrNote = q('qrnote');
   const ready = q('lobby-ready');
-  let rev = -1, qrCode = '';
+  let rev = -1, qrCode = '', lastMode = null, myPick = '';
   const show = () => {
     rev = game.rev;
     const code = game.code || 'ABCDE';
@@ -34,8 +34,15 @@ export function waitScene(el) {
     q('lobby-title').textContent = t(paired ? 'lobbyTitle' : 'waitTitle');
     stateEl.textContent = t(paired ? (mine ? 'lobbyWaiting' : 'lobbyGuide')
       : game.net === 'retry' ? 'netRetry' : r && r.n >= 2 ? 'waitPeer' : 'waitText');
-    q('ice-guide').hidden = !r || !hockey;
-    q('draw-guide').hidden = !r || hockey;   // えらんだ遊びのひとこと（相手が来る前から見せる）
+    // 相手が来たら、招待（大きいコード・QR・送る）はしまって、コードは上の小さい札に
+    q('invite').hidden = paired;
+    q('roomchip').hidden = !paired; q('code-mini').textContent = code;
+    el.classList.toggle('paired', paired);
+    // 相手が遊びを変えたら、ひとこと知らせる（準備OK は取り消される）
+    const mode = r ? (hockey ? 'hockey' : 'draw') : null;
+    if (mode && lastMode && mode !== lastMode && paired && mode !== myPick) toast(t('modeChanged', t(hockey ? 'modeIce' : 'modeDraw')), 2200);
+    if (mode === myPick) myPick = '';
+    lastMode = mode;
     if (!paired) return;
     for (const [el, ok] of [[q('self-state'), mine], [q('peer-state'), r.ready[1 - r.you]]]) {
       el.textContent = t(ok ? 'lobbyReady' : 'lobbyBusy');
@@ -48,7 +55,7 @@ export function waitScene(el) {
   };
   for (const b of el.querySelectorAll('[data-mode]')) act(b, () => {
     const r = game.room;
-    if (r && game.net === 'ok' && String(r.lobby) === b.dataset.lobby) game.s.mode(b.dataset.mode, r.lobby);
+    if (r && game.net === 'ok' && String(r.lobby) === b.dataset.lobby) { myPick = b.dataset.mode; game.s.mode(b.dataset.mode, r.lobby); }
   });
   act(ready, () => {
     const r = game.room;
@@ -67,5 +74,5 @@ export function waitScene(el) {
     }
   });
   act(q('cancel'), () => { leaveGame(); go('title'); });
-  return { el, enter: show, tick() { if (rev !== game.rev) show(); } };
+  return { el, enter() { lastMode = null; myPick = ''; show(); }, tick() { if (rev !== game.rev) show(); } };
 }

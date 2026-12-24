@@ -431,6 +431,71 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
   #sc-play > .bar,#sc-play > .hint {grid-column:1/-1;}
   #sc-play .sheet.other .answer {order:-2;}
 }
+.roombar { flex: none; display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; }
+.roombar > .btn { flex: none; padding: 0.25rem 0.7rem; background: #f7f5ff; }
+.roomchip { margin-left: auto; display: flex; align-items: baseline; gap: 0.4rem; padding: 0.2rem 0.6rem; font-size: 0.8125rem; font-weight: 700; color: var(--muted); background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); }
+.roomchip b { font: 800 1.0625rem/1.3 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 0.12em; color: #07575a; -webkit-user-select: text; user-select: text; }
+#sc-wait { justify-content: flex-start; }
+#sc-wait .card { margin-top: auto; margin-bottom: auto; gap: 0.7rem; }
+.invite { display: flex; flex-direction: column; gap: 0.6rem; }
+.invite[hidden] { display: none; }
+#sc-wait .qr { width: min(46%, 22vh); }
+.mode-label { margin-bottom: -0.25rem; font-size: 0.875rem; }
+.mode-pick { grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.modecard { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.2rem; min-height: 6.75rem; padding: 0.7rem 0.35rem 0.6rem; font: inherit; color: var(--text); background: #fff; border: 2px solid var(--line); border-radius: var(--radius); box-shadow: 0 3px 0 var(--line); cursor: pointer; }
+.modecard svg { width: 2.5rem; height: 2.5rem; fill: none; stroke: var(--line); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.modecard b { font-size: clamp(0.875rem, 3.9vw, 1.0625rem); line-height: 1.3; }
+.modecard span { font-size: 0.75rem; line-height: 1.35; color: var(--muted); word-break: keep-all; overflow-wrap: anywhere; }   
+.modecard:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
+.modecard[aria-pressed="false"] { opacity: 0.72; }
+.modecard[aria-pressed="true"] { background: #bff0e5; border-width: 3px; padding: calc(0.7rem - 1px) calc(0.35rem - 1px) calc(0.6rem - 1px); box-shadow: 0 3px 0 var(--line), inset 0 0 0 2px #fff; }
+.modecard[aria-pressed="true"] span { color: #07575a; font-weight: 700; }
+.modecard[aria-pressed="true"]::after { content: "✓"; position: absolute; right: -0.45rem; top: -0.55rem; width: 1.6rem; height: 1.6rem; display: flex; align-items: center; justify-content: center; font-size: 1rem; font-weight: 900; line-height: 1; color: var(--text); background: var(--yellow); border: 2px solid var(--line); border-radius: 50%; }
+.modecard[aria-pressed="true"]::before { content: none; }   
+.modecard:disabled { opacity: 0.5; }
+#sc-wait:not(.paired) .modecard { flex-direction: row; justify-content: center; gap: 0.3rem; min-height: 3rem; padding: 0.3rem 0.2rem; }
+#sc-wait:not(.paired) .modecard svg { flex: none; width: 1.25rem; height: 1.25rem; }
+#sc-wait:not(.paired) .modecard b { font-size: clamp(0.72rem, 3.3vw, 0.9375rem); white-space: nowrap; }
+#sc-wait:not(.paired) .modecard span, #sc-wait:not(.paired) .modecard::after { display: none; }
+.lobby-pair { gap: 0.5rem; }
+.lobby-pair div { display: flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.5rem 0.25rem; }
+.lobby-pair b.ok { color: #07575a; }
+.lobby-pair div:has(b.ok) { box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px #1fae95; }
+.lobby-pair.mini div { padding: 0.3rem 0.25rem; }
+.lobby-pair.mini span, .lobby-pair.mini b { font-size: 0.875rem; }
+.lobby-pair[hidden] { display: none; }
+#sc-wait [data-lobby-ready]:not(.big) { background: #f7f5ff; }
+#sc-result { gap: 0.5rem; }
+#sc-result .gallery { align-content: center; }
+.res-title { flex: 1; min-width: 0; text-align: center; }
+.res-title h2 { font-size: 1.25rem; line-height: 1.3; }
+.dots { display: flex; justify-content: center; gap: 0.35rem; margin-top: 0.15rem; }
+.dots i { width: 0.6rem; height: 0.6rem; background: #fff; border: 2px solid var(--line); border-radius: 50%; }
+.dots i.on { background: var(--yellow); }
+.dots[hidden] { display: none; }
+.flagbtn { display: flex; align-items: center; gap: 0.25rem; font-size: 0.8125rem; color: var(--muted); }
+.flagbtn svg { width: 1.125rem; height: 1.125rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.flagbtn[hidden] { display: none; }
+#sc-result .roombar > .btn { min-width: 4.25rem; justify-content: center; }
+#sc-result .roombar > .btn[hidden] { display: block; visibility: hidden; }
+.gallery.one .galhead { height: 30px; font-size: 1rem; line-height: 30px; font-weight: 800; }
+.gallery.one figcaption { display: none; }
+.res-foot { flex: none; display: flex; flex-direction: column; gap: 0.4rem; padding: 0.55rem 0.7rem 0.75rem; background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); box-shadow: var(--paper-shadow); margin: 0 0.125rem 0.3rem; }
+.res-foot .note { min-height: 1.4rem; text-align: center; font-size: 0.9375rem; }
+.res-foot .note:empty { display: none; }
+.res-foot .row2 { margin-top: 0; }
+.res-foot .row2[hidden], .endbox[hidden] { display: none; }
+.endbox { display: flex; flex-direction: column; gap: 0.5rem; }
+.endbox .row2 .btn { min-height: 2.75rem; padding: 0.375rem 0.5rem; font-size: 0.9375rem; background: #f7f5ff; }
+#sc-result [data-continue] [data-advance]:not(.big) { background: #f7f5ff; }
+@media (max-height: 700px) {
+  #sc-wait .card { gap: 0.45rem; padding-top: 0.9rem; padding-bottom: 0.7rem; }
+  .modecard { min-height: 5.75rem; padding-top: 0.5rem; }
+  .modecard svg { width: 2rem; height: 2rem; }
+  #sc-wait .qr { width: min(40%, 20vh); }
+  .res-foot { gap: 0.3rem; padding: 0.4rem 0.6rem 0.55rem; }
+  .res-foot .btn.big { min-height: 3rem; }
+}
 </style>
 </head>
 <body>
@@ -512,28 +577,29 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
 </section>
 
 <section class="scene" id="sc-wait" hidden>
+  <div class="roombar">
+    <button class="btn small" data-cancel data-t="leaveRoom"></button>
+    <p class="roomchip" data-roomchip hidden><span data-t="roomCode"></span><b data-code-mini></b></p>
+  </div>
   <div class="card">
     <h2 data-lobby-title data-t="waitTitle"></h2>
+    <div class="invite" data-invite>
+      <p class="code" data-code></p>
+      <div class="qr" data-qr hidden></div>
+      <p class="sub small" data-qrnote data-t="qrNote" hidden></p>
+      <button class="btn big" data-share data-t="share"></button>
+    </div>
     <p class="mode-label" data-t="modePick"></p>
     <div class="mode-pick" data-modes hidden>
-      <button class="btn small" data-mode="draw" data-t="modeDraw"></button>
-      <button class="btn small" data-mode="hockey" data-t="modeIce"></button>
+      <button class="modecard" data-mode="draw"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l1-5L17 3q1-1 2 0l2 2q1 1 0 2L8 20zM14 6l4 4M4 16l4 4"/></svg><b data-t="modeDraw"></b><span data-t="modeDrawSub"></span></button>
+      <button class="modecard" data-mode="hockey"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="16" cy="8.5" r="4.5"/><path d="M3 19.5l12-3.5M9.5 6.5L6 5.5M9 10.5l-3.5 1"/></svg><b data-t="modeIce"></b><span data-t="modeIceSub"></span></button>
     </div>
-    <p class="sub small" data-ice-guide data-t="iceGuide" hidden></p>
-    <p class="sub small" data-draw-guide data-t="drawGuide"></p>
-    <p class="code" data-code></p>
-    <div class="qr" data-qr hidden></div>
-    <p class="sub small" data-qrnote data-t="qrNote" hidden></p>
     <p class="sub" data-state role="status"></p>
     <div class="lobby-pair" data-pair hidden>
       <div><span data-t="me"></span><b data-self-state></b></div>
       <div><span data-t="peer"></span><b data-peer-state></b></div>
     </div>
-    <div class="menu">
-      <button class="btn big" data-lobby-ready hidden></button>
-      <button class="btn big" data-share data-t="share"></button>
-      <button class="btn" data-cancel data-t="leaveRoom"></button>
-    </div>
+    <button class="btn big" data-lobby-ready hidden></button>
   </div>
 </section>
 
@@ -591,26 +657,33 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
 </section>
 
 <section class="scene" id="sc-result" hidden>
-  <div class="card">
-    <h2 data-title></h2>
-    <p class="sub" data-word></p>
+  <div class="roombar">
+    <button class="btn small" data-exit data-t="home"></button>
+    <div class="res-title"><h2 data-title></h2><p class="dots" data-dots aria-hidden="true"></p></div>
+    <button class="btn small flagbtn" data-report hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 5h11l-2.5 4L17 13H6"/></svg><span data-t="reportShort"></span></button>
+  </div>
+  <div class="gallery" data-gallery></div>
+  <div class="res-foot">
     <p class="note" data-note role="status"></p>
+    <div class="lobby-pair mini" data-res-pair hidden>
+      <div><span data-t="me"></span><b data-res-me></b></div>
+      <div><span data-t="peer"></span><b data-res-peer></b></div>
+    </div>
     <div class="row2" data-judge hidden>
       <button class="btn big" data-star data-t="star"></button>
       <button class="btn" data-skip data-t="skip"></button>
     </div>
     <div class="row2" data-continue hidden>
       <button class="btn big" data-advance></button>
-      <button class="btn" data-exit data-t="home"></button>
     </div>
-    <div class="row2" data-end hidden>
+    <div class="endbox" data-end hidden>
       <button class="btn big" data-again data-t="again"></button>
-      <button class="btn" data-home data-t="home"></button>
+      <div class="row2">
+        <button class="btn" data-swap hidden></button>
+        <button class="btn" data-home data-t="home"></button>
+      </div>
     </div>
-    <button class="btn small" data-swap hidden></button>
-    <button class="linkbtn" data-report data-t="reportLong" hidden></button>
   </div>
-  <div class="gallery" data-gallery></div>
 </section>
 
 <section class="scene" id="sc-settings" hidden>
@@ -656,7 +729,7 @@ const CONFIG = {
   input: ['tap'],            // 使う操作：'tap'（いつも）・'stick'（左下のスティック）・'swipe'
   tapGlow: true,             // タップした所をうすく光らせる
   exit: 'single',            // 出口：'single'（index.html 1つ）・'assets'（index.html＋assets/。3MBをこえそうなとき）
-  css: ['src/core/base.css', 'src/game/game.css', 'src/mobile.css'],   // ビルドがこの順に <style> へ入れる
+  css: ['src/core/base.css', 'src/game/game.css', 'src/mobile.css', 'src/game/room.css'],   // ビルドがこの順に <style> へ入れる
   start: 'title',            // はじめの場面
   maxWidth: 520,             // 縦のゲームの列の幅の上限（iPad・横で まん中に置く）
   offlineMaxHours: 8,        // 留守の間のごほうびの上限（時間）
@@ -1852,6 +1925,9 @@ const JA = {
   sub: '仲良く遊んでね！',
   modeDraw: 'お絵描きバトル', modeIce: 'お絵描きホッケー',
   modePick: 'あそびをえらぼう',
+  modeDrawSub: '描いて当てる・全5セット', modeIceSub: '線ではね返す・3点先取',
+  modeChanged: '相手が「{0}」にしたよ',
+  roomCode: '部屋',
   drawGuide: '絵を描いて、相手の絵を当てよう。全5セット！',
   iceGuide: '線を引いてパックをはね返そう。3点先取！',
   iceHint: '自分の側に線を引いて、指をはなそう',
@@ -1885,7 +1961,7 @@ const JA = {
   errMoved: 'ほかの画面で同じ部屋に入ったので、こちらは閉じたよ',
   errMany: '部屋をつくりすぎたみたい。少し待ってから、もう一度ためしてね',
   errOffline: 'このページでは対戦できないよ。ひとりで練習してね',
-  waitTitle: '友だちに伝えよう',
+  waitTitle: '友だちをよぼう',
   waitText: '参加を待っています…',
   lobbyTitle: 'ふたりそろったよ！',
   lobbyGuide: 'ふたりが準備OKを押すと始まるよ',
@@ -1966,6 +2042,8 @@ const JA = {
   reportDone: '通報したよ。この相手とは、もう同じ部屋にならないよ',
   reportFail: 'つながっていなくて通報できなかったよ。もう一度ためしてね',
   home: 'ホーム',
+  galMineWord: '自分「{0}」', galPeerWord: '相手「{0}」',
+  chipOk: 'OK', chipWait: 'まだ', reportShort: '通報',
   galMine: '自分',
   galPeer: '相手',
   sound: '音',
@@ -3248,7 +3326,7 @@ function waitScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
   const codeEl = q('code'), stateEl = q('state'), qrEl = q('qr'), qrNote = q('qrnote');
   const ready = q('lobby-ready');
-  let rev = -1, qrCode = '';
+  let rev = -1, qrCode = '', lastMode = null, myPick = '';
   const show = () => {
     rev = game.rev;
     const code = game.code || 'ABCDE';
@@ -3270,8 +3348,13 @@ function waitScene(el) {
     q('lobby-title').textContent = t(paired ? 'lobbyTitle' : 'waitTitle');
     stateEl.textContent = t(paired ? (mine ? 'lobbyWaiting' : 'lobbyGuide')
       : game.net === 'retry' ? 'netRetry' : r && r.n >= 2 ? 'waitPeer' : 'waitText');
-    q('ice-guide').hidden = !r || !hockey;
-    q('draw-guide').hidden = !r || hockey;   // えらんだ遊びのひとこと（相手が来る前から見せる）
+    q('invite').hidden = paired;
+    q('roomchip').hidden = !paired; q('code-mini').textContent = code;
+    el.classList.toggle('paired', paired);
+    const mode = r ? (hockey ? 'hockey' : 'draw') : null;
+    if (mode && lastMode && mode !== lastMode && paired && mode !== myPick) toast(t('modeChanged', t(hockey ? 'modeIce' : 'modeDraw')), 2200);
+    if (mode === myPick) myPick = '';
+    lastMode = mode;
     if (!paired) return;
     for (const [el, ok] of [[q('self-state'), mine], [q('peer-state'), r.ready[1 - r.you]]]) {
       el.textContent = t(ok ? 'lobbyReady' : 'lobbyBusy');
@@ -3284,7 +3367,7 @@ function waitScene(el) {
   };
   for (const b of el.querySelectorAll('[data-mode]')) act(b, () => {
     const r = game.room;
-    if (r && game.net === 'ok' && String(r.lobby) === b.dataset.lobby) game.s.mode(b.dataset.mode, r.lobby);
+    if (r && game.net === 'ok' && String(r.lobby) === b.dataset.lobby) { myPick = b.dataset.mode; game.s.mode(b.dataset.mode, r.lobby); }
   });
   act(ready, () => {
     const r = game.room;
@@ -3303,7 +3386,7 @@ function waitScene(el) {
     }
   });
   act(q('cancel'), () => { leaveGame(); go('title'); });
-  return { el, enter: show, tick() { if (rev !== game.rev) show(); } };
+  return { el, enter() { lastMode = null; myPick = ''; show(); }, tick() { if (rev !== game.rev) show(); } };
 }
 return { waitScene };
 })();
@@ -3661,10 +3744,11 @@ const { t, wordName } = __m["src/game/i18n.js"];
 const { showArt, fitBox } = __m["src/game/pad.js"];
 const { game, sendNext, sendVote, sendAgain, leaveGame, reportPeer, demo } = __m["src/game/flow.js"];
 const { ask, closeAsk, toast } = __m["src/core/ui.js"];
-const GAP = 8, PAD = 8, HEAD = 20;   // 作品のならびのすきま・1枚のふち・見出しの高さ（game.css の .gallery と同じ）
+const { RULE } = __m["src/rules/match.js"];
+const GAP = 8, PAD = 8, HEAD = 20, HEAD_ONE = 30;   // 作品のならびのすきま・1枚のふち・見出しの高さ（game.css の .gallery と同じ。HEAD_ONE＝途中結果のお題つきの見出し＝room.css）
 function resultScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
-  const ui = { title: q('title'), word: q('word'), note: q('note'), judge: q('judge'), next: q('advance'), cont: q('continue'), end: q('end'), again: q('again'), report: q('report'), gallery: q('gallery') };
+  const ui = { title: q('title'), dots: q('dots'), pair: q('res-pair'), note: q('note'), judge: q('judge'), next: q('advance'), cont: q('continue'), end: q('end'), again: q('again'), report: q('report'), gallery: q('gallery') };
   const s = { rev: -1, galKey: '', note: '', phase: '', asking: 0 };
   const titleOf = (v) => {
     if (v.phase === 'result') return t('resSet', v.round);
@@ -3680,10 +3764,17 @@ function resultScene(el) {
     if (key === s.galKey) return;
     s.galKey = key;
     ui.gallery.replaceChildren();
-    const stack = v.phase === 'result' && gh > gw * .625 + 2 * HEAD + 3 * GAP + 2 * PAD;
+    const head = v.phase === 'result' ? HEAD_ONE : HEAD;
+    const stack = v.phase === 'result' && gh > gw * .625 + 2 * head + 3 * GAP + 2 * PAD;
     ui.gallery.classList.toggle('stack', stack);
-    for (const key2 of ['galMine', 'galPeer']) { const p = document.createElement('p'); p.className = 'galhead'; p.textContent = t(key2); ui.gallery.append(p); }
-    const [w, h] = stack ? fitBox(gw - PAD, (gh - 2 * HEAD - GAP * 3) / 2 - PAD) : fitBox((gw - GAP) / 2 - PAD, (gh - HEAD - GAP * rows) / rows - PAD);
+    const one = v.phase === 'result' ? v.history[v.history.length - 1] : null;
+    ui.gallery.classList.toggle('one', !!one);
+    for (const [key2, seat] of [['galMine', v.i], ['galPeer', 1 - v.i]]) {
+      const p = document.createElement('p'); p.className = 'galhead';
+      p.textContent = one ? t(key2 + 'Word', wordName(one.words[seat])) : t(key2);
+      ui.gallery.append(p);
+    }
+    const [w, h] = stack ? fitBox(gw - PAD, (gh - 2 * head - GAP * 3) / 2 - PAD) : fitBox((gw - GAP) / 2 - PAD, (gh - head - GAP * rows) / rows - PAD);
     for (let k = from; k < v.history.length; k++) {
       if (!g[k]) continue;
       for (const seat of [v.i, 1 - v.i]) {
@@ -3701,16 +3792,22 @@ function resultScene(el) {
     const i = v.i, h = v.history[v.history.length - 1];
     ui.title.textContent = titleOf(v);
     const one = v.phase === 'result' && !!h;
-    ui.word.hidden = !one;
-    ui.word.textContent = one ? t('resPeerWord', wordName(h.words[1 - i])) : '';
+    const done = v.history.length;
+    if (ui.dots.dataset.n !== String(done)) { ui.dots.dataset.n = String(done); ui.dots.innerHTML = Array.from({ length: RULE.rounds }, (x, k) => `<i${k < done ? ' class="on"' : ''}></i>`).join(''); }
+    ui.dots.hidden = !!v.solo && v.phase === 'done';
+    const chips = !v.solo && (v.phase === 'result' || v.phase === 'judge') && v.loser === null;
+    ui.pair.hidden = !chips;
+    if (chips) for (const [node, ok] of [[q('res-me'), v.ready], [q('res-peer'), v.peerReady]]) { node.textContent = t(ok ? 'chipOk' : 'chipWait'); node.classList.toggle('ok', !!ok); }
+    q('exit').hidden = v.phase === 'done';
     ui.judge.hidden = !(v.phase === 'judge' && !v.ready);
     ui.cont.hidden = !one;
     ui.next.textContent = t(v.ready ? 'cancelNext' : 'resNext');
+    ui.next.classList.toggle('big', !v.ready);
     const offline = !v.solo && (game.net !== 'ok' || game.room?.on?.[1 - i] === false);
     ui.next.disabled = offline;
     ui.end.hidden = v.phase !== 'done';
     ui.again.disabled = offline || !!v.again || !!v.peerGone;
-    q('swap').hidden = v.phase !== 'done' || !!v.solo || !!v.peerGone;
+    q('swap').hidden = !!v.solo || !!v.peerGone;
     q('swap').disabled = offline || !!v.swap;
     q('swap').textContent = t(v.swap ? 'againWait' : v.peerSwap ? 'iceInvited' : 'iceNext');
     ui.report.hidden = !!v.solo;
