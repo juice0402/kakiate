@@ -12,6 +12,8 @@ async def wait_for(pg, js, ms=15000):
     await pg.wait_for_function(js, timeout=ms)
 
 async def stroke(pg, box, pts):
+    # leadは毎回時計から算出。次の画面更新で「よーい」が消え、描画を受け付けてから指を置く。
+    await wait_for(pg, """() => document.querySelector("[data-ready]").hidden && !document.querySelector("[data-ans]").disabled""", 3000)
     x0, y0 = box['x'] + box['width'] * pts[0][0], box['y'] + box['height'] * pts[0][1]
     await pg.mouse.move(x0, y0); await pg.mouse.down()
     for fx, fy in pts[1:]:
