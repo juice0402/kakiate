@@ -14,7 +14,7 @@ export const RULE = {
   inkMax: 3600, inkLine: 10,   // インクの上限・線1本ごとのインク
   firstInk: 55,       // 「描いた」と数えるインク（ここから相手が答えられる）
   maxLines: 360, maxNums: 8000,   // 1枚の絵の線の数と、数字の数の上限
-  syncMs: 4500,       // 絵を受けとる間（遊ぶ人は約5秒ごとに送る）
+  syncMs: 1800,       // 絵を受けとる間（遊ぶ人は約2秒ごとに送る）
   finMs: 2000,        // セットが終わったあと、さいごの絵（作品用）を受けとる間
   lockMs: 5000,       // まちがえたあと答えられない間
   noDrawMs: 30000,    // この間に描かないと放置
@@ -139,7 +139,7 @@ export function draw(M, i, lines, t) {
   return { keep, add: lines.slice(keep), first };
 }
 
-// セットが終わった直後だけ、さいごの絵を受けとる（約5秒ごとの送りの間に描いた分。作品のならび用・点は変わらない）
+// セットが終わった直後だけ、さいごの絵を受けとる（約2秒ごとの送りの間に描いた分。作品のならび用・点は変わらない）
 export function finalArt(M, i, round, lines, t) {
   if (M.phase === 'wait' || M.phase === 'play' || round !== M.round || !M.gallery.length || M.fin[i] || t > M.finAt + RULE.finMs) return false;
   const n = inkOf(lines);

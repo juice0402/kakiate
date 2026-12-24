@@ -22,10 +22,8 @@ function route() {
   if (current() !== to) go(to);
 }
 
-function count(v) {
-  if (v.phase !== 'done') { if (v.phase === 'play' && v.round === 1) game.counted = false; return; }
-  if (game.counted || game.demo) return;
-  game.counted = true;
+function count(v, before) {
+  if (v.phase !== 'done' || !before || before === 'done' || game.demo) return;   // 終わりに変わったしゅんかんだけ（終わった部屋に入り直しても数えない）
   data.plays += 1;
   const me = v.score[v.i], you = v.score[1 - v.i];
   if (v.solo) data.best = Math.max(data.best, me);
@@ -43,7 +41,7 @@ function forget() { if (data.room) { data.room = ''; data.roomAt = 0; markDirty(
 
 function callbacks(onFail) {
   return {
-    view(v) { game.view = v; game.at = now(); game.rev++; count(v); route(); },
+    view(v) { const before = game.view ? game.view.phase : ''; game.view = v; game.at = now(); game.rev++; count(v, before); route(); },
     peer(lines) { game.peer = lines; game.peerRev++; },
     mine(lines, r) { game.mine = lines; game.mineRound = r || 0; game.mineRev++; },
     gallery(g) { game.gallery = g; game.galRev++; game.rev++; },
@@ -79,7 +77,7 @@ export function enterRoom(code) {
     const cb = callbacks((err) => {
       const was = game.s; game.s = null;
       reset('', '');
-      forget();
+      if (err !== 'errMoved') forget();   // 席をゆずっただけのときは、部屋のコードを消さない（同じブラウザのもう1つの画面が使っている）
       if (first) { first = false; resolve(err); } else if (was) go('title', { msg: err });
     });
     const room = cb.room;

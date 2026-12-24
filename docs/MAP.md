@@ -51,7 +51,7 @@
 | src/game/solo.js | ひとり練習（きまりをこの端末で動かす・相手は見本の絵） |
 | src/game/link.js | 部屋とのつなぎ（WebSocket・つなぎ直し・apiBase・createRoom） |
 | src/game/pad.js | 描く所（makePad：指の追従・インク）と、絵を描く showArt・fitBox |
-| src/game/play.js | 対戦の場面（自分の絵・相手の絵・6択・約5秒ごとの送り） |
+| src/game/play.js | 対戦の場面（自分の絵・相手の絵・6択・約2秒ごとの送り） |
 | src/game/result.js | 結果の場面（途中結果・最終審査・終わり・作品のならび） |
 | src/game/wait.js・settings.js | 待合（招待コード・QR・送る）・設定 |
 | src/game/qr.js | QR コードを作る（計算だけ・qrSvg）。world-reroll の game/qr.js と同じ物 |
@@ -86,17 +86,19 @@ title（ホーム）・wait（待合）・play（対戦）・result（途中結�
 ## 通信（WORLD REROLL と同じ形：Cloudflare Workers＋Durable Objects）
 - サーバーは server/（Worker「kakiate-api」）。main に入ると .github/workflows/server.yml が出す（秘密 CLOUDFLARE_API_TOKEN・CLOUDFLARE_ACCOUNT_ID）。2台でためすページ＝ https://kakiate-api.juice-juice-0402.workers.dev
 - 時計と採点はサーバー。ゲームは「見せる形」（match.js の view）を受けて描くだけ。残りの秒は届いた時刻からこの端末で数える
-- 便り（JSON）：受ける room・s・art（相手の絵：足した線だけ／入り直しは full と mine）・gal（作品）・err／送る hello（合鍵と版）・ping・draw（絵まるごと・約5秒ごと）・fin（セットの終わりの絵）・ans・vote・again・leave
+- 便り（JSON）：受ける room・s・art（相手の絵：足した線だけ／入り直しは full と mine）・gal（作品）・err／送る hello（合鍵と版）・ping・draw（絵まるごと・約2秒ごと）・fin（セットの終わりの絵）・ans・vote・again・leave
 - 招待：待合に QR（中身は link.js の inviteUrl＝`<遊ぶページ>?room=<コード>`）。その住所で開くと、1回だけそのまま部屋に入り、住所から ?room= を外す（index.js）
 - 席の合鍵はセーブ（seatKey）。部屋のコードもセーブ（room・15分）→ リロードしても「対戦にもどる」
 - 保存は3つ（room・art・gal）に分ける。絵のたびに書くのは art だけ
+- つながっているかは ping（5秒ごと・サーバーは部屋を起こさずに自動で返事）。12秒来なければ「切れた」にしてつなぎを閉じる（4008・生きていればつなぎ直してくる）。電波が切れても閉じる知らせは来ないことがあるため（room.js の silent）
+- 同じ席にほかの画面が入ると、古いつなぎは 4009 で切られ、古い画面はつなぎ直さずにホームへ（席の取り合いをしない・部屋のコードは消さない）
 - 点検の道具のページ（localhost＋webdriver）はサーバーにつなぎに行かない。手元でためすときは `?api=http://127.0.0.1:8799`。同じブラウザの2つのタブでためすときは `?p=2`
 
 ## 試作（GPT の public/game.js）から変えた所
 - 1秒ごとの問い合わせ → つなぎっぱなしの部屋（サーバーから知らせる）・コード6字 → 5字
 - お題は番号で送る（言語がちがう2人でも遊べる）・絵はサーバーが「足した線だけ」を相手へ
 - 1セット目だけ始まる前に「よーい」3秒（RULE.leadMs）
-- はじめの絵は、描きはじめて1秒＋インク55から（NET.firstMs）。そのあと約5秒ごと（サーバーは4.5秒あけて受けとる）
+- はじめの絵は、描きはじめて1秒＋インク55から（NET.firstMs）。そのあと約2秒ごと（NET.sendMs。はじめは5秒・12/24 しょーくんが2秒に。サーバーは1.8秒あけて受けとる）
 - セットが終わった直後の2秒、さいごの絵を1回受けとる（作品のならび用・点は変わらない＝RULE.finMs）
 - 待っている間に片方が切れていたら、もどるまで始めない。ホストが待合で「やめる」と部屋は閉じる
 - 試合中に自分で出ると、20秒待たずにその人の負け。途中結果で、そのセットの2人の絵を見せる
@@ -106,4 +108,4 @@ title（ホーム）・wait（待合）・play（対戦）・result（途中結�
 - `npm test`（きまり・部屋・招待コード・ひな形の部品）・`node tools/build.mjs --check`
 - `python3 tools/shot.py --sizes all`・`python3 tools/mash.py 20`・`python3 tools/savecheck.py`・`python3 tools/perf.py`
 - `python3 tools/solocheck.py`：ひとり練習の通し（約1分）
-- 通信：`cd server && npm i && npm run public && npx wrangler dev --port 8799`（run_in_background で・ゲームを直したら npm run public をもう一度）→ `node tools/roomtest.mjs`（約50秒）・`python3 tools/paircheck.py`（2つの画面）
+- 通信：`cd server && npm i && npm run public && npx wrangler dev --port 8799`（run_in_background で・ゲームを直したら npm run public をもう一度）→ `node tools/roomtest.mjs`（約50秒。`--slow` をつけると、残り1秒の答え・インクいっぱいの絵の通信の量・電波が切れたふりも＝約2分半）・`python3 tools/paircheck.py`（2つの画面）

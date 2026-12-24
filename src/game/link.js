@@ -1,10 +1,10 @@
 // 部屋とのつなぎ（WebSocket）。切れたらつなぎ直す（同じ合鍵で同じ席にもどる）。便りの形は server/src/room.js と同じ
 // 受ける：room（部屋のようす）・s（試合の見せる形）・art（相手の絵：足した線だけ。入り直したときは full と自分の mine）・gal（作品）・err
-// 送る：hello・ping・draw（絵まるごと・約5秒ごと）・fin（セットの終わりの絵）・ans・vote・again・leave
+// 送る：hello・ping・draw（絵まるごと・約2秒ごと）・fin（セットの終わりの絵）・ans・vote・again・leave
 import { NET } from '../data/net.js';
 import { note } from '../core/log.js';
 
-const FATAL = { none: 'errNone', full: 'errFull', ver: 'errVer', key: 'errNet', moved: 'errNone', closed: 'errNone' };
+const FATAL = { none: 'errNone', full: 'errFull', ver: 'errVer', key: 'errNet', moved: 'errMoved', closed: 'errNone' };
 
 // 部屋のサーバーの場所。このページがサーバー（workers.dev）や手元（localhost）から出ているときは同じ所
 export function apiBase() {
@@ -80,7 +80,8 @@ export function makeLink(code, key, cb) {
       try { m = JSON.parse(e.data); } catch (err) { return; }
       try { on(m); } catch (err) { note('error', `便り：${err && err.message}`); }
     };
-    ws.onclose = () => { if (ws === st.ws) lost(); };
+    // 4009＝同じ席にほかの画面が入った：つなぎ直さない（2つの画面で席の取り合いになる）
+    ws.onclose = (e) => { if (ws !== st.ws) return; if (e && e.code === 4009) fail('moved'); else lost(); };
     ws.onerror = () => {};
   }
   function setPeer(lines, round) { st.peer = lines; st.artRound = round; cb.peer(lines); }
@@ -111,7 +112,11 @@ export function makeLink(code, key, cb) {
       cb.gallery(st.gal.slice());
     }
   }
-  function wake() { if (!document.hidden && !st.closed && !isOpen()) { clearTimeout(st.timer); if (st.ws) lost(); else open(); } }
+  function wake() {
+    if (document.hidden || st.closed || isOpen() || (st.ws && st.ws.readyState === 0)) return;   // つなぎかけは待つ
+    clearTimeout(st.timer);
+    if (st.ws) lost(); else open();
+  }
 
   st.beat = setInterval(() => {
     if (st.closed || !st.ws) return;

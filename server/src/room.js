@@ -1,5 +1,6 @@
 // 対戦の部屋（Durable Object・部屋1つに1つ）。ここは通信と保存だけ。きまりは logic.js と src/rules/match.js
 // 時計と採点はここ（サーバー）が持つ：便りを見る前にかならず tick（残り1秒の入力も、サーバーの時刻で決まる）
+// つながっているかは ping で見る：'{"t":"ping"}' には部屋を起こさずに自動で返事（setWebSocketAutoResponse）。その時刻と入った時刻で「さいごに便りが来た時」を知る
 // 保存は3つに分ける（毎回ぜんぶ書かない）：room＝部屋と試合の数字／art＝いまのセットの絵／gal＝終わったセットの絵
 import { tick, nextWake, draw, finalArt, answer, vote, again, view } from '../../src/rules/match.js';
 import { newRoom, join, drop, roomView, stale, empty, LIMIT } from './logic.js';
@@ -10,6 +11,7 @@ const ERR = ['key', 'ver', 'full', 'none'];
 export class Room {
   constructor(state) {
     this.state = state; this.room = null; this.rate = new WeakMap();
+    state.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}'));
     state.blockConcurrencyWhile(async () => {
       const m = await state.storage.get(['room', 'art', 'gal']);
       this.room = m.get('room') || null;
@@ -30,9 +32,32 @@ export class Room {
   castView(now) { const M = this.room.M; if (M) this.cast((seat) => ({ t: 's', ...view(M, seat, now) })); }
   castGal(k) { const M = this.room.M; this.cast(() => ({ t: 'gal', k, a: M.gallery[k] })); }
   retire(ws) { try { ws.serializeAttachment({ seat: -2 }); } catch { /* もう閉じている */ } }
-  // 目ざまし：試合の次の区切りか、だれもいない部屋の片づけ
+  // さいごに便りが来た時（自動の返事をした ping か、入った時）
+  lastSeen(ws) {
+    const t = this.state.getWebSocketAutoResponseTimestamp(ws), a = ws.deserializeAttachment() || {};
+    return Math.max(t ? t.getTime() : 0, a.at || 0);
+  }
+  seatSeen(seat) { return Math.max(0, ...this.socks(seat).map((w) => this.lastSeen(w))); }
+  // 便りが来なくなった席を「切れた」にする（さいごの便りの時から数える）。つなぎは閉じる（生きていたら、つなぎ直してくる）
+  silent(now) {
+    const R = this.room;
+    let changed = false;
+    R.seats.forEach((s, seat) => {
+      if (!s || !s.on) return;
+      const seen = this.seatSeen(seat);
+      if (now - seen <= LIMIT.silentMs) return;
+      for (const w of this.socks(seat)) { this.retire(w); try { w.close(4008, 'silent'); } catch { /* もう閉じている */ } }
+      drop(R, seat, now);
+      if (R.M && R.M.off[seat]) R.M.off[seat] = Math.min(R.M.off[seat], seen || now);
+      changed = true;
+    });
+    return changed;
+  }
+  // 目ざまし：試合の次の区切り・便りが来ない席を見る時・だれもいない部屋の片づけ
   arm(now) {
-    const R = this.room, wake = R.M ? nextWake(R.M) : Infinity;
+    const R = this.room;
+    let wake = R.M ? nextWake(R.M) : Infinity;
+    R.seats.forEach((s, seat) => { if (s && s.on) wake = Math.min(wake, this.seatSeen(seat) + LIMIT.silentMs + 100); });
     const sweep = empty(R) ? R.seen + LIMIT.idleMs + 500 : now + LIMIT.idleMs;
     return this.state.storage.setAlarm(Math.max(now + 20, Math.min(wake, sweep)));
   }
@@ -45,12 +70,12 @@ export class Room {
     await this.arm(now);
   }
 
-  // 時計を進める（便りを見る前と目ざましで）。進んだら配って保存する
+  // 時計を進める（便りを見る前と目ざましで）。便りが来ない席を切れたことにして、進んだら配って保存する
   async step(now) {
-    const M = this.room.M;
-    if (!M) return;
-    const hist = M.history.length;
-    if (tick(M, now, Math.random)) await this.after(now, hist);
+    const quiet = this.silent(now), M = this.room.M;
+    if (quiet) this.castRoom();
+    const hist = M ? M.history.length : 0;
+    if ((M && tick(M, now, Math.random)) || quiet) await this.after(now, hist);
   }
 
   async fetch(req) {
@@ -73,7 +98,7 @@ export class Room {
         return new Response(null, { status: 101, webSocket: pair[0] });
       }
       this.state.acceptWebSocket(pair[1]);
-      pair[1].serializeAttachment({ seat: -1 });
+      pair[1].serializeAttachment({ seat: -1, at: Date.now() });
       return new Response(null, { status: 101, webSocket: pair[0] });
     }
     return json({ err: 'path' }, 404);
@@ -90,8 +115,8 @@ export class Room {
     let m;
     try { m = JSON.parse(raw); } catch { return; }
     if (!m || typeof m.t !== 'string') return;
-    const seat = this.seatOf(ws);
     await this.step(now);
+    const seat = this.seatOf(ws);   // step のあとで見る（便りが来なくて切られたつなぎは -2 になっている）
 
     if (m.t === 'hello') {
       if (seat !== -1) return;
@@ -99,7 +124,7 @@ export class Room {
       const r = join(R, m, now, Math.random);
       if (r.err) { this.send(ws, { t: 'err', err: r.err }); try { ws.close(4000 + ERR.indexOf(r.err), r.err); } catch { /* もう閉じている */ } return; }
       for (const old of this.socks(r.seat)) { this.retire(old); try { old.close(4009, 'moved'); } catch { /* もう閉じている */ } }   // 同じ席の古いつなぎは切る
-      ws.serializeAttachment({ seat: r.seat });
+      ws.serializeAttachment({ seat: r.seat, at: now });
       this.castRoom();
       const M = R.M;
       if (M) {   // 入り直した人へ：いまの絵（相手のと自分の）と、終わったセットの絵
@@ -110,7 +135,7 @@ export class Room {
       return;
     }
     if (seat < 0) return;
-    if (m.t === 'ping') { this.send(ws, { t: 'pong' }); return; }
+    if (m.t === 'ping') { this.send(ws, { t: 'pong' }); return; }   // ふつうは自動の返事が先に答える（ここには来ない）
     if (m.t === 'leave') {
       const hist = R.M ? R.M.history.length : 0;
       drop(R, seat, now, true);
