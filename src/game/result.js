@@ -6,14 +6,15 @@ import { onResize } from '../core/screen.js';
 import { se, bgm } from '../core/sound.js';
 import { t, wordName } from './i18n.js';
 import { showArt, fitBox } from './pad.js';
-import { game, timeLeft, sendVote, sendAgain, leaveGame, demo } from './flow.js';
+import { game, timeLeft, sendVote, sendAgain, leaveGame, reportPeer, demo } from './flow.js';
+import { ask, closeAsk, toast } from '../core/ui.js';
 
 const GAP = 8, PAD = 8, HEAD = 20;   // 作品のならびのすきま・1枚のふち・見出しの高さ（game.css の .gallery と同じ）
 
 export function resultScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
-  const ui = { title: q('title'), score: q('score'), word: q('word'), gain: q('gain'), note: q('note'), judge: q('judge'), end: q('end'), again: q('again'), gallery: q('gallery') };
-  const s = { rev: -1, galKey: '', note: '', phase: '' };
+  const ui = { title: q('title'), score: q('score'), word: q('word'), gain: q('gain'), note: q('note'), judge: q('judge'), end: q('end'), again: q('again'), report: q('report'), gallery: q('gallery') };
+  const s = { rev: -1, galKey: '', note: '', phase: '', asking: 0 };
 
   const titleOf = (v) => {
     const i = v.i, me = v.score[i], you = v.score[1 - i];
@@ -61,6 +62,7 @@ export function resultScene(el) {
     ui.judge.hidden = !(v.phase === 'judge' && !v.ready);
     ui.end.hidden = v.phase !== 'done';
     ui.again.disabled = !!v.again || !!v.peerGone;
+    ui.report.hidden = !!v.solo;
     if (v.phase !== s.phase) { s.phase = v.phase; if (v.phase === 'done') se('end'); }
     gallery(v);
     note();
@@ -83,6 +85,13 @@ export function resultScene(el) {
   act(q('skip'), () => sendVote(false));
   act(q('again'), () => sendAgain());
   act(q('home'), () => { leaveGame(); go('title'); });
+  act(ui.report, () => {
+    const my = ++s.asking;
+    ask(t('reportAsk'), { ok: t('reportOk'), cancel: t('cancel'), danger: true }).then(async (yes) => {
+      if (my !== s.asking || !yes) return;
+      if (await reportPeer()) go('title', { msg: 'reportDone' }); else toast(t('reportFail'), 2600);
+    });
+  }, { anyTime: true });
   onResize(() => { if (!el.hidden) show(); });
 
   return {
@@ -94,6 +103,7 @@ export function resultScene(el) {
       bgm('title');
       show();
     },
+    leave() { closeAsk(); s.asking++; },
     tick() {
       if (s.rev !== game.rev) { s.rev = game.rev; show(); } else note();
     },

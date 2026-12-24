@@ -136,9 +136,9 @@ h2 { font-size: 1.375rem; }
 .bar .btn.small { padding: 0.25rem 0.625rem; }
 .timer { min-width: 4.25rem; padding: 0.125rem 0.5rem; text-align: center; color: #fff; background: var(--line); border-radius: var(--radius); font-variant-numeric: tabular-nums; }
 .timer.hurry { background: var(--danger); }
-.scores { margin-left: auto; font-size: 0.8125rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.scores { margin-left: auto; font-size: 0.8125rem; font-weight: 700; line-height: 1.25; text-align: right; white-space: pre-line; font-variant-numeric: tabular-nums; }
 .sheet { display: flex; flex-direction: column; gap: 0.375rem; min-height: 0; padding: 0.375rem; background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); }
-.sheet.mine { flex: 1.5 1 0; }
+.sheet.mine { flex: 1.15 1 0; }   
 .sheet.other { flex: 1 1 0; }
 .toprow { display: flex; align-items: center; gap: 0.375rem; }
 .topic { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.25rem; }
@@ -165,6 +165,7 @@ h2 { font-size: 1.375rem; }
 #sc-result .card { display: flex; flex-direction: column; gap: 0.25rem; flex: none; }
 .scoreline { font-size: 1.125rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .note { min-height: 1.5rem; font-weight: 700; color: var(--rose); }
+.linkbtn { align-self: center; min-height: 2.75rem; min-width: 2.75rem; padding: 0 0.75rem; font: inherit; font-size: 0.8125rem; color: var(--muted); text-decoration: underline; background: transparent; border: 0; cursor: pointer; }
 .note.hurry { color: var(--danger); }
 .row2 { display: flex; gap: 0.5rem; margin-top: 0.375rem; }
 .row2 .btn { flex: 1; padding-left: 0.5rem; padding-right: 0.5rem; }
@@ -226,6 +227,7 @@ h2 { font-size: 1.375rem; }
     <b class="setno" data-set></b>
     <b class="timer" data-timer></b>
     <span class="scores" data-score></span>
+    <button class="tool" data-report data-t-label="report" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 5h11l-2.5 4L17 13H6"/></svg></button>
   </div>
   <div class="sheet mine">
     <div class="toprow">
@@ -259,6 +261,7 @@ h2 { font-size: 1.375rem; }
       <button class="btn big" data-again data-t="again"></button>
       <button class="btn" data-home data-t="home"></button>
     </div>
+    <button class="linkbtn" data-report data-t="reportLong" hidden></button>
   </div>
   <div class="gallery" data-gallery></div>
 </section>
@@ -413,6 +416,7 @@ const OPT_SHAPE = {
   mute: bool(false),
   bgm: int(0, 100, 60),
   se: int(0, 100, 80),
+  seat: str(64, ''),                     // 席の合鍵（この端末のしるし。「最初から」でも変えない＝ブロックがはずれないように）
   lang: str(12, ''),                     // 言語（''＝端末の言語）
 };
 return { SAVE_SHAPE, OPT_SHAPE };
@@ -1313,6 +1317,7 @@ const JA = {
   errVer: 'ゲームの版がちがうみたい。2人ともページを開きなおしてね',
   errNet: 'つながらなかったよ。電波をたしかめて、もう一度ためしてね',
   errMoved: 'ほかの画面で同じ部屋に入ったので、こちらは閉じたよ',
+  errMany: '部屋をつくりすぎたみたい。少し待ってから、もう一度ためしてね',
   errOffline: 'このページでは対戦できないよ。ひとりで練習してね',
   waitTitle: '友だちに伝えよう',
   waitText: '参加を待っています…',
@@ -1369,6 +1374,12 @@ const JA = {
   againWait: '相手を待っています…',
   againPeer: '相手が「もう一度」をえらんだよ',
   peerGone: '相手は部屋を出たよ',
+  report: '通報',
+  reportLong: 'この相手を通報',
+  reportAsk: 'この相手を通報する？\n\n・この対戦はここで終わるよ\n・この相手とは、もう同じ部屋にならないよ\n・相手が描いた絵が運営に送られるよ',
+  reportOk: '通報する',
+  reportDone: '通報したよ。この相手とは、もう同じ部屋にならないよ',
+  reportFail: 'つながっていなくて通報できなかったよ。もう一度ためしてね',
   home: 'ホーム',
   galMine: '自分',
   galPeer: '相手',
@@ -1643,6 +1654,11 @@ function forfeit(M, i, t) {
   else if (M.phase === 'result') { M.phase = 'done'; M.loser = i; M.end = t; }
   else if (M.phase === 'judge') { M.phase = 'done'; M.end = t; }
 }
+function walkout(M, i, t) {
+  if (M.gone[i]) return;
+  M.gone[i] = true;
+  if (M.phase !== 'done') { M.phase = 'done'; M.end = t; }
+}
 function view(M, i, t) {
   const p = M.players[i] || {}, q = M.players[1 - i] || {};
   return { phase: M.phase, i, round: M.round, score: M.score, left: Math.max(0, M.end - t), lead: Math.max(0, M.begin - t),
@@ -1650,7 +1666,7 @@ function view(M, i, t) {
     hit: !!p.hit, sent: !!p.first, available: !!q.first, solved: !!q.hit,
     history: M.history, loser: M.loser, ready: !!M.ready[i], again: !!M.again[i], peerAgain: !!M.again[1 - i], peerGone: !!M.gone[1 - i] };
 }
-return { RULE, shuffle, inkOf, newMatch, startRound, finishRound, tick, nextWake, setOnline, draw, finalArt, answer, vote, again, forfeit, view };
+return { RULE, shuffle, inkOf, newMatch, startRound, finishRound, tick, nextWake, setOnline, draw, finalArt, answer, vote, again, forfeit, walkout, view };
 })();
 // src/data/game.js
 __m["src/data/game.js"] = (function () {
@@ -1740,22 +1756,23 @@ function inviteUrl(code) {
   return `${web ? location.origin + location.pathname : `${NET.api}/`}?room=${code}`;
 }
 async function createRoom() {
-  if (!apiBase()) return '';
+  if (!apiBase()) return { err: 'errNet' };
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), 7000);
   try {
     const r = await fetch(`${apiBase()}/v1/rooms`, { method: 'POST', signal: ac.signal });
-    if (!r.ok) return '';
+    if (r.status === 429) return { err: 'errMany' };   // 1つの IP から作りすぎ
+    if (!r.ok) return { err: 'errNet' };
     const j = await r.json();
-    return typeof j.code === 'string' ? j.code : '';
+    return typeof j.code === 'string' ? { code: j.code } : { err: 'errNet' };
   } catch (e) {
-    return '';
+    return { err: 'errNet' };
   } finally {
     clearTimeout(timer);
   }
 }
 function makeLink(code, key, cb) {
-  const st = { ws: null, closed: false, ever: false, tries: 0, last: 0, pinged: 0, downAt: 0, timer: null, beat: null, peer: [], artRound: 0, round: 0, gal: [] };
+  const st = { told: null, ws: null, closed: false, ever: false, tries: 0, last: 0, pinged: 0, downAt: 0, timer: null, beat: null, peer: [], artRound: 0, round: 0, gal: [] };
   const url = `${apiBase().replace(/^http/, 'ws')}/v1/rooms/${code}/ws`;
   const now = () => performance.now();
   const isOpen = () => st.ws && st.ws.readyState === 1;
@@ -1802,6 +1819,7 @@ function makeLink(code, key, cb) {
   function on(m) {
     if (!m || typeof m.t !== 'string') return;
     if (m.t === 'err') { fail(m.err); return; }
+    if (m.t === 'reported') { if (st.told) st.told(true); return; }
     if (m.t === 'room') {
       st.ever = true; st.tries = 0;
       if (st.downAt) { st.downAt = 0; }
@@ -1849,6 +1867,13 @@ function makeLink(code, key, cb) {
     vote: (star) => tx({ t: 'vote', r: st.round, star: !!star }),
     again: () => tx({ t: 'again' }),
     leave() { tx({ t: 'leave' }); close(); },
+    report() {
+      return new Promise((resolve) => {
+        if (!tx({ t: 'report' })) { resolve(false); return; }
+        const timer = setTimeout(() => { st.told = null; resolve(false); }, 4000);
+        st.told = (ok) => { clearTimeout(timer); st.told = null; st.closed = true; close(); resolve(ok); };
+      });
+    },
   };
 }
 return { apiBase, inviteUrl, createRoom, makeLink };
@@ -1857,7 +1882,7 @@ return { apiBase, inviteUrl, createRoom, makeLink };
 __m["src/game/flow.js"] = (function () {
 const { go, current } = __m["src/core/scene.js"];
 const { onTick } = __m["src/core/loop.js"];
-const { data, markDirty, flush } = __m["src/core/save.js"];
+const { data, opt, markDirty, flush, saveOpt } = __m["src/core/save.js"];
 const { NET } = __m["src/data/net.js"];
 const { makeSolo } = __m["src/game/solo.js"];
 const { makeLink, createRoom } = __m["src/game/link.js"];
@@ -1905,14 +1930,14 @@ function startSolo(opts) {
   route();
 }
 function seatKey() {
-  if (!data.seatKey) {
+  if (!opt.seat) {
     const a = new Uint8Array(16);
     crypto.getRandomValues(a);
-    data.seatKey = Array.from(a, (x) => x.toString(16).padStart(2, '0')).join('');
-    markDirty();
+    opt.seat = data.seatKey || Array.from(a, (x) => x.toString(16).padStart(2, '0')).join('');
+    saveOpt();
   }
   const p = new URLSearchParams(location.search).get('p');   // 同じブラウザの2つのタブでためすとき：?p=2
-  return p ? `${data.seatKey}-${p.replace(/[^\w]/g, '').slice(0, 8)}` : data.seatKey;
+  return p ? `${opt.seat}-${p.replace(/[^\w]/g, '').slice(0, 8)}` : opt.seat;
 }
 function enterRoom(code) {
   reset('net', code);
@@ -1934,9 +1959,9 @@ function enterRoom(code) {
   });
 }
 async function hostRoom() {
-  const code = await createRoom();
-  if (!code) return 'errNet';
-  return enterRoom(code);
+  const r = await createRoom();
+  if (!r.code) return r.err;
+  return enterRoom(r.code);
 }
 function savedRoom() {
   return data.room && Date.now() - data.roomAt < NET.roomKeepMs ? data.room : '';
@@ -1955,6 +1980,13 @@ function demo(scene) {
   if (scene === 'result') { for (let n = 0; n < 5; n++) { guess(); t = M.end + 1; s.pump(); t = M.begin + 6000; s.pump(); } }
   game.at = now(); game.rev++;
 }
+async function reportPeer() {
+  const s = game.s;
+  if (!s || game.kind !== 'net' || game.net !== 'ok') return false;
+  if (!(await s.report())) return false;
+  if (game.s === s) { game.s = null; reset('', ''); forget(); }   // つなぎは、返事が来た時にもう閉じている
+  return true;
+}
 const sendDraw = (lines) => (game.s ? game.s.draw(lines) : false);
 const sendFinal = (lines) => { if (game.s && !game.demo) game.s.final(lines); };
 const sendAnswer = (w) => { if (game.s) game.s.answer(w); };
@@ -1966,7 +1998,7 @@ function debugState() {
   return { kind: game.kind, code: game.code, net: game.net, phase: v ? v.phase : '', round: v ? v.round : 0, view: v, left: timeLeft(), lead: leadLeft(),
     peer: game.peer.length, gallery: game.gallery.length, room: game.room, answer: m && m.players[1] ? m.players[1].word : null };
 }
-return { game, timeLeft, lockLeft, leadLeft, startSolo, enterRoom, hostRoom, savedRoom, leaveGame, demo, sendDraw, sendFinal, sendAnswer, sendVote, sendAgain, debugState };
+return { game, timeLeft, lockLeft, leadLeft, startSolo, enterRoom, hostRoom, savedRoom, leaveGame, demo, reportPeer, sendDraw, sendFinal, sendAnswer, sendVote, sendAgain, debugState };
 })();
 // src/game/qr.js
 __m["src/game/qr.js"] = (function () {
@@ -2181,14 +2213,14 @@ const { act } = __m["src/core/guard.js"];
 const { onResize } = __m["src/core/screen.js"];
 const { se, bgm } = __m["src/core/sound.js"];
 const { haptic, keepAwake } = __m["src/core/app.js"];
-const { ask, closeAsk } = __m["src/core/ui.js"];
+const { ask, closeAsk, toast } = __m["src/core/ui.js"];
 const { t, wordName } = __m["src/game/i18n.js"];
 const { makePad, showArt, fitBox } = __m["src/game/pad.js"];
-const { game, timeLeft, lockLeft, leadLeft, sendDraw, sendFinal, sendAnswer, leaveGame, demo } = __m["src/game/flow.js"];
+const { game, timeLeft, lockLeft, leadLeft, sendDraw, sendFinal, sendAnswer, leaveGame, reportPeer, demo } = __m["src/game/flow.js"];
 function playScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
   const ui = { set: q('set'), timer: q('timer'), score: q('score'), topic: q('topic'), ink: q('ink'), status: q('status'), hint: q('hint'),
-    ready: q('ready'), tools: q('tools'), choices: q('choices'), other: q('other'), boxMine: el.querySelector('[data-box="mine"]'), boxOther: el.querySelector('[data-box="other"]') };
+    ready: q('ready'), report: q('report'), tools: q('tools'), choices: q('choices'), other: q('other'), boxMine: el.querySelector('[data-box="mine"]'), boxOther: el.querySelector('[data-box="other"]') };
   const s = { rev: -1, peerRev: -1, mineRev: -1, round: 0, dirty: false, sentAt: -1e9, sentOnce: false, ow: 80, oh: 50, picked: -1, txt: {}, full: false, asking: 0, began: 0, net: 'ok' };
   const pad = makePad(q('mine'), { onChange: () => { if (!s.began) s.began = performance.now(); s.dirty = true; s.full = false; gauge(); }, onFull: () => { s.full = true; } });
   const put = (name, node, text) => { if (s.txt[name] !== text) { s.txt[name] = text; node.textContent = text; } };
@@ -2232,7 +2264,8 @@ function playScene(el) {
     if (v.round !== s.round) newRound(v);
     if (s.picked >= 0) { if (v.hit) se('ok'); else if (v.wrong.includes(s.picked)) se('ng'); if (v.hit || v.wrong.includes(s.picked)) s.picked = -1; }
     put('set', ui.set, t('setNo', v.round, RULE.rounds));
-    put('score', ui.score, v.solo ? `${t('score')} ${v.score[0]}` : `${t('me')} ${v.score[v.i]}｜${t('peer')} ${v.score[1 - v.i]}`);
+    put('score', ui.score, v.solo ? `${t('score')} ${v.score[0]}` : `${t('me')} ${v.score[v.i]}\n${t('peer')} ${v.score[1 - v.i]}`);
+    ui.report.hidden = !!v.solo;
   };
   const send = () => {
     const v = game.view, now = performance.now();
@@ -2247,6 +2280,13 @@ function playScene(el) {
     ask(t(solo ? 'quitSolo' : 'quitAsk'), { ok: t('quitOk'), cancel: t('quitNo'), danger: !solo }).then((yes) => {
       if (my !== s.asking || !yes) return;
       leaveGame(); go('title');
+    });
+  }, { anyTime: true });
+  act(ui.report, () => {
+    const my = ++s.asking;
+    ask(t('reportAsk'), { ok: t('reportOk'), cancel: t('cancel'), danger: true }).then(async (yes) => {
+      if (my !== s.asking || !yes) return;
+      if (await reportPeer()) go('title', { msg: 'reportDone' }); else toast(t('reportFail'), 2600);
     });
   }, { anyTime: true });
   return {
@@ -2296,12 +2336,13 @@ const { onResize } = __m["src/core/screen.js"];
 const { se, bgm } = __m["src/core/sound.js"];
 const { t, wordName } = __m["src/game/i18n.js"];
 const { showArt, fitBox } = __m["src/game/pad.js"];
-const { game, timeLeft, sendVote, sendAgain, leaveGame, demo } = __m["src/game/flow.js"];
+const { game, timeLeft, sendVote, sendAgain, leaveGame, reportPeer, demo } = __m["src/game/flow.js"];
+const { ask, closeAsk, toast } = __m["src/core/ui.js"];
 const GAP = 8, PAD = 8, HEAD = 20;   // 作品のならびのすきま・1枚のふち・見出しの高さ（game.css の .gallery と同じ）
 function resultScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
-  const ui = { title: q('title'), score: q('score'), word: q('word'), gain: q('gain'), note: q('note'), judge: q('judge'), end: q('end'), again: q('again'), gallery: q('gallery') };
-  const s = { rev: -1, galKey: '', note: '', phase: '' };
+  const ui = { title: q('title'), score: q('score'), word: q('word'), gain: q('gain'), note: q('note'), judge: q('judge'), end: q('end'), again: q('again'), report: q('report'), gallery: q('gallery') };
+  const s = { rev: -1, galKey: '', note: '', phase: '', asking: 0 };
   const titleOf = (v) => {
     const i = v.i, me = v.score[i], you = v.score[1 - i];
     if (v.phase === 'result') return t('resSet', v.round);
@@ -2343,6 +2384,7 @@ function resultScene(el) {
     ui.judge.hidden = !(v.phase === 'judge' && !v.ready);
     ui.end.hidden = v.phase !== 'done';
     ui.again.disabled = !!v.again || !!v.peerGone;
+    ui.report.hidden = !!v.solo;
     if (v.phase !== s.phase) { s.phase = v.phase; if (v.phase === 'done') se('end'); }
     gallery(v);
     note();
@@ -2363,6 +2405,13 @@ function resultScene(el) {
   act(q('skip'), () => sendVote(false));
   act(q('again'), () => sendAgain());
   act(q('home'), () => { leaveGame(); go('title'); });
+  act(ui.report, () => {
+    const my = ++s.asking;
+    ask(t('reportAsk'), { ok: t('reportOk'), cancel: t('cancel'), danger: true }).then(async (yes) => {
+      if (my !== s.asking || !yes) return;
+      if (await reportPeer()) go('title', { msg: 'reportDone' }); else toast(t('reportFail'), 2600);
+    });
+  }, { anyTime: true });
   onResize(() => { if (!el.hidden) show(); });
   return {
     el,
@@ -2373,6 +2422,7 @@ function resultScene(el) {
       bgm('title');
       show();
     },
+    leave() { closeAsk(); s.asking++; },
     tick() {
       if (s.rev !== game.rev) { s.rev = game.rev; show(); } else note();
     },

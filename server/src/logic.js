@@ -1,7 +1,7 @@
 // 部屋のきまり（通信も保存もしない・ここだけでテストできる）。試合のきまりは src/rules/match.js
 // 部屋：{ v, code, made, seen, closed, seats:[席, 席], M（試合。2人そろうまで null） }
-// 席：null か { key（合鍵）, ver, on（つながっている）, gone（試合のあとで出た） }。席0は部屋を作った人
-import { newMatch, startRound, setOnline, forfeit } from '../../src/rules/match.js';
+// 席：null か { key（合鍵）, h（合鍵のハッシュ。通報とブロック用）, ver, on（つながっている）, gone（試合のあとで出た）, told（通報した） }。席0は部屋を作った人
+import { newMatch, startRound, setOnline, forfeit, walkout } from '../../src/rules/match.js';
 
 export const LIMIT = {
   idleMs: 15 * 60e3,    // だれもいないまま この間たったら部屋を消す
@@ -23,7 +23,7 @@ function begin(room, now, rand) {
 }
 
 // 入る：同じ合鍵なら同じ席にもどる。あいていれば座る。試合が始まったあとは新しい人は入れない。版がちがえば入れない
-export function join(room, { key, ver }, now, rand) {
+export function join(room, { key, ver, h = '' }, now, rand) {
   if (typeof key !== 'string' || !/^[\w-]{16,64}$/.test(key) || typeof ver !== 'string' || ver.length > 16) return { err: 'key' };
   if (room.closed) return { err: 'none' };
   let seat = room.seats.findIndex((s) => s && s.key === key);
@@ -38,7 +38,7 @@ export function join(room, { key, ver }, now, rand) {
     if (first && first.ver !== ver) return { err: 'ver' };
     seat = room.seats.findIndex((s) => !s);
     if (seat < 0) return { err: 'full' };
-    room.seats[seat] = { key, ver, on: true };
+    room.seats[seat] = { key, h, ver, on: true };
   }
   room.seen = now;
   if (room.M) setOnline(room.M, seat, true, now);
@@ -59,6 +59,17 @@ export function drop(room, seat, now, leave = false) {
     room.seats[seat] = null;
     if (seat === 0 || !room.seats.some(Boolean)) room.closed = true;
   }
+}
+
+// 通報して出る：試合はその場で終わり（勝ち負けなし）。その席にはもどれない。1つの席から通報は1回
+export function report(room, seat, now) {
+  const s = room.seats[seat];
+  if (!s || !room.M || s.told) return false;
+  room.seen = now;
+  s.told = true; s.gone = true; s.on = false;
+  walkout(room.M, seat, now);
+  if (room.seats.every((x) => !x || x.gone)) room.closed = true;
+  return true;
 }
 
 export const empty = (room) => room.seats.every((s) => !s || !s.on);

@@ -59,7 +59,9 @@
 | src/game/game.css | 見た目（スケッチブックと文具・色は :root の変数） |
 | server/src/index.js | サーバーの入口（/v1/health・POST /v1/rooms・/v1/rooms/<コード>/ws・ほかはゲームのページ） |
 | server/src/room.js | 部屋（Durable Object）：通信と保存だけ。便りの前にかならず時計を進める・目ざまし（alarm） |
-| server/src/logic.js | 部屋のきまり（席・入る・切れる・出る・片づけ） |
+| server/src/logic.js | 部屋のきまり（席・入る・切れる・出る・通報・片づけ） |
+| server/src/guard.js | 見張り番（Durable Object・全体で1つ・SQLite）：通報の記録・ブロック・部屋を作る回数の上限 |
+| server/src/hash.js | 合鍵や IP を、もとにもどせない短い字にする |
 | server/tools/public.mjs・wrangler.toml | ゲームの index.html を server/public に写す・サーバーの設定（kakiate-api） |
 | tools/build.mjs（197） | ビルド |
 | tools/shot.py（132） | スクショと見た目の点検（道具の見本・serve・launch・open_page・page_errors をほかの道具も使う） |
@@ -88,7 +90,10 @@ title（ホーム）・wait（待合）・play（対戦）・result（途中結�
 - 時計と採点はサーバー。ゲームは「見せる形」（match.js の view）を受けて描くだけ。残りの秒は届いた時刻からこの端末で数える
 - 便り（JSON）：受ける room・s・art（相手の絵：足した線だけ／入り直しは full と mine）・gal（作品）・err／送る hello（合鍵と版）・ping・draw（絵まるごと・約2秒ごと）・fin（セットの終わりの絵）・ans・vote・again・leave
 - 招待：待合に QR（中身は link.js の inviteUrl＝`<遊ぶページ>?room=<コード>`）。その住所で開くと、1回だけそのまま部屋に入り、住所から ?room= を外す（index.js）
-- 席の合鍵はセーブ（seatKey）。部屋のコードもセーブ（room・15分）→ リロードしても「対戦にもどる」
+- **通報とブロック**：対戦の画面の旗と、結果の「この相手を通報」→ 確かめの窓 → report の便り。サーバーは通報された人の絵だけを見張り番に残し、2人の合鍵のハッシュの組をブロックにして、試合を終える（match.js の walkout＝勝ち負けなし）。通報した人はホームへ・された人には「相手は部屋を出たよ」だけ。ブロックの2人は、どちらの部屋でもいっしょにならない（入ろうとすると「いっぱい」）。通報は90日で消す
+- **部屋を作る回数**：1つの IP から1分に30・1日に300まで（こえると 429 →「部屋をつくりすぎたみたい」）。wrangler.toml の vars ROOMS_PER_MIN・ROOMS_PER_DAY で変えられる
+- 管理の入口：GET /v1/admin/reports（?id= で1件と絵）。ヘッダー Authorization: Bearer <Worker の秘密 ADMIN_KEY>。秘密を入れるまで閉じている（管理ページはまだない）
+- 席の合鍵は設定（opt.seat。「最初から」でも変わらない）。部屋のコードもセーブ（room・15分）→ リロードしても「対戦にもどる」
 - 保存は3つ（room・art・gal）に分ける。絵のたびに書くのは art だけ
 - つながっているかは ping（5秒ごと・サーバーは部屋を起こさずに自動で返事）。12秒来なければ「切れた」にしてつなぎを閉じる（4008・生きていればつなぎ直してくる）。電波が切れても閉じる知らせは来ないことがあるため（room.js の silent）
 - 同じ席にほかの画面が入ると、古いつなぎは 4009 で切られ、古い画面はつなぎ直さずにホームへ（席の取り合いをしない・部屋のコードは消さない）
@@ -108,4 +113,4 @@ title（ホーム）・wait（待合）・play（対戦）・result（途中結�
 - `npm test`（きまり・部屋・招待コード・ひな形の部品）・`node tools/build.mjs --check`
 - `python3 tools/shot.py --sizes all`・`python3 tools/mash.py 20`・`python3 tools/savecheck.py`・`python3 tools/perf.py`
 - `python3 tools/solocheck.py`：ひとり練習の通し（約1分）
-- 通信：`cd server && npm i && npm run public && npx wrangler dev --port 8799`（run_in_background で・ゲームを直したら npm run public をもう一度）→ `node tools/roomtest.mjs`（約50秒。`--slow` をつけると、残り1秒の答え・インクいっぱいの絵の通信の量・電波が切れたふりも＝約2分半）・`python3 tools/paircheck.py`（2つの画面）
+- 通信：`cd server && npm i && npm run public && npx wrangler dev --port 8799`（run_in_background で・ゲームを直したら npm run public をもう一度）→ `node tools/roomtest.mjs`（約1分。手元のサーバーを `--var ADMIN_KEY:devkey` つきで動かすと管理の入口も見る。`--slow` をつけると、残り1秒の答え・インクいっぱいの絵の通信の量・電波が切れたふり・部屋を作る回数の上限も＝約2分半。そのあと1分は部屋を作れない）・`python3 tools/paircheck.py`（2つの画面）

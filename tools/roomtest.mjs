@@ -66,9 +66,9 @@ async function playRound(a, b, n) {
 // ---- 1 入口
 assert.deepEqual(await (await fetch(`${BASE}/v1/health`)).json(), { ok: true, v: 1 });
 assert.equal((await fetch(`${BASE}/v1/nothing`)).status, 404);
-const codes = new Set(); for (let i = 0; i < 20; i++) codes.add(await newRoom());
-assert.equal(codes.size, 20); for (const c of codes) assert.match(c, /^[A-HJKMNP-Z2-9]{5}$/);
-ok('入口・コード20こがかぶらない');
+const codes = new Set(); for (let i = 0; i < 8; i++) codes.add(await newRoom());
+assert.equal(codes.size, 8); for (const c of codes) assert.match(c, /^[A-HJKMNP-Z2-9]{5}$/);
+ok('入口・コード8こがかぶらない');
 
 // ---- 2 ない部屋・形のちがうコード
 const ghost = await new Client('ZZZZ9', key('x')).open(); await ghost.until((c) => c.err === 'none', 3000, 'ない部屋');
@@ -203,6 +203,52 @@ await a.until((c) => c.s.phase === 'result', 3000, 'つなぎ直しのあとの�
 assert.deepEqual(a.s.score, b.s.score); assert.deepEqual(a.gal[0], b.gal[0]);
 ok('12回 切ってつなぎ直しても、2人の試合と絵が同じ');
 
+// ---- 6d 通報とブロック（管理の入口は、手元のサーバーを --var ADMIN_KEY:devkey で動かしたときだけ見る）
+a.tx({ t: 'leave' }); b.tx({ t: 'leave' }); await sleep(200);
+const run = `${Date.now().toString(36)}`.padStart(8, 'r');
+const kp = (c) => `${c}`.repeat(24) + run;   // この回だけの合鍵（前の回のブロックがのこっていても通る）
+code = await newRoom();
+let p = await new Client(code, kp('p')).open(); await p.until((c) => c.room);
+let q = await new Client(code, kp('q')).open();
+await p.until((c) => c.s && c.s.phase === 'play'); await q.until((c) => c.s && c.s.phase === 'play');
+await afterLead(p);
+const BAD = [[1, 30, 30, 300, 200], [2, 300, 30, 30, 200]];
+q.tx({ t: 'draw', r: 1, lines: BAD }); p.tx({ t: 'draw', r: 1, lines: LINE });
+await p.until((c) => c.art && c.art.length === 2, 3000, '相手の絵');
+for (let i = 0; i < 5; i++) p.tx({ t: 'report' });   // 連打
+await p.until((c) => c.msgs.some((m) => m.t === 'reported'), 4000, '通報の返事');
+await p.until((c) => c.closed, 3000, '通報した人のつなぎは閉じる');
+await q.until((c) => c.s.phase === 'done' && c.s.peerGone && c.s.loser === null, 3000, '通報された人には「相手が出た」だけ');
+assert.ok(!q.msgs.some((m) => JSON.stringify(m).includes('report')));
+const pBack = await new Client(code, kp('p')).open(); await pBack.until((c) => c.err === 'none', 3000);
+q.tx({ t: 'leave' }); await sleep(200);
+ok('通報：試合が終わる・通報された人には通報と伝えない・連打しても1回');
+
+code = await newRoom();
+p = await new Client(code, kp('p')).open(); await p.until((c) => c.room);
+q = await new Client(code, kp('q')).open(); await q.until((c) => c.err === 'full', 3000, 'ブロックした相手');
+const third = await new Client(code, kp('t')).open();
+await p.until((c) => c.s && c.s.phase === 'play', 3000, 'ほかの人とは遊べる');
+p.tx({ t: 'leave' }); third.tx({ t: 'leave' }); await sleep(200);
+code = await newRoom();
+q = await new Client(code, kp('q')).open(); await q.until((c) => c.room);
+p = await new Client(code, kp('p')).open(); await p.until((c) => c.err === 'full', 3000, 'ブロックされた側の部屋にも入れない');
+q.tx({ t: 'leave' }); await sleep(200);
+ok('ブロック：通報した人とされた人は、どちらの部屋でも いっしょにならない');
+
+assert.equal((await fetch(`${BASE}/v1/admin/reports`)).status, 404);
+assert.equal((await fetch(`${BASE}/v1/admin/reports`, { headers: { Authorization: 'Bearer wrong' } })).status, 404);
+const adm = await fetch(`${BASE}/v1/admin/reports`, { headers: { Authorization: 'Bearer devkey' } });
+if (adm.status === 200) {
+  const list = await adm.json(), top = list.reports[0];
+  assert.ok(top && top.round === 1 && top.by && top.who && top.by !== top.who && !JSON.stringify(list).includes(run));   // 合鍵そのものは残さない
+  const one = await (await fetch(`${BASE}/v1/admin/reports?id=${top.id}`, { headers: { Authorization: 'Bearer devkey' } })).json();
+  assert.deepEqual(one.art.now, BAD);   // 残るのは通報された人の絵だけ
+  assert.ok(!JSON.stringify(one.art).includes(JSON.stringify(LINE[0])));
+  ok('管理の入口：合言葉がないと見えない・通報された絵だけが残る');
+} else console.log('   （管理の入口は閉じている＝ADMIN_KEY なし。とばした）');
+({ code, a, b } = await pair());
+
 // ---- 7 通信の量（1試合・1人ぶん）
 console.log(`通信の量：1試合と再戦の始まりまでで 送り ${(match1.up / 1024).toFixed(1)}KB・受け ${(match1.down / 1024).toFixed(1)}KB（この確かめは絵が小さい）`);
 a.tx({ t: 'leave' }); b.tx({ t: 'leave' }); await sleep(200);
@@ -243,6 +289,12 @@ if (process.argv.includes('--slow')) {
   assert.ok(noticed > 7000 && noticed < 17000 && lost > 15000 && lost < 26000);
   ok('閉じる知らせがなくても、便りが止まれば切れたとみなす');
   a.tx({ t: 'leave' }); await sleep(200);
+
+  // 部屋を作る回数の上限（1分に30）：こえると 429。※このあと1分は、この IP から部屋を作れない
+  let made = 0, st429 = 0;
+  for (let i = 0; i < 40 && !st429; i++) { const r = await fetch(`${BASE}/v1/rooms`, { method: 'POST' }); if (r.status === 429) st429 = (await r.json()).err; else made++; }
+  assert.equal(st429, 'many'); assert.ok(made <= 30);
+  ok(`部屋を作りすぎると止まる（この1分で あと ${made}こ 作れた）`);
 }
 console.log('部屋の確かめ：ぜんぶ OK');
 process.exit(0);

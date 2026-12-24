@@ -7,7 +7,7 @@
 import asyncio, pathlib, sys
 from PIL import Image
 from playwright.async_api import async_playwright
-from shot import ROOT, launch, page_errors
+from shot import ROOT, CHECK, launch, page_errors
 from solocheck import stroke, wait_for
 
 K = '() => __hina.kaki()'
@@ -119,6 +119,40 @@ async def main(webkit, out, base):
         await C2.click('#b-resume')
         await wait_for(C2, "() => { const k = __hina.kaki(); return (k.phase === 'result' || k.phase === 'play') && k.view.history.length === 1 && k.gallery === 1 && k.view.score[1] > 100; }", 6000)
         bad += await page_errors(C, 'C'); bad += await page_errors(C2, 'C2')
+        # 通報：対戦の画面の旗 → 確かめの窓 → 通報した人はホームへ・された人には「相手は部屋を出たよ」だけ → そのあと同じ部屋に入れない
+        await A.evaluate("() => __hina.go('title')"); await wait_for(A, "() => __hina.scene() === 'title' && __hina.kaki().kind === ''", 3000)   # ホームに行くと試合を出る
+        D = await boot(b, base, 360, 640)
+        await A.wait_for_timeout(300); await A.click('#b-make')
+        await wait_for(A, "() => __hina.scene() === 'wait' && __hina.kaki().code.length === 5 && !!__hina.kaki().room")
+        code3 = (await A.evaluate(K))['code']
+        await D.fill('#in-code', code3); await D.press('#in-code', 'Enter')   # キーボードの「開く」でも参加
+        for pg in (A, D): await wait_for(pg, "() => { const k = __hina.kaki(); return k.phase === 'play' && k.lead <= 0; }", 12000)
+        boxA = await A.locator('[data-mine]').bounding_box()
+        await stroke(A, boxA, [(0.2, 0.2), (0.8, 0.8), (0.2, 0.8)])
+        await wait_for(D, '() => __hina.kaki().peer > 0', 5000)
+        await D.wait_for_timeout(200); await D.screenshot(path=str(out / 'pair-report.png'))
+        r = await D.evaluate(CHECK)
+        if r['over'] or r['small'] or r['clip']: bad.append(f'通報の旗のある画面（360x640）の見た目 {r}')
+        await D.click('#sc-play [data-report]')
+        if '通報' not in await D.locator('#dialog [data-text]').inner_text(): bad.append('通報の確かめの窓が出ない')
+        await D.click('#dialog [data-ok]')
+        await wait_for(D, "() => __hina.scene() === 'title' && __hina.kaki().kind === ''", 6000)
+        if '通報したよ' not in await D.locator('#t-msg').inner_text(): bad.append('通報したあとの知らせが出ない')
+        if not await D.locator('#b-resume').is_hidden(): bad.append('通報したあとも「対戦にもどる」が出ている')
+        await wait_for(A, "() => { const k = __hina.kaki(); return k.phase === 'done' && k.view.peerGone && k.view.loser === null; }", 4000)
+        await A.wait_for_timeout(300)
+        if '通報' in await A.locator('#sc-result .card [data-note]').inner_text(): bad.append('通報された人に通報と伝えている')
+        if await A.locator('#sc-result [data-report]').is_hidden(): bad.append('結果の画面に通報のボタンがない')
+        r = await A.evaluate(CHECK)
+        if r['over'] or r['small'] or r['clip']: bad.append(f'結果の画面の見た目 {r}')
+        await A.click('[data-home]'); await wait_for(A, "() => __hina.scene() === 'title'", 3000)
+        await A.wait_for_timeout(300); await A.click('#b-make')
+        await wait_for(A, "() => __hina.scene() === 'wait' && __hina.kaki().code.length === 5 && !!__hina.kaki().room")
+        code4 = (await A.evaluate(K))['code']
+        await D.fill('#in-code', code4); await D.click('#b-join')
+        await wait_for(D, "() => document.querySelector('#t-msg').textContent.includes('いっぱい')", 6000)
+        if await D.evaluate("() => __hina.scene()") != 'title': bad.append('ブロックした相手の部屋に入れてしまった')
+        bad += await page_errors(D, 'D')
         for pg, who in ((A, 'A'), (B, 'B')): bad += await page_errors(pg, who)
         await b.close()
     ims = [Image.open(out / f'pair-{n}.png') for n in ('a', 'b', 'result', 'done')]

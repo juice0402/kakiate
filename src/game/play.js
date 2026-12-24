@@ -7,15 +7,15 @@ import { act } from '../core/guard.js';
 import { onResize } from '../core/screen.js';
 import { se, bgm } from '../core/sound.js';
 import { haptic, keepAwake } from '../core/app.js';
-import { ask, closeAsk } from '../core/ui.js';
+import { ask, closeAsk, toast } from '../core/ui.js';
 import { t, wordName } from './i18n.js';
 import { makePad, showArt, fitBox } from './pad.js';
-import { game, timeLeft, lockLeft, leadLeft, sendDraw, sendFinal, sendAnswer, leaveGame, demo } from './flow.js';
+import { game, timeLeft, lockLeft, leadLeft, sendDraw, sendFinal, sendAnswer, leaveGame, reportPeer, demo } from './flow.js';
 
 export function playScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
   const ui = { set: q('set'), timer: q('timer'), score: q('score'), topic: q('topic'), ink: q('ink'), status: q('status'), hint: q('hint'),
-    ready: q('ready'), tools: q('tools'), choices: q('choices'), other: q('other'), boxMine: el.querySelector('[data-box="mine"]'), boxOther: el.querySelector('[data-box="other"]') };
+    ready: q('ready'), report: q('report'), tools: q('tools'), choices: q('choices'), other: q('other'), boxMine: el.querySelector('[data-box="mine"]'), boxOther: el.querySelector('[data-box="other"]') };
   const s = { rev: -1, peerRev: -1, mineRev: -1, round: 0, dirty: false, sentAt: -1e9, sentOnce: false, ow: 80, oh: 50, picked: -1, txt: {}, full: false, asking: 0, began: 0, net: 'ok' };
   const pad = makePad(q('mine'), { onChange: () => { if (!s.began) s.began = performance.now(); s.dirty = true; s.full = false; gauge(); }, onFull: () => { s.full = true; } });
 
@@ -69,7 +69,8 @@ export function playScene(el) {
     if (v.round !== s.round) newRound(v);
     if (s.picked >= 0) { if (v.hit) se('ok'); else if (v.wrong.includes(s.picked)) se('ng'); if (v.hit || v.wrong.includes(s.picked)) s.picked = -1; }
     put('set', ui.set, t('setNo', v.round, RULE.rounds));
-    put('score', ui.score, v.solo ? `${t('score')} ${v.score[0]}` : `${t('me')} ${v.score[v.i]}｜${t('peer')} ${v.score[1 - v.i]}`);
+    put('score', ui.score, v.solo ? `${t('score')} ${v.score[0]}` : `${t('me')} ${v.score[v.i]}\n${t('peer')} ${v.score[1 - v.i]}`);
+    ui.report.hidden = !!v.solo;
   };
 
   // 約2秒ごとに絵を送る。はじめの1回は「描いた」と数えるインクになって、描きはじめから1秒たってから
@@ -87,6 +88,15 @@ export function playScene(el) {
     ask(t(solo ? 'quitSolo' : 'quitAsk'), { ok: t('quitOk'), cancel: t('quitNo'), danger: !solo }).then((yes) => {
       if (my !== s.asking || !yes) return;
       leaveGame(); go('title');
+    });
+  }, { anyTime: true });
+
+  // 通報：確かめてから。届いたらホームへ（相手には「部屋を出た」とだけ伝わる）
+  act(ui.report, () => {
+    const my = ++s.asking;
+    ask(t('reportAsk'), { ok: t('reportOk'), cancel: t('cancel'), danger: true }).then(async (yes) => {
+      if (my !== s.asking || !yes) return;
+      if (await reportPeer()) go('title', { msg: 'reportDone' }); else toast(t('reportFail'), 2600);
     });
   }, { anyTime: true });
 
