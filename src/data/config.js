@@ -1,8 +1,8 @@
 // ゲームの設定（ひな形の部品がここを見る）。新しいゲームは id と name を tools/new-game.mjs が入れかえる
 export const CONFIG = {
   id: 'kakiate',            // 記号（英小文字・数字）。セーブのキーの頭（<id>.v<版>）
-  name: 'かきあて！お絵描きバトル',        // ゲームの名前
-  search: 'かきあて！お絵描きバトルの試しのページ。2人で同時に絵を描いて、相手の絵が何かを6つの中から当てるお絵描きクイズの対戦ゲーム。スマホを縦に持って指で描く。このページではひとり練習が遊べる。',   // 試しのページの説明（tools/build.mjs --artifact）
+  name: 'ギスるバトル',        // ゲームの名前
+  search: 'ギスるバトルの試しのページ。2人で同時に絵を描いて、相手の絵が何かを字で当てる「お絵描きバトル」と、線を引いてパックをはね返す「お絵描きホッケー」の対戦ゲーム。スマホを縦に持って指で描く。このページではひとり練習が遊べる。',   // 試しのページの説明（tools/build.mjs --artifact）
   saveVersion: 1,            // セーブの版。形を変えたら1つ上げて src/data/save-migrate.js に移しかえを足す
   orientation: 'portrait',   // 'portrait'（縦）・'landscape'（横）・'both'
   input: ['tap'],            // 使う操作：'tap'（いつも）・'stick'（左下のスティック）・'swipe'

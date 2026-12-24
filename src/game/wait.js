@@ -34,7 +34,8 @@ export function waitScene(el) {
     q('lobby-title').textContent = t(paired ? 'lobbyTitle' : 'waitTitle');
     stateEl.textContent = t(paired ? (mine ? 'lobbyWaiting' : 'lobbyGuide')
       : game.net === 'retry' ? 'netRetry' : r && r.n >= 2 ? 'waitPeer' : 'waitText');
-    q('ice-guide').hidden = !paired || !hockey;
+    q('ice-guide').hidden = !r || !hockey;
+    q('draw-guide').hidden = !r || hockey;   // えらんだ遊びのひとこと（相手が来る前から見せる）
     if (!paired) return;
     for (const [el, ok] of [[q('self-state'), mine], [q('peer-state'), r.ready[1 - r.you]]]) {
       el.textContent = t(ok ? 'lobbyReady' : 'lobbyBusy');

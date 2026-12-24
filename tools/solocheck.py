@@ -13,7 +13,7 @@ async def wait_for(pg, js, ms=15000):
 
 async def stroke(pg, box, pts):
     # leadは毎回時計から算出。次の画面更新で「よーい」が消え、描画を受け付けてから指を置く。
-    await wait_for(pg, """() => document.querySelector("[data-ready]").hidden && !document.querySelector("[data-ans]").disabled""", 3000)
+    await wait_for(pg, """() => document.querySelector("[data-ready]").hidden""", 3000)
     x0, y0 = box['x'] + box['width'] * pts[0][0], box['y'] + box['height'] * pts[0][1]
     await pg.mouse.move(x0, y0); await pg.mouse.down()
     for fx, fy in pts[1:]:
@@ -36,6 +36,11 @@ async def main(webkit, out):
             await stroke(pg, box, [(0.2, 0.3), (0.5, 0.15), (0.8, 0.3), (0.8, 0.8), (0.2, 0.8), (0.2, 0.3)])
             await stroke(pg, box, [(0.45, 0.8), (0.45, 0.55), (0.58, 0.55), (0.58, 0.8)])
             if await pg.locator('[data-ink],[data-timer]').count(): bad.append('旧ゲージが残っている')
+            # 幕：セットのはじめは相手の側がかくれていて、答えの欄は使えない（10秒で開く）
+            if n == 1:
+                if await pg.locator('[data-curtain].open').count() or not await pg.locator('[data-ans]').is_disabled(): bad.append('はじめの幕が出ていない')
+                await pg.screenshot(path=str(out / 'solo-curtain.png'))
+            await wait_for(pg, "() => document.querySelector('[data-curtain]').classList.contains('open') && !document.querySelector('[data-ans]').disabled", 14000)
             await wait_for(pg, '() => __hina.kaki().view.sent', 3000)   # はじめの絵は すぐ送る
             k = await pg.evaluate(K)
             if not (k['view']['available'] and k['peer'] > 0): bad.append(f'セット{n}：見本の絵が出ていない')
@@ -48,8 +53,9 @@ async def main(webkit, out):
                 await pg.fill('[data-ans]', 'バイオリン'); await pg.press('[data-ans]', 'Enter')
                 await wait_for(pg, '() => __hina.kaki().view.miss === 1', 2000)
                 await pg.wait_for_timeout(120)
-                said = await pg.locator('[data-said]').inner_text()
-                if 'ばいおりん' not in said: bad.append(f'自分のまちがいが出ない（{said}）')
+                st = await pg.locator('[data-status]').inner_text()
+                if 'ちがう' not in st: bad.append(f'まちがいの知らせが出ない（{st}）')
+                if await pg.locator('[data-said]').count(): bad.append('まちがえた答えのならびが残っている')
                 if await pg.input_value('[data-ans]') != '': bad.append('送ったあと、欄が空になっていない')
                 await pg.screenshot(path=str(out / 'solo-miss.png'))
             await pg.fill('[data-ans]', k['answer'])
