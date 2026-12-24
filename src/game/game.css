@@ -91,8 +91,9 @@ h2 { font-size: 1.375rem; }
 .curtain.open i { transition: transform 0.7s cubic-bezier(0.6, 0, 0.3, 1); }
 .curtain.open i:first-of-type { transform: translateX(-101%); }
 .curtain.open i:last-of-type { transform: translateX(101%); }
-.curtain.open p, .curtain.open::before { opacity: 0; transition: opacity 0.2s; }
-@media (prefers-reduced-motion: reduce) { .curtain.open, .curtain.open i, .curtain.open p { transition: none; } }
+.curtain.open p { opacity: 0; transition: opacity 0.15s; }
+.curtain.open::before { opacity: 0; transition: opacity 0.2s 0.5s; }   /* 上のひだは、幕が開ききるころに消える */
+@media (prefers-reduced-motion: reduce) { .curtain.open, .curtain.open i, .curtain.open p, .curtain.open::before { transition: none; } }
 
 /* キーボードが出ている間：見えている所（--kb-h）に合わせて、相手の絵と答えの欄だけにする（自分の紙はかくれる） */
 #sc-play.typing { position: fixed; z-index: 5; left: 50%; top: var(--kb-top, 0px); width: 100%; max-width: var(--maxw); height: var(--kb-h, 100%); transform: translateX(-50%); padding: calc(var(--sa-t) + 0.5rem) calc(var(--sa-r) + 1rem) 0.5rem calc(var(--sa-l) + 1rem); background: var(--bg); }
