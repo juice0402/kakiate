@@ -6,6 +6,7 @@
 ## 持ち場（さわっている所・1行ずつ足す。終わったら自分の行を消す）
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
+| GPT | スマホ画面・文具の装飾 | src/index.html・src/data/config.js・src/mobile.css・index.html（自動） | gpt/mobile-sketchbook | 12/24 |
 | Claude | 字で答える（かな）・ヒント・同じ基本点・星は点なし | src/rules・src/game・src/data/lang・server・tools | claude/free-input | 12/24 |
 
 ## 受けわたし（次の人へ・1行ずつ足す）
