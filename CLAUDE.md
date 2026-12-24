@@ -1,6 +1,6 @@
 # かきあて！お絵描きバトル（kakiate）
 
-**作業の前に docs/WORK.md を読む・書く**（GPT との共同の作業場＝プロジェクトの claude/code-rules.md の I。大事な所は docs/GUARD.md）。
+**作業の前に docs/WORK.md を読み、開いている PR の一覧を見る**（GPT との共同の作業場＝プロジェクトの claude/code-rules.md の I。持ち場と受けわたしは PR の題・本文の「さわるファイル」「受けわたし」で見る・作業を始めたら早めに PR を出す・WORK.md には PR ごとに書かない。大事な所は docs/GUARD.md）。
 
 担当のチャットは【kakiate】。ひな形 v1.2 から作った（juice0402/game-hinagata）。企画と決まりはプロジェクトの資料（claude/kakiate-game-idea.md）。
 
