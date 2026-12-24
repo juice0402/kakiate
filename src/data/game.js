@@ -3,5 +3,3 @@
 export const PEN = { colors: ['#20264a', '#ff496c', '#3f7dff', '#14b78b', '#ffb522', '#ffffff'], width: 6, eraser: 24, minMove: 3 };
 // ひとり練習：見本の絵は2秒ごとに少しずつ出る（steps 回でできあがり）
 export const SOLO = { stepMs: 2000, steps: 6 };
-// 途中結果などで、残りの秒が小さいときに字を目立たせる
-export const HURRY_SEC = 10;

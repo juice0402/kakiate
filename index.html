@@ -134,18 +134,12 @@ h2 { font-size: 1.375rem; }
 #sc-play { gap: 0.375rem; }
 .bar { display: flex; align-items: center; gap: 0.5rem; }
 .bar .btn.small { padding: 0.25rem 0.625rem; }
-.timer { min-width: 4.25rem; padding: 0.125rem 0.5rem; text-align: center; color: #fff; background: var(--line); border-radius: var(--radius); font-variant-numeric: tabular-nums; }
-.timer.hurry { background: var(--danger); }
-.scores { margin-left: auto; font-size: 0.8125rem; font-weight: 700; line-height: 1.25; text-align: right; white-space: pre-line; font-variant-numeric: tabular-nums; }
 .sheet { display: flex; flex-direction: column; gap: 0.375rem; min-height: 0; padding: 0.375rem; background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); }
 .sheet.other { flex: 1 1 0; }
 .sheet.mine { flex: 1.2 1 0; }   
 .toprow { display: flex; align-items: center; gap: 0.375rem; }
 .topic { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.25rem; }
 .topic b { font-size: 1.0625rem; line-height: 1.2; }
-.gauge { display: block; height: 0.5rem; overflow: hidden; background: #ebe5d4; border: 1px solid var(--line); border-radius: 2px; }
-.gauge i { display: block; width: 100%; height: 100%; background: var(--accent); }
-.gauge i.low { background: var(--danger); }
 .tool { flex: none; width: 2.75rem; height: 2.75rem; display: flex; align-items: center; justify-content: center; background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); cursor: pointer; }
 .tool:active { background: #ebe5d4; }
 .tool svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: var(--line); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
@@ -168,10 +162,8 @@ h2 { font-size: 1.375rem; }
 .hint { min-height: 1.25rem; text-align: center; font-size: 0.8125rem; color: var(--muted); }
 #sc-result { gap: 0.625rem; }
 #sc-result .card { display: flex; flex-direction: column; gap: 0.25rem; flex: none; }
-.scoreline { font-size: 1.125rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .note { min-height: 1.5rem; font-weight: 700; color: var(--rose); }
 .linkbtn { align-self: center; min-height: 2.75rem; min-width: 2.75rem; padding: 0 0.75rem; font: inherit; font-size: 0.8125rem; color: var(--muted); text-decoration: underline; background: transparent; border: 0; cursor: pointer; }
-.note.hurry { color: var(--danger); }
 .row2 { display: flex; gap: 0.5rem; margin-top: 0.375rem; }
 .row2 .btn { flex: 1; padding-left: 0.5rem; padding-right: 0.5rem; }
 .gallery { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; align-content: start; justify-items: center; gap: 8px; overflow: hidden; }
@@ -250,8 +242,6 @@ button:focus-visible,input:focus {outline:3px solid #006a84;outline-offset:2px;}
 #sc-play {gap:.5rem;}
 .bar {padding:0 .125rem;gap:.375rem;}
 .setno {white-space:nowrap;font-size:.94rem;}
-.timer {display:flex;align-items:center;justify-content:center;gap:.3rem;min-height:2.1rem;}
-.scores {font-size:.875rem;}
 .sheet {padding:.4rem;box-shadow:0 2px var(--line);}
 .sheet.other {background:#c6f4e9;flex:1 1 0;}
 .sheet.mine {background:#ffe3b3;flex:1.08 1 0;}
@@ -260,8 +250,6 @@ button:focus-visible,input:focus {outline:3px solid #006a84;outline-offset:2px;}
 .paper canvas {border-radius:4px;box-shadow:inset 0 0 0 1px #2033566b;}
 .answer .btn {background:#65e0c7;}
 .topic b {font-weight:900;}
-.gauge {height:.625rem;border-radius:4px;background:#fff9ee;}
-.gauge i {background:var(--tape),#0eaf9d;}
 .tool {box-shadow:0 2px var(--line);}
 .tool[data-clear] svg {stroke:#b64041;}
 .pen {position:relative;box-shadow:inset 0 -5px #16274530,inset 0 3px #ffffff60;}
@@ -281,7 +269,6 @@ button:focus-visible,input:focus {outline:3px solid #006a84;outline-offset:2px;}
 #sc-play.typing .hint {display:block;}
 .card {margin:.6rem .125rem .35rem;padding:1.1rem .875rem .875rem;}
 .code {color:#07575a;background:var(--tape),#c6f4e9;border-radius:5px;}
-.scoreline {color:#07575a;}
 .galhead {background:#a7eddd;color:var(--text);border-radius:4px;}
 .galhead:nth-child(2) {background:#ffda9e;}
 .gallery figure {box-shadow:0 2px #20335650;}
@@ -307,19 +294,16 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
   .tools {gap:2px;}
   .bar {gap:3px;}
   .bar .btn.small {padding-inline:5px;}
-  .scores {font-size:.75rem;}
-  .timer {min-width:3rem;padding-inline:4px;}
   #b-join {padding-inline:.625rem;}
 }
-#b-make,#b-solo,#b-settings,#b-howto,.status,.topic b,.timer,.scoreline {--icon-size:1.25rem;}
-:is(#b-make,#b-solo,#b-settings,#b-howto,.status,.topic b,.timer,.scoreline)::before {
+#b-make,#b-solo,#b-settings,#b-howto,.status,.topic b {--icon-size:1.25rem;}
+:is(#b-make,#b-solo,#b-settings,#b-howto,.status,.topic b)::before {
   content:"";display:inline-block;width:var(--icon-size);height:var(--icon-size);
   vertical-align:-.23em;background:currentColor;margin-right:.4rem;
   -webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat;
 }
-.timer::before {--icon-size:1.05rem;margin:0;}
 #b-make::before {--icon-size:1.5rem;}
-@media (max-width:359px) { .timer::before,.topic b::before {display:none;} }
+@media (max-width:359px) { .topic b::before {display:none;} }
 @media (max-height:620px) {
   #sc-title .mascot {width:26vh;margin-bottom:-.65rem;}
   #sc-title:has(#b-resume:not([hidden])) .mascot {display:none;}
@@ -338,9 +322,7 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
 #b-solo,.topic b {--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3%2021L4%2016%2017%203Q18%202%2019%203L21%205Q22%206%2021%207L8%2020Z%20M14%206L18%2010M4%2016L8%2020%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");}
 #b-howto {--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%206Q8%203%202%205V19Q8%2017%2012%2020Q16%2017%2022%2019V5Q16%203%2012%206V20%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");}
 #b-settings {--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3%206H7M12%206H21M3%2012H14M19%2012H21M3%2018H5M10%2018H21M7%204H11V8H7ZM14%2010H18V14H14ZM5%2016H9V20H5Z%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");}
-.timer {--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%203A9%209%200%201%201%2011.99%203M12%207V12L16%2014%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");}
 .status {--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M16%2016L22%2022M10%202A8%208%200%201%201%209.99%202M6%2010Q6%207%2010%206%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");}
-.scoreline {--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%202L15%209%2022%209%2017%2014%2018%2021%2012%2017%206%2021%207%2014%202%209%209%209Z%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");}
 .lobby-pair {display:grid;grid-template-columns:1fr 1fr;gap:.6rem;}
 .lobby-pair div {display:grid;gap:.25rem;padding:.7rem 0;background:#cff5ed;border:2px solid var(--line);border-radius:var(--radius);}
 .lobby-pair div + div {background:#ffe3b3;}
@@ -348,6 +330,19 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
 .lobby-pair b {color:var(--muted);}
 .lobby-pair b.ok {color:#07575a;}
 .lobby-pair b.ok::before {content:"✓ ";font-weight:900;}
+.bar [data-reveal] {margin-left:auto;padding-inline:.4rem;font-size:.875rem;white-space:nowrap;background:#fff3c7;}
+@media (max-width:389px) {
+  .bar [data-reveal] {padding-inline:3px;font-size:.8rem;}
+}
+.gallery.stack {grid-template-columns:1fr;}
+.gallery.stack .galhead:nth-child(2) {grid-row:3;}
+#idle-check {
+  position:fixed;z-index:1100;top:calc(var(--sa-t) + .5rem);left:50%;transform:translateX(-50%);
+  width:max-content;max-width:94%;display:flex;align-items:center;gap:1rem;
+  background:#fff3c7;border:2px solid var(--line);border-radius:var(--radius);
+  padding:.4rem .5rem .4rem 1rem;box-shadow:var(--paper-shadow);font-weight:800;
+}
+#idle-check button {background:#65e0c7;}
 </style>
 </head>
 <body>
@@ -433,8 +428,7 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
   <div class="bar">
     <button class="btn small" data-quit data-t="home"></button>
     <b class="setno" data-set></b>
-    <b class="timer" data-timer></b>
-    <span class="scores" data-score></span>
+    <button class="btn small" data-reveal></button>
     <button class="tool" data-report data-t-label="report" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 5h11l-2.5 4L17 13H6"/></svg></button>
   </div>
   <div class="sheet other">
@@ -448,7 +442,7 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
   </div>
   <div class="sheet mine">
     <div class="toprow">
-      <div class="topic"><b data-topic></b><span class="gauge" data-t-label="ink"><i data-ink></i></span></div>
+      <div class="topic"><b data-topic></b></div>
       <button class="tool" data-undo data-t-label="undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h10a5 5 0 0 1 0 10h-3"/></svg></button>
       <button class="tool" data-clear data-t-label="clear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
     </div>
@@ -461,13 +455,15 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
 <section class="scene" id="sc-result" hidden>
   <div class="card">
     <h2 data-title></h2>
-    <p class="scoreline" data-score></p>
     <p class="sub" data-word></p>
-    <p class="sub" data-gain></p>
     <p class="note" data-note role="status"></p>
     <div class="row2" data-judge hidden>
       <button class="btn big" data-star data-t="star"></button>
       <button class="btn" data-skip data-t="skip"></button>
+    </div>
+    <div class="row2" data-continue hidden>
+      <button class="btn big" data-advance></button>
+      <button class="btn" data-exit data-t="home"></button>
     </div>
     <div class="row2" data-end hidden>
       <button class="btn big" data-again data-t="again"></button>
@@ -492,6 +488,10 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
 
 </div>
 
+<aside id="idle-check" hidden role="alert">
+  <span data-t="stillThere"></span>
+  <button class="btn small" data-here data-t="stillHere"></button>
+</aside>
 <!-- ひな形の部品（ゲームごとに変えない） -->
 <div id="rotate" hidden><p data-t="rotate">縦にしてね</p></div>
 <div id="toast" hidden></div>
@@ -1542,10 +1542,14 @@ const JA = {
   back: 'もどる',
   close: 'とじる',
   resume: '対戦にもどる（{0}）',
-  howtoText: '上の相手の絵が何か、ひらがなかカタカナで答えよう。下には自分のお題を描いてね。字と数字は書かないでね。\n\n絵は約2秒ごとに相手へ届くよ。1セット75秒・ぜんぶで5セット。当てたあとも描けるよ。\n\n当たると、当てた人にも描いた人にも100点。当てた人には残りの秒数、描いた人には早く描きはじめたぶんのボーナス。まちがえても点はへらないよ（3回目からは2秒お休み）。\n\n残り30秒で字の数、残り15秒で最初の字のヒントが出るよ。\n\nさいごに相手の作品へ星をおくれるよ（点は変わらないよ）。\n\n30秒描かないと失格。通信が20秒とぎれても失格だよ。',
+  howtoText: '上の絵をひらがなかカタカナで当てよう。下には自分のお題を描いてね。文字や数字は使わないでね。\n\n全5セット。時間もインクも気にせず描こう。絵は約2秒ごとに届くよ。少しずつヒントも出るよ。\n\nお互いに当てたら答え合わせ。自分が当てたあとも描けるよ。\n\n困ったら「答えを見る」を相談。2人とも同意すると答え合わせ。次のセットも2人がOKしてから始まるよ。最後は作品に星をおくろう！\n\n対戦中の退出や20秒の通信切断には気をつけてね。',
   codeBad: '5文字のコードを入れてね',
   making: '部屋をつくっています…',
   joining: '部屋に入っています…',
+  stillThere: 'まだいる？',
+  stillHere: 'いるよ！',
+  errIdle: 'しばらく動きがなかったので、部屋を閉じたよ',
+  errLifetime: '部屋の利用時間が終わったよ。また新しい部屋で遊ぼう！',
   errNone: 'その部屋は見つからなかったよ',
   errFull: 'その部屋はもういっぱいだよ',
   errVer: 'ゲームの版がちがうみたい。2人ともページを開きなおしてね',
@@ -1567,17 +1571,14 @@ const JA = {
   shareText: '「かきあて！」で対戦しよう。招待コード：{0}',
   copied: 'コードをコピーしたよ',
   cancel: 'やめる',
-  quitAsk: 'ホームにもどる？ 対戦中は負けになるよ',
+  quitAsk: 'ホームにもどる？ ふたりの遊びはここで終わるよ',
   quitSolo: '練習をやめてホームにもどる？',
   quitOk: 'もどる',
   quitNo: 'つづける',
   setNo: '{0} / {1}',
-  sec: '{0}秒',
   me: '自分',
   peer: '相手',
-  score: '得点',
   topic: '描こう：{0}',
-  ink: 'インク',
   eraser: '消',
   undo: '1つもどす',
   clear: '全部けす',
@@ -1585,7 +1586,7 @@ const JA = {
   ready: 'よーい…',
   stWait: '相手の絵を待ってね',
   stGuess: '何を描いているかな？',
-  stLock: 'ちがうみたい… あと{0}秒',
+  stLock: 'ちがうみたい…',
   stHint: 'ヒント：{0}',
   hintDot: '○',
   ansPh: 'ひらがなで答えてね',
@@ -1600,28 +1601,31 @@ const JA = {
   stHit: '正解！ 絵を仕上げよう',
   stHitBoth: '正解！',
   stSolved: '相手が正解！ つぎはあなたの番',
-  hintDraw: 'あと{0}秒のうちに線を描いて送ろう',
-  hintInk: 'インクがなくなったよ',
+  hintFull: '絵のデータがいっぱい。戻すか消してね',
   netRetry: 'つなぎ直しています…',
   peerOff: '相手がつなぎ直しています…',
   resSet: '第 {0} セット',
-  resJudge: '最後の審査',
-  resWin: 'あなたの勝ち！',
-  resLose: '相手の勝ち！',
-  resDraw: '引き分け',
+  resJudge: 'ふたりの作品集',
   resSolo: '練習おつかれさま！',
-  resBoth: '両者失格',
-  resIdleLose: '放置・切断で負け',
-  resIdleWin: '相手の放置・切断で勝ち',
   resPeerWord: '相手のお題は「{0}」',
-  resGain: '回答 +{0}　絵 +{1}',
-  resGainSolo: '回答 +{0}',
-  resNext: '次のセットまで {0}秒',
+  interrupted: 'ここまでの作品',
+  teamDone: 'ふたりの作品集',
+  reveal: '答えを見る',
+  agreeReveal: '答えを見る',
+  cancelReveal: '取り消す',
+  askReveal: '2人ともOKしたら答え合わせする？',
+  soloReveal: 'このセットの答えを見る？',
+  revealWait: '相手のOKを待ってるよ',
+  revealPeer: '相手から答え合わせのお誘い！',
+  resNext: '次へOK',
+  cancelNext: 'OKを取り消す',
+  nextPeer: '相手は準備OK！',
+  nextBoth: '2人がOKしたら次へ進むよ',
   star: '★ 星をおくる',
   resStar: '★ 相手から星をもらったよ！',
   skip: '見送る',
-  judgeWait: '相手の審査を待っています（あと{0}秒）',
-  judgeAsk: '相手の作品に星をおくる？（あと{0}秒）',
+  judgeWait: '相手の審査を待っています',
+  judgeAsk: '相手の作品に星をおくる？',
   again: 'もう一度',
   againWait: '相手を待っています…',
   againPeer: '相手が「もう一度」をえらんだよ',
@@ -1742,7 +1746,7 @@ return { pickLang, initLang, lang, fill, t, wordName, applyText };
 // src/data/net.js
 __m["src/data/net.js"] = (function () {
 const NET = {
-  ver: 'k4',
+  ver: 'k6',
   api: 'https://kakiate-api.juice-juice-0402.workers.dev',   // 部屋のサーバー（server/）。このページ自体がそこから出ているときは、同じ所を使う
   sendMs: 2000,        // 絵を送る間（約2秒ごと＝12/24 しょーくん「反映が少し遅い気がするから2秒くらいに」。はじめは5秒）
   firstMs: 1000,       // 描きはじめてから、はじめの絵を送るまで（点のような絵が届かないように）
@@ -1813,28 +1817,24 @@ return { ANS_MAX, readAnswer, soundKey, wordOf, answerText, hintOf };
 // src/rules/match.js
 __m["src/rules/match.js"] = (function () {
 const { readAnswer, soundKey, wordOf, hintOf } = __m["src/rules/answer.js"];
-const MATCH_V = 2;   // 試合の形の版（サーバーに残っている古い形の部屋は閉じる）
+const MATCH_V = 3;   // 試合の形の版（サーバーに残っている古い形の部屋は閉じる）
 const RULE = {
+  idleAskMs: 3 * 60e3,   // 部屋全体で操作がないときの確認（練習には適用しない）
+  idleGraceMs: 30e3,     // 確認後の猶予
   rounds: 5,          // セットの数
-  playMs: 75000,      // 1セットの長さ
   leadMs: 3000,       // 1セット目だけ、始まる前の「よーい」
-  resultMs: 7000,     // 途中結果を見せる長さ
-  judgeMs: 30000,     // 最終審査の長さ
   words: 60,          // お題の数（WORDS と同じ）
   W: 480, H: 300, colors: 6,   // 絵の大きさ・色の数（5 は消しゴム）
-  inkMax: 3600, inkLine: 10,   // インクの上限・線1本ごとのインク
-  firstInk: 55,       // 「描いた」と数えるインク（ここから相手が答えられる）
+  firstInk: 55, inkLine: 10,       // 「描いた」と数える目安（ここから相手が答えられる）
   maxLines: 360, maxNums: 8000,   // 1枚の絵の線の数と、数字の数の上限
   syncMs: 1800,       // 絵を受けとる間（遊ぶ人は約2秒ごとに送る）
   finMs: 2000,        // セットが終わったあと、さいごの絵（作品用）を受けとる間
   freeMiss: 2,        // この回数までは、まちがえても待ちなし
   lockMs: 2000,       // そのあとは、まちがえるたびに答えられない間（連打よけ）
-  hintLen: 45000,     // 始まってからこの時間で、字の数のヒント（残り30秒）
-  hintHead: 60000,    // 始まってからこの時間で、最初の字のヒント（残り15秒）
+  hintLen: 45000,     // 始まってからこの時間で、字の数のヒント
+  hintHead: 60000,    // 始まってからこの時間で、最初の字のヒント
   triesMax: 6, saidMax: 40,   // 相手に見せるまちがいの数・おぼえておく答えの数
-  noDrawMs: 30000,    // この間に描かないと放置
   offMs: 20000,       // この間つながらないと放置
-  hit: 100, art: 100,   // 点：当たったら、当てた人にも描いた人にも同じ基本点（＋早さのボーナス）
 };
 const range = (n) => Array.from({ length: n }, (_, i) => i);
 const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
@@ -1864,7 +1864,7 @@ function inkOf(lines) {
   return n;
 }
 function newMatch(rand) {
-  return { v: MATCH_V, phase: 'wait', round: 0, hint: 0, score: [0, 0], deck: shuffle(range(RULE.words), rand), begin: 0, end: 0,
+  return { v: MATCH_V, phase: 'wait', round: 0, hint: 0, deck: shuffle(range(RULE.words), rand), begin: 0, end: 0,
     players: [], art: [[], []], history: [], gallery: [], loser: null,
     ready: [false, false], voted: [false, false], again: [false, false], gone: [false, false], off: [0, 0], fin: [false, false], finAt: 0 };
 }
@@ -1872,57 +1872,77 @@ function startRound(M, t, rand) {
   M.round++;
   M.phase = 'play';
   M.begin = t + (M.round === 1 ? RULE.leadMs : 0);
-  M.end = M.begin + RULE.playMs;
+  M.end = 0;
+  M.reveal = [false, false];
   M.ready = [false, false];
   M.hint = 0;
   M.players = M.deck.splice(0, 2).map((word) => ({ word, miss: 0, tries: [], said: [], lock: 0, hit: 0, first: 0, sync: 0 }));
   M.art = [[], []];
 }
 function finishRound(M, t, loser = null) {
-  const P = M.players, T = RULE.playMs;
-  const gain = P.map((p, i) => {
-    const q = P[1 - i];
-    return [p.hit ? RULE.hit + Math.floor((T - p.hit) / 1000) : 0,
-      q.hit ? RULE.art + Math.floor((T - p.first) / 2000) : 0];
-  });
-  gain.forEach((g, i) => { M.score[i] += g[0] + g[1]; });
-  M.history.push({ gain, words: P.map((p) => p.word), miss: P.map((p) => p.miss) });
+  const P = M.players;
+  M.history.push({ words: P.map((p) => p.word), miss: P.map((p) => p.miss) });
   M.gallery.push(M.art);
   M.fin = [false, false]; M.finAt = t;
   M.loser = loser;
   if (loser !== null) { M.phase = 'done'; M.end = t; }
-  else if (M.round >= RULE.rounds) { M.phase = 'judge'; M.end = t + RULE.judgeMs; }
-  else { M.phase = 'result'; M.end = t + RULE.resultMs; }
+  else if (M.round >= RULE.rounds) { M.phase = 'judge'; M.end = t; }
+  else { M.phase = 'result'; M.end = t; }
 }
-function idleAt(M, i) {
-  const p = M.players[i];
-  return Math.min(M.off[i] ? M.off[i] + RULE.offMs : Infinity, p.first ? Infinity : M.begin + RULE.noDrawMs);
+function idleAt(M, i) { return M.off[i] ? M.off[i] + RULE.offMs : Infinity; }
+function reveal(M, i, round, ok, t) {
+  if (M.phase !== 'play' || t < M.begin || round !== M.round || typeof ok !== 'boolean' ||
+      M.off.some(Boolean) || M.reveal[i] === ok) return false;
+  M.reveal[i] = ok;
+  if (M.reveal.every(Boolean)) finishRound(M, t);
+  return true;
+}
+function advance(M, i, round, ok, t, rand) {
+  if (M.phase !== 'result' || round !== M.round || typeof ok !== 'boolean' ||
+      M.off.some(Boolean) || M.ready[i] === ok) return false;
+  M.ready[i] = ok;
+  if (M.ready.every(Boolean)) startRound(M, t, rand);
+  return true;
 }
 function hintLv(M, t) { return t >= M.begin + RULE.hintHead ? 2 : t >= M.begin + RULE.hintLen ? 1 : 0; }
 function tick(M, t, rand) {
-  if (M.phase === 'play') {
+  if (['play', 'result', 'judge'].includes(M.phase)) {
     const a = idleAt(M, 0), b = idleAt(M, 1);
-    if (Math.min(a, b) <= Math.min(t, M.end)) { finishRound(M, t, a === b ? 2 : a < b ? 0 : 1); return true; }
-    if (t >= M.end) { finishRound(M, t); return true; }
+    if (Math.min(a, b) <= t) {
+      const loser = a === b ? 2 : a < b ? 0 : 1;
+      if (M.phase === 'play') finishRound(M, t, loser);
+      else { if (M.phase === 'result') M.loser = loser; M.phase = 'done'; }
+      return true;
+    }
+  }
+  if (M.phase === 'play') {
     const lv = hintLv(M, t);
     if (lv !== M.hint) { M.hint = lv; return true; }
     return false;
   }
-  if (M.phase === 'result' && t >= M.end) { startRound(M, t, rand); return true; }
-  if (M.phase === 'judge' && t >= M.end) { M.phase = 'done'; return true; }
   return false;
 }
-function nextWake(M) {
-  if (M.phase === 'play') return Math.min(M.end, idleAt(M, 0), idleAt(M, 1), M.hint < 1 ? M.begin + RULE.hintLen : M.hint < 2 ? M.begin + RULE.hintHead : Infinity);
-  if (M.phase === 'result' || M.phase === 'judge') return M.end;
+function nextWake(M, roomDeadline = Infinity) {
+  return Math.min(roomDeadline, M ? matchWake(M) : Infinity);
+}
+function matchWake(M) {
+  if (M.phase === 'play') return Math.min(idleAt(M, 0), idleAt(M, 1), M.hint < 1 ? M.begin + RULE.hintLen : M.hint < 2 ? M.begin + RULE.hintHead : Infinity);
+  if (M.phase === 'result' || M.phase === 'judge') return Math.min(idleAt(M, 0), idleAt(M, 1));
   return Infinity;
 }
-function setOnline(M, i, on, t) { M.off[i] = on ? 0 : (M.off[i] || t); }
+function setOnline(M, i, on, t) {
+  M.off[i] = on ? 0 : (M.off[i] || t);
+  if (!on) {
+    if (M.phase === 'play') M.reveal = [false, false];
+    if (M.phase === 'result') M.ready = [false, false];
+    M.again = [false, false];
+  }
+}
 function draw(M, i, lines, t) {
   const p = M.players[i];
-  if (M.phase !== 'play' || !p || t < M.begin || t >= M.end || t < p.sync) return null;
+  if (M.phase !== 'play' || !p || t < M.begin || t < p.sync) return null;
   const n = inkOf(lines);
-  if (n < 0 || n > RULE.inkMax) return null;
+  if (n < 0) return null;
   const old = M.art[i];
   let keep = 0;
   while (keep < old.length && keep < lines.length && same(old[keep], lines[keep])) keep++;
@@ -1935,14 +1955,14 @@ function draw(M, i, lines, t) {
 function finalArt(M, i, round, lines, t) {
   if (M.phase === 'wait' || M.phase === 'play' || round !== M.round || !M.gallery.length || M.fin[i] || t > M.finAt + RULE.finMs) return false;
   const n = inkOf(lines);
-  if (n < 0 || n > RULE.inkMax) return false;
+  if (n < 0) return false;
   M.fin[i] = true;
   M.gallery[M.gallery.length - 1][i] = lines;
   return true;
 }
 function answer(M, i, text, t) {
   const p = M.players[i], q = M.players[1 - i];
-  if (M.phase !== 'play' || !p || t < M.begin || t >= M.end) return null;
+  if (M.phase !== 'play' || !p || t < M.begin) return null;
   if (p.hit || !q.first || t < p.lock) return null;
   const kana = readAnswer(text);
   if (!kana) return null;
@@ -1968,7 +1988,7 @@ function vote(M, i, star) {
   return true;
 }
 function again(M, i, t, rand) {
-  if (M.phase !== 'done' || M.gone[0] || M.gone[1]) return null;
+  if (M.phase !== 'done' || M.off.some(Boolean) || M.gone[0] || M.gone[1]) return null;
   M.again[i] = true;
   if (!(M.again[0] && M.again[1])) return 'wait';
   const off = M.off;
@@ -1990,24 +2010,24 @@ function walkout(M, i, t) {
 }
 function view(M, i, t) {
   const p = M.players[i] || {}, q = M.players[1 - i] || {};
-  return { phase: M.phase, i, round: M.round, score: M.score, left: Math.max(0, M.end - t), lead: Math.max(0, M.begin - t),
+  return { phase: M.phase, i, round: M.round, lead: Math.max(0, M.begin - t),
     word: p.word, miss: p.miss || 0, said: p.said || [], peerTries: q.tries || [], lock: Math.max(0, (p.lock || 0) - t),
     hit: !!p.hit, sent: !!p.first, available: !!q.first, solved: !!q.hit,
     hint: M.phase === 'play' && M.hint && !p.hit && q.first ? hintOf(q.word, M.hint) : null, gotStar: M.phase === 'done' && !!M.voted[1 - i],
-    history: M.history, loser: M.loser, ready: !!M.ready[i], again: !!M.again[i], peerAgain: !!M.again[1 - i], peerGone: !!M.gone[1 - i] };
+    reveal: !!M.reveal?.[i], peerReveal: !!M.reveal?.[1-i],
+    history: M.history, loser: M.loser, ready: !!M.ready[i], peerReady: !!M.ready[1 - i], again: !!M.again[i], peerAgain: !!M.again[1 - i], peerGone: !!M.gone[1 - i] };
 }
-return { MATCH_V, RULE, shuffle, inkOf, newMatch, startRound, finishRound, tick, nextWake, setOnline, draw, finalArt, answer, vote, again, forfeit, walkout, view };
+return { MATCH_V, RULE, shuffle, inkOf, newMatch, startRound, finishRound, reveal, advance, tick, nextWake, setOnline, draw, finalArt, answer, vote, again, forfeit, walkout, view };
 })();
 // src/data/game.js
 __m["src/data/game.js"] = (function () {
 const PEN = { colors: ['#20264a', '#ff496c', '#3f7dff', '#14b78b', '#ffb522', '#ffffff'], width: 6, eraser: 24, minMove: 3 };
 const SOLO = { stepMs: 2000, steps: 6 };
-const HURRY_SEC = 10;
-return { PEN, SOLO, HURRY_SEC };
+return { PEN, SOLO };
 })();
 // src/game/solo.js
 __m["src/game/solo.js"] = (function () {
-const { RULE, shuffle, newMatch, startRound, finishRound, finalArt, tick, draw, answer, view } = __m["src/rules/match.js"];
+const { RULE, shuffle, newMatch, startRound, finishRound, finalArt, tick, draw, answer, advance, view } = __m["src/rules/match.js"];
 const { WORDS, SAMPLES } = __m["src/data/words.js"];
 const { SOLO } = __m["src/data/game.js"];
 function partial(lines, frac) {
@@ -2061,6 +2081,19 @@ function makeSolo(cb, { rand = Math.random, now = Date.now } = {}) {
     },
     final(lines) { if (finalArt(M, 0, M.round, lines.map((l) => l.slice()), now())) cb.gallery(M.gallery); },
     answer(text) { if (answer(M, 0, text, now())) emit(); },
+    reveal(ok) {
+      if (!ok || M.phase !== 'play' || now() < M.begin) return;
+      M.art[1] = sampleLines(M.players[1].word);
+      finishRound(M, now());
+      if (M.phase === 'judge') M.phase = 'done';
+      cb.gallery(M.gallery); emit();
+    },
+    next(ok) {
+      if (!ok || M.phase !== 'result') return;
+      advance(M, 0, M.round, true, now(), rand);
+      advance(M, 1, M.round, true, now(), rand);
+      shown = -1; cb.peer([]); emit();
+    },
     vote() {},
     again() {},
     leave() {},
@@ -2072,7 +2105,7 @@ return { partial, sampleLines, makeSolo };
 __m["src/game/link.js"] = (function () {
 const { NET } = __m["src/data/net.js"];
 const { note } = __m["src/core/log.js"];
-const FATAL = { none: 'errNone', full: 'errFull', ver: 'errVer', key: 'errNet', moved: 'errMoved', closed: 'errNone' };
+const FATAL = { idle: 'errIdle', lifetime: 'errLifetime', none: 'errNone', full: 'errFull', ver: 'errVer', key: 'errNet', moved: 'errMoved', closed: 'errNone' };
 function apiBase() {
   const q = new URLSearchParams(location.search).get('api');
   if (q && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(q)) return q;
@@ -2142,7 +2175,7 @@ function makeLink(code, key, cb) {
       try { m = JSON.parse(e.data); } catch (err) { return; }
       try { on(m); } catch (err) { note('error', `便り：${err && err.message}`); }
     };
-    ws.onclose = (e) => { if (ws !== st.ws) return; if (e && e.code === 4009) fail('moved'); else lost(); };
+    ws.onclose = (e) => { if (ws !== st.ws) return; if (e.code === 4010) fail('idle'); else if (e.code === 4011) fail('lifetime'); else if (e.code === 4009) fail('moved'); else lost(); };
     ws.onerror = () => {};
   }
   function setPeer(lines, round) { st.peer = lines; st.artRound = round; cb.peer(lines); }
@@ -2191,10 +2224,13 @@ function makeLink(code, key, cb) {
     kind: 'net',
     code,
     pump() {},
+    activity: (here) => tx({ t: here ? 'here' : 'button' }),
     draw: (lines) => tx({ t: 'draw', r: st.round, lines }),
     final: (lines) => tx({ t: 'fin', r: st.round, lines }),
     answer: (x) => tx({ t: 'ans', r: st.round, x }),
     ready: (ok, lobby) => tx({ t: 'ready', ok, lobby }),
+    reveal: (ok) => tx({ t: 'reveal', r: st.round, ok }),
+    next: (ok) => tx({ t: 'next', r: st.round, ok }),
     vote: (star) => tx({ t: 'vote', r: st.round, star: !!star }),
     again: () => tx({ t: 'again' }),
     leave() { tx({ t: 'leave' }); close(); },
@@ -2219,9 +2255,16 @@ const { makeSolo } = __m["src/game/solo.js"];
 const { makeLink, createRoom } = __m["src/game/link.js"];
 const { answerText } = __m["src/rules/answer.js"];
 const game = { s: null, kind: '', code: '', view: null, at: 0, peer: [], peerRev: 0, mine: null, mineRound: 0, mineRev: 0, gallery: [], galRev: 0, room: null, net: 'ok', rev: 0, counted: false, demo: false };
+const idleCheck = document.getElementById('idle-check');
+document.addEventListener('click', (e) => {
+  if (game.kind !== 'net' || !game.s || !e.isTrusted) return;
+  const b = e.target.closest('button');
+  if (!b || b.disabled) return;
+  if (b.hasAttribute('data-here')) game.s.activity(true);
+  else if (b.matches('.pen,[data-share],[data-undo],[data-clear],[data-quit],[data-report],[data-exit],#dialog [data-cancel]')) game.s.activity(false);
+}, true);
 const now = () => performance.now();
 const since = () => (game.view ? now() - game.at : 0);
-const timeLeft = () => (game.view ? Math.max(0, game.view.left - since()) : 0);
 const lockLeft = () => (game.view ? Math.max(0, game.view.lock - since()) : 0);
 const leadLeft = () => (game.view ? Math.max(0, game.view.lead - since()) : 0);
 function route() {
@@ -2233,12 +2276,10 @@ function route() {
 function count(v, before) {
   if (v.phase !== 'done' || !before || before === 'done' || game.demo) return;   // 終わりに変わったしゅんかんだけ（終わった部屋に入り直しても数えない）
   data.plays += 1;
-  const me = v.score[v.i], you = v.score[1 - v.i];
-  if (v.solo) data.best = Math.max(data.best, me);
-  else if (v.loser === 1 - v.i || (v.loser === null && me > you)) data.wins += 1;
   markDirty();
 }
 function reset(kind, code) {
+  idleCheck.hidden = true;
   if (game.s) game.s.leave();
   Object.assign(game, { s: null, kind, code, view: null, at: 0, peer: [], mine: null, mineRound: 0, gallery: [], room: null, net: 'ok', counted: false, demo: false });
   game.peerRev++; game.mineRev++; game.rev++;
@@ -2250,7 +2291,7 @@ function callbacks(onFail) {
     peer(lines) { game.peer = lines; game.peerRev++; },
     mine(lines, r) { game.mine = lines; game.mineRound = r || 0; game.mineRev++; },
     gallery(g) { game.gallery = g; game.galRev++; game.rev++; },
-    room(r) { game.room = r; game.rev++; },
+    room(r) { idleCheck.hidden = !r.warned; game.room = r; game.rev++; },
     net(n) { if (game.net !== n) { game.net = n; game.rev++; } },
     fail(err) { onFail(err); },
   };
@@ -2309,7 +2350,7 @@ function demo(scene) {
   const s = game.s, M = s.match;
   const guess = () => { s.draw([[0, 60, 60, 200, 180, 300, 90], [1, 320, 60, 380, 200]]); s.answer(answerText(M.players[1].word)); t += 200; s.pump(); };
   t = M.begin + 6000; s.pump();
-  if (scene === 'result') { for (let n = 0; n < 5; n++) { guess(); t = M.end + 1; s.pump(); t = M.begin + 6000; s.pump(); } }
+  if (scene === 'result') { for (let n = 0; n < 5; n++) { guess(); s.next(true); t = M.begin + 6000; s.pump(); } }
   game.at = now(); game.rev++;
 }
 async function reportPeer() {
@@ -2322,15 +2363,17 @@ async function reportPeer() {
 const sendDraw = (lines) => (game.s ? game.s.draw(lines) : false);
 const sendFinal = (lines) => { if (game.s && !game.demo) game.s.final(lines); };
 const sendAnswer = (text) => { if (game.s) game.s.answer(text); };
+const sendReveal = (ok) => game.s?.reveal(ok);
+const sendNext = (ok) => game.s?.next(ok);
 const sendVote = (star) => { if (game.s) game.s.vote(star); };
 const sendAgain = () => { if (game.s && game.kind === 'solo') startSolo(); else if (game.s) game.s.again(); };
 onTick(() => { if (game.s && !game.demo) game.s.pump(); });
 function debugState() {
   const v = game.view, m = game.s && game.s.match;
-  return { kind: game.kind, code: game.code, net: game.net, phase: v ? v.phase : '', round: v ? v.round : 0, view: v, left: timeLeft(), lead: leadLeft(),
+  return { kind: game.kind, code: game.code, net: game.net, phase: v ? v.phase : '', round: v ? v.round : 0, view: v, lead: leadLeft(),
     peer: game.peer.length, gallery: game.gallery.length, room: game.room, answer: m && m.players[1] ? answerText(m.players[1].word) : null, myText: v && v.word !== undefined ? answerText(v.word) : '' };
 }
-return { game, timeLeft, lockLeft, leadLeft, startSolo, enterRoom, hostRoom, savedRoom, leaveGame, demo, reportPeer, sendDraw, sendFinal, sendAnswer, sendVote, sendAgain, debugState };
+return { game, lockLeft, leadLeft, startSolo, enterRoom, hostRoom, savedRoom, leaveGame, demo, reportPeer, sendDraw, sendFinal, sendAnswer, sendReveal, sendNext, sendVote, sendAgain, debugState };
 })();
 // src/game/qr.js
 __m["src/game/qr.js"] = (function () {
@@ -2501,7 +2544,7 @@ function fitBox(bw, bh) {
   return [w, Math.floor(w * RULE.H / RULE.W)];
 }
 function makePad(cv, { onChange = () => {}, onFull = () => {} } = {}) {
-  const s = { lines: [], color: 0, active: null, ink: 0, on: false, w: 80, h: 50, k: 1 };
+  const s = { lines: [], color: 0, active: null, ink: 0, nums: 0, on: false, w: 80, h: 50, k: 1 };
   const cx = cv.getContext('2d');
   const redraw = () => { s.k = showArt(cv, s.lines, s.w, s.h); };
   const clamp = (v, max) => Math.max(0, Math.min(max, Math.round(v)));
@@ -2514,13 +2557,13 @@ function makePad(cv, { onChange = () => {}, onFull = () => {} } = {}) {
   const stop = () => { s.active = null; };
   cv.addEventListener('pointerdown', (e) => {
     if (!s.on || s.active !== null || e.button > 0) return;
-    if (s.ink + RULE.inkLine > RULE.inkMax || s.lines.length >= RULE.maxLines) { onFull(); return; }
+    if (s.nums + 3 > RULE.maxNums || s.lines.length >= RULE.maxLines) { onFull(); return; }
     e.preventDefault();
     const [x, y] = at(e, cv.getBoundingClientRect());
     s.active = e.pointerId;
     try { cv.setPointerCapture(e.pointerId); } catch (err) { /* 指がもう はなれた */ }
     s.lines.push([s.color, x, y]);
-    s.ink += RULE.inkLine;
+    s.nums += 3; s.ink += RULE.inkLine;
     seg(s.color, x, y, x, y);
     onChange();
   });
@@ -2535,8 +2578,8 @@ function makePad(cv, { onChange = () => {}, onFull = () => {} } = {}) {
       const [x, y] = at(ev, r), px = l[l.length - 2], py = l[l.length - 1];
       const d = Math.hypot(x - px, y - py);
       if (d < PEN.minMove) continue;
-      if (s.ink + d > RULE.inkMax) { onFull(); stop(); break; }
-      l.push(x, y); s.ink += d; moved = true;
+      if (s.nums + 2 > RULE.maxNums) { onFull(); stop(); break; }
+      l.push(x, y); s.nums += 2; s.ink += d; moved = true;
       seg(l[0], px, py, x, y);
     }
     if (moved) onChange();
@@ -2545,14 +2588,13 @@ function makePad(cv, { onChange = () => {}, onFull = () => {} } = {}) {
   return {
     lines: () => s.lines,
     ink: () => s.ink,
-    left: () => Math.max(0, 1 - s.ink / RULE.inkMax),
     color: () => s.color,
     setColor(c) { s.color = c; },
     enable(on) { s.on = !!on; if (!on) stop(); },
     release: stop,
-    undo() { stop(); if (s.lines.pop()) { s.ink = Math.max(0, inkOf(s.lines)); redraw(); onChange(); } },
-    clear() { stop(); if (s.lines.length) { s.lines = []; s.ink = 0; redraw(); onChange(); } },
-    set(lines) { stop(); s.lines = lines.map((l) => l.slice()); s.ink = Math.max(0, inkOf(s.lines)); redraw(); },
+    undo() { stop(); if (s.lines.pop()) { s.nums = s.lines.reduce((n, l) => n + l.length, 0); s.ink = Math.max(0, inkOf(s.lines)); redraw(); onChange(); } },
+    clear() { stop(); if (s.lines.length) { s.lines = []; s.nums = 0; s.ink = 0; redraw(); onChange(); } },
+    set(lines) { stop(); s.lines = lines.map((l) => l.slice()); s.nums = s.lines.reduce((n, l) => n + l.length, 0); s.ink = Math.max(0, inkOf(s.lines)); redraw(); },
     size(w, h) { s.w = w; s.h = h; redraw(); },
   };
 }
@@ -2562,7 +2604,7 @@ return { showArt, fitBox, makePad };
 __m["src/game/play.js"] = (function () {
 const { RULE } = __m["src/rules/match.js"];
 const { readAnswer, soundKey } = __m["src/rules/answer.js"];
-const { PEN, HURRY_SEC } = __m["src/data/game.js"];
+const { PEN } = __m["src/data/game.js"];
 const { NET } = __m["src/data/net.js"];
 const { go } = __m["src/core/scene.js"];
 const { act } = __m["src/core/guard.js"];
@@ -2572,18 +2614,17 @@ const { haptic, keepAwake } = __m["src/core/app.js"];
 const { ask, closeAsk, toast } = __m["src/core/ui.js"];
 const { t, wordName } = __m["src/game/i18n.js"];
 const { makePad, showArt, fitBox } = __m["src/game/pad.js"];
-const { game, timeLeft, lockLeft, leadLeft, sendDraw, sendFinal, sendAnswer, leaveGame, reportPeer, demo } = __m["src/game/flow.js"];
+const { game, lockLeft, leadLeft, sendDraw, sendFinal, sendAnswer, sendReveal, leaveGame, reportPeer, demo } = __m["src/game/flow.js"];
 function playScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
-  const ui = { set: q('set'), timer: q('timer'), score: q('score'), topic: q('topic'), ink: q('ink'), status: q('status'), hint: q('hint'),
+  const ui = { set: q('set'), reveal: q('reveal'), topic: q('topic'), status: q('status'), hint: q('hint'),
     ready: q('ready'), report: q('report'), tools: q('tools'), form: q('answer'), ans: q('ans'), send: q('send'), said: q('said'), other: q('other'), boxMine: el.querySelector('[data-box="mine"]'), boxOther: el.querySelector('[data-box="other"]') };
   const s = { rev: -1, peerRev: -1, mineRev: -1, round: 0, dirty: false, sentAt: -1e9, sentOnce: false, ow: 80, oh: 50, txt: {}, full: false, asking: 0, began: 0, net: 'ok',
     hit: false, miss: 0, flash: '', flashEnd: 0, focus: false, composing: false, baseH: 0, kbTimer: 0, blurTimer: 0 };
   const vv = window.visualViewport;
   const fakeKb = Number(new URLSearchParams(location.search).get('kb')) || 0;   // 確かめ用：キーボードの高さのふり（?kb=280）
-  const pad = makePad(q('mine'), { onChange: () => { if (!s.began) s.began = performance.now(); s.dirty = true; s.full = false; gauge(); }, onFull: () => { s.full = true; } });
+  const pad = makePad(q('mine'), { onChange: () => { if (!s.began) s.began = performance.now(); s.dirty = true; s.full = false; }, onFull: () => { s.full = true; } });
   const put = (name, node, text) => { if (s.txt[name] !== text) { s.txt[name] = text; node.textContent = text; } };
-  const gauge = () => { ui.ink.style.width = `${Math.round(pad.left() * 100)}%`; ui.ink.classList.toggle('low', pad.left() < 0.15); };
   PEN.colors.forEach((col, c) => {
     const b = document.createElement('button');
     b.className = 'pen'; b.style.setProperty('--pen', col);
@@ -2641,7 +2682,7 @@ function playScene(el) {
   const newRound = (v) => {
     s.round = v.round; s.dirty = false; s.sentAt = -1e9; s.sentOnce = false; s.full = false; s.began = 0;
     s.hit = v.hit; s.miss = v.miss; s.flashEnd = 0; ui.ans.value = '';
-    pad.set([]); gauge();
+    pad.set([]);
     put('topic', ui.topic, t('topic', wordName(v.word)));
     se('go');
   };
@@ -2651,7 +2692,7 @@ function playScene(el) {
     s.hit = v.hit; s.miss = v.miss;
     put('said', ui.said, v.said.slice(-3).map((x) => t('saidMine', x)).join('　'));
     put('set', ui.set, t('setNo', v.round, RULE.rounds));
-    put('score', ui.score, v.solo ? `${t('score')} ${v.score[0]}` : `${t('me')} ${v.score[v.i]}\n${t('peer')} ${v.score[1 - v.i]}`);
+    put('reveal', ui.reveal, t(v.reveal ? 'cancelReveal' : v.peerReveal ? 'agreeReveal' : 'reveal'));
     ui.report.hidden = !!v.solo;
   };
   const send = () => {
@@ -2661,6 +2702,13 @@ function playScene(el) {
     if (!sendDraw(pad.lines())) return;
     s.dirty = false; s.sentAt = now; s.sentOnce = true;
   };
+  act(ui.reveal, async () => {
+    const v = game.view;
+    if (v.reveal) { sendReveal(false); return; }
+    const my = ++s.asking;
+    const yes = await ask(t(v.solo ? 'soloReveal' : 'askReveal'), { ok: t('reveal'), cancel: t('quitNo') });
+    if (yes && my === s.asking && game.view.phase === 'play' && v.round === game.view.round) sendReveal(true);
+  });
   act(q('quit'), () => {
     const my = ++s.asking;
     const solo = game.kind === 'solo';
@@ -2694,25 +2742,23 @@ function playScene(el) {
       const v = game.view;
       if (!v || v.phase !== 'play') return;
       if (s.rev !== game.rev) { s.rev = game.rev; apply(v); }
-      if (s.mineRev !== game.mineRev) { s.mineRev = game.mineRev; if (game.mine && game.mine.length && game.mineRound === v.round && !pad.lines().length) { pad.set(game.mine); gauge(); s.sentOnce = true; } }
+      if (s.mineRev !== game.mineRev) { s.mineRev = game.mineRev; if (game.mine && game.mine.length && game.mineRound === v.round && !pad.lines().length) { pad.set(game.mine); s.sentOnce = true; } }
       if (s.peerRev !== game.peerRev) { s.peerRev = game.peerRev; showArt(ui.other, game.peer, s.ow, s.oh); }
       if (s.net !== game.net) { if (game.net === 'ok' && pad.lines().length) s.dirty = true; s.net = game.net; }
-      const lead = leadLeft(), left = Math.min(timeLeft(), RULE.playMs), lock = lockLeft();
-      const sec = Math.ceil(left / 1000);
-      put('timer', ui.timer, t('sec', sec));
-      ui.timer.classList.toggle('hurry', sec <= HURRY_SEC && lead <= 0);
-      ui.ready.hidden = lead <= 0;
-      pad.enable(lead <= 0 && left > 0);
+      const lead = leadLeft(), lock = lockLeft();
+      if (ui.ready.hidden !== (lead <= 0)) ui.ready.hidden = lead <= 0;
+      pad.enable(lead <= 0);
       const can = lead <= 0 && !v.hit && v.available && lock <= 0 && game.net === 'ok';
       if (ui.send.disabled !== !can) ui.send.disabled = !can;
       const shut = lead > 0 || v.hit;
       if (ui.ans.disabled !== shut) ui.ans.disabled = shut;
       const dot = t('hintDot'), hint = v.hint ? t('stHint', (v.hint.head || dot) + dot.repeat(Math.max(0, v.hint.n - 1))) : '';
-      put('status', ui.status, performance.now() < s.flashEnd ? s.flash : v.hit ? t(v.solved || v.solo ? 'stHitBoth' : 'stHit') : lock > 0 ? t('stLock', Math.ceil(lock / 1000)) : !v.available ? t('stWait') : hint || (v.solved ? t('stSolved') : t('stGuess')));
-      const drawBy = left - (RULE.playMs - RULE.noDrawMs);
+      put('status', ui.status, performance.now() < s.flashEnd ? s.flash : v.hit ? t(v.solved || v.solo ? 'stHitBoth' : 'stHit') : lock > 0 ? t('stLock') : !v.available ? t('stWait') : hint || (v.solved ? t('stSolved') : t('stGuess')));
       const peerOff = game.kind === 'net' && game.room && game.room.on && game.room.on[1 - v.i] === false;
+      const blocked = lead > 0 || game.net !== 'ok' || !!peerOff;
+      if (ui.reveal.disabled !== blocked) ui.reveal.disabled = blocked;
       const tries = v.solved ? '' : v.peerTries.slice(-3).map((w) => (w < 0 ? t('peerSaidOther') : t('peerSaidWord', wordName(w)))).join(' ');
-      put('hint', ui.hint, game.net === 'retry' ? t('netRetry') : peerOff ? t('peerOff') : s.full ? t('hintInk') : !v.sent && lead <= 0 && drawBy > 0 ? t('hintDraw', Math.ceil(drawBy / 1000)) : tries ? t('peerSaid', tries) : '');
+      put('hint', ui.hint, game.net === 'retry' ? t('netRetry') : peerOff ? t('peerOff') : v.reveal ? t('revealWait') : v.peerReveal ? t('revealPeer') : s.full ? t('hintFull') : tries ? t('peerSaid', tries) : '');
       send();
     },
   };
@@ -2721,27 +2767,25 @@ return { playScene };
 })();
 // src/game/result.js
 __m["src/game/result.js"] = (function () {
-const { HURRY_SEC } = __m["src/data/game.js"];
 const { go } = __m["src/core/scene.js"];
 const { act } = __m["src/core/guard.js"];
 const { onResize } = __m["src/core/screen.js"];
 const { se, bgm } = __m["src/core/sound.js"];
 const { t, wordName } = __m["src/game/i18n.js"];
 const { showArt, fitBox } = __m["src/game/pad.js"];
-const { game, timeLeft, sendVote, sendAgain, leaveGame, reportPeer, demo } = __m["src/game/flow.js"];
+const { game, sendNext, sendVote, sendAgain, leaveGame, reportPeer, demo } = __m["src/game/flow.js"];
 const { ask, closeAsk, toast } = __m["src/core/ui.js"];
 const GAP = 8, PAD = 8, HEAD = 20;   // 作品のならびのすきま・1枚のふち・見出しの高さ（game.css の .gallery と同じ）
 function resultScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
-  const ui = { title: q('title'), score: q('score'), word: q('word'), gain: q('gain'), note: q('note'), judge: q('judge'), end: q('end'), again: q('again'), report: q('report'), gallery: q('gallery') };
+  const ui = { title: q('title'), word: q('word'), note: q('note'), judge: q('judge'), next: q('advance'), cont: q('continue'), end: q('end'), again: q('again'), report: q('report'), gallery: q('gallery') };
   const s = { rev: -1, galKey: '', note: '', phase: '', asking: 0 };
   const titleOf = (v) => {
-    const i = v.i, me = v.score[i], you = v.score[1 - i];
     if (v.phase === 'result') return t('resSet', v.round);
     if (v.phase === 'judge') return t('resJudge');
-    if (v.loser !== null) return t(v.loser === 2 ? 'resBoth' : v.loser === i ? 'resIdleLose' : 'resIdleWin');
+    if (v.loser !== null) return t('interrupted');
     if (v.solo) return t('resSolo');
-    return t(me === you ? 'resDraw' : me > you ? 'resWin' : 'resLose');
+    return t('teamDone');
   };
   const gallery = (v) => {
     const g = game.gallery, from = v.phase === 'result' ? Math.max(0, v.history.length - 1) : 0;
@@ -2750,8 +2794,10 @@ function resultScene(el) {
     if (key === s.galKey) return;
     s.galKey = key;
     ui.gallery.replaceChildren();
+    const stack = v.phase === 'result' && gh > gw * .625 + 2 * HEAD + 3 * GAP + 2 * PAD;
+    ui.gallery.classList.toggle('stack', stack);
     for (const key2 of ['galMine', 'galPeer']) { const p = document.createElement('p'); p.className = 'galhead'; p.textContent = t(key2); ui.gallery.append(p); }
-    const [w, h] = fitBox((gw - GAP) / 2 - PAD, (gh - HEAD - GAP * rows) / rows - PAD);
+    const [w, h] = stack ? fitBox(gw - PAD, (gh - 2 * HEAD - GAP * 3) / 2 - PAD) : fitBox((gw - GAP) / 2 - PAD, (gh - HEAD - GAP * rows) / rows - PAD);
     for (let k = from; k < v.history.length; k++) {
       if (!g[k]) continue;
       for (const seat of [v.i, 1 - v.i]) {
@@ -2768,14 +2814,16 @@ function resultScene(el) {
     if (!v) return;
     const i = v.i, h = v.history[v.history.length - 1];
     ui.title.textContent = titleOf(v);
-    ui.score.textContent = v.solo ? `${t('score')} ${v.score[0]}` : `${t('me')} ${v.score[i]}｜${t('peer')} ${v.score[1 - i]}`;
     const one = v.phase === 'result' && !!h;
-    ui.word.hidden = !one; ui.gain.hidden = !one;
+    ui.word.hidden = !one;
     ui.word.textContent = one ? t('resPeerWord', wordName(h.words[1 - i])) : '';
-    ui.gain.textContent = !one ? '' : v.solo ? t('resGainSolo', h.gain[i][0]) : t('resGain', h.gain[i][0], h.gain[i][1]);
     ui.judge.hidden = !(v.phase === 'judge' && !v.ready);
+    ui.cont.hidden = !one;
+    ui.next.textContent = t(v.ready ? 'cancelNext' : 'resNext');
+    const offline = !v.solo && (game.net !== 'ok' || game.room?.on?.[1 - i] === false);
+    ui.next.disabled = offline;
     ui.end.hidden = v.phase !== 'done';
-    ui.again.disabled = !!v.again || !!v.peerGone;
+    ui.again.disabled = offline || !!v.again || !!v.peerGone;
     ui.report.hidden = !!v.solo;
     if (v.phase !== s.phase) { s.phase = v.phase; if (v.phase === 'done') se('end'); }
     gallery(v);
@@ -2784,15 +2832,20 @@ function resultScene(el) {
   const note = () => {
     const v = game.view;
     if (!v) return;
-    const sec = Math.ceil(timeLeft() / 1000);
     let text = '';
     if (game.net === 'retry') text = t('netRetry');
-    else if (v.phase === 'result') text = t('resNext', sec);
-    else if (v.phase === 'judge') text = t(v.ready ? 'judgeWait' : 'judgeAsk', sec);
+    else if (v.phase === 'result') text = v.solo ? '' : game.room?.on?.[1 - v.i] === false ? t('peerOff') : t(v.ready ? 'againWait' : v.peerReady ? 'nextPeer' : 'nextBoth');
+    else if (v.phase === 'judge') text = t(v.ready ? 'judgeWait' : 'judgeAsk');
     else if (v.phase === 'done' && !v.solo) text = v.peerGone ? t('peerGone') : v.again ? t('againWait') : v.peerAgain ? t('againPeer') : v.gotStar ? t('resStar') : '';
     if (text !== s.note) { s.note = text; ui.note.textContent = text; }
-    ui.note.classList.toggle('hurry', v.phase === 'judge' && sec <= HURRY_SEC);
   };
+  act(ui.next, () => sendNext(!game.view.ready));
+  act(q('exit'), async () => {
+    const my = ++s.asking;
+    if (game.view.ready) sendNext(false);
+    const yes = await ask(t(game.view.solo ? 'quitSolo' : 'quitAsk'), { ok: t('quitOk'), cancel: t('quitNo') });
+    if (my === s.asking && yes) { leaveGame(); go('title'); }
+  });
   act(q('star'), () => { sendVote(true); se('star'); });
   act(q('skip'), () => sendVote(false));
   act(q('again'), () => sendAgain());

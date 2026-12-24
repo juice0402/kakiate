@@ -135,3 +135,88 @@ test('通報：試合が終わる・通報した席にはもどれない・1つ�
   drop(R, 0, 7000, true);
   assert.equal(R.closed, true);
 });
+
+import { roomDeadline, roomEvent } from '../server/src/logic.js';
+import { Room } from '../server/src/room.js';
+
+test('無操作3分・猶予30秒の境界。待合の入り直しで延ばさない', () => {
+  const r = newRoom('ABCDE', 1);
+  join(r, { key: KA, ver: V }, 2, seq());
+  drop(r, 0, 10000);
+  join(r, { key: KA, ver: V }, 179999, seq());
+  assert.equal(roomDeadline(r), 180001);
+  assert.equal(roomEvent(r,180000), null);
+  assert.equal(roomEvent(r,180001), 'warn');
+  r.warned = true;
+  const restored = JSON.parse(JSON.stringify(r));
+  assert.equal(roomDeadline(restored),210001);
+  assert.equal(roomEvent(restored,210000), null);
+  assert.equal(roomEvent(restored,210001), 'idle');
+});
+
+// 本物のRoomの受信・目ざまし・保存・終了を、時刻と接続だけ差し替えて検証。
+function fakeRoom(phase, count=2) {
+  const room = Object.create(Room.prototype);
+  const R = room.room = newRoom('ABCDE', 0);
+  const clients = [KA,KB].slice(0,count).map((key, seat) => {
+    join(R,{key,ver:V},1,seq());
+    return { a:{seat}, msgs:[], serializeAttachment(a){ this.a=a; }, deserializeAttachment(){return this.a;},
+      send(raw){this.msgs.push(JSON.parse(raw));}, close(code){this.code=code;} };
+  });
+  if (phase !== 'wait') { both(R,seq()); R.M.phase = phase; }
+  room.rate = new WeakMap();
+  room.state = { getWebSockets:()=>clients, getWebSocketAutoResponseTimestamp:()=>new Date(Date.now()),
+    storage:{ put(p){this.saved=structuredClone(p.room);}, setAlarm(t){this.at=t;}, deleteAll(){this.deleted=true;} } };
+  return {room,R,clients};
+}
+
+for (const phase of ['wait','play','result','judge','done']) {
+  test(phase+'：pingだけなら双方に確認し、期限ちょうどの操作は受けず部屋を消す', async t => {
+    const {room,clients} = fakeRoom(phase, phase === 'wait' ? 1 : 2);
+    let now = RULE.idleAskMs;
+    t.mock.method(Date,'now',()=>now);
+    await room.alarm();
+    for (const ws of clients) assert.ok(ws.msgs.some(m=>m.t==='room' && m.warned));
+    now += RULE.idleGraceMs-1;
+    await room.webSocketMessage(clients[0], '{"t":"ping"}');
+    assert.ok(room.room.warned);
+    now++;
+    await room.webSocketMessage(clients[0], '{"t":"here"}');
+    assert.equal(room.room,null); assert.ok(room.state.storage.deleted);
+    for (const ws of clients) { assert.equal(ws.code,4010); assert.equal(ws.msgs.at(-1).err,'idle'); }
+  });
+}
+
+test('片方の描画・いるよで双方の警告解除。無効な通信は更新しない', async t => {
+  const {room,R,clients} = fakeRoom('play');
+  let now = RULE.idleAskMs;
+  t.mock.method(Date,'now',()=>now);
+  await room.alarm();
+  await room.webSocketMessage(clients[0], '{"t":"draw","r":9,"lines":[]}');
+  assert.ok(R.warned);
+  for (const [i,msg] of [[1,{t:'draw',r:1,lines:[[0,0,0,100,100]]}],[0,{t:'here'}],[1,{t:'button'}]]) {
+    await room.webSocketMessage(clients[i],JSON.stringify(msg));
+    assert.equal(R.warned,false);
+    assert.equal(room.state.storage.saved.activeAt,now);
+    for (const ws of clients) assert.ok(!ws.msgs.filter(m=>m.t==='room').at(-1).warned);
+    now += RULE.idleAskMs;
+    await room.alarm(); assert.ok(R.warned);
+  }
+});
+
+test('再戦や直前の操作でも作成60分で閉じる', async t => {
+  const {room,R,clients} = fakeRoom('done');
+  assert.equal(LIMIT.lifetimeMs,3600000);
+  let now = LIMIT.lifetimeMs-2;
+  t.mock.method(Date,'now',()=>now);
+  R.activeAt = now-1;
+  for (const ws of clients) await room.webSocketMessage(ws, '{"t":"again"}');
+  assert.equal(R.M.phase,'play');
+  assert.equal(roomDeadline(R),3600000);
+  now++;
+  await room.webSocketMessage(clients[0], '{"t":"button"}');
+  now++;
+  await room.alarm();
+  assert.ok(room.state.storage.deleted);
+  for (const ws of clients) assert.equal(ws.msgs.at(-1).err,'lifetime');
+});

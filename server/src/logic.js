@@ -1,9 +1,10 @@
 // 部屋のきまり（通信も保存もしない・ここだけでテストできる）。試合のきまりは src/rules/match.js
 // 部屋：{ v, code, made, seen, closed, seats:[席, 席], M（試合。2人とも準備OKまで null） }
 // 席：null か { key（合鍵）, h（合鍵のハッシュ。通報とブロック用）, ver, on（つながっている）, gone（試合のあとで出た）, told（通報した） }。席0は部屋を作った人
-import { newMatch, startRound, setOnline, forfeit, walkout } from '../../src/rules/match.js';
+import { RULE, newMatch, startRound, setOnline, forfeit, walkout } from '../../src/rules/match.js';
 
 export const LIMIT = {
+  lifetimeMs: 60 * 60e3, // 作成からの上限。再戦や入り直しでも変わらない
   idleMs: 15 * 60e3,    // だれもいないまま この間たったら部屋を消す
   msgBytes: 48000,      // 便り1通の大きさ（絵まるごとが入る）
   perSec: 20,           // つなぎごとに1秒に受ける便りの数
@@ -11,7 +12,20 @@ export const LIMIT = {
 };
 
 export function newRoom(code, now) {
-  return { v: 1, code, made: now, seen: now, closed: false, seats: [null, null], M: null };
+  return { v: 1, code, made: now, activeAt: now, warned: false, seen: now, closed: false, seats: [null, null], M: null };
+}
+
+// 部屋全体で共有する時計。接続確認・再入室・自動ヒントは操作に含めない。
+export function roomDeadline(R) {
+  const askAt = (R.activeAt ?? R.made) + RULE.idleAskMs;
+  return Math.min(R.made + LIMIT.lifetimeMs, askAt + (R.warned ? RULE.idleGraceMs : 0));
+}
+
+export function roomEvent(R, now) {
+  if (now >= R.made + LIMIT.lifetimeMs) return 'lifetime';
+  const elapsed = now - (R.activeAt ?? R.made);
+  if (elapsed >= RULE.idleAskMs + RULE.idleGraceMs) return 'idle';
+  return !R.warned && elapsed >= RULE.idleAskMs ? 'warn' : null;
 }
 
 // 席の入れ替わりや再接続の前に送られた準備通知は受けない。
@@ -89,5 +103,5 @@ export const stale = (room, now) => empty(room) && now - room.seen > LIMIT.idleM
 
 // 部屋のようす（合鍵は出さない）
 export function roomView(room, you) {
-  return { lobby: room.lobby, ready: room.seats.map((s) => !!s?.ready), t: 'room', code: room.code, you, n: room.seats.filter(Boolean).length, on: room.seats.map((s) => !!(s && s.on)) };
+  return { ...(room.warned ? { warned: true } : {}), lobby: room.lobby, ready: room.seats.map((s) => !!s?.ready), t: 'room', code: room.code, you, n: room.seats.filter(Boolean).length, on: room.seats.map((s) => !!(s && s.on)) };
 }

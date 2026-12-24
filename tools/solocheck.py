@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """ひとり練習を通しで遊ぶ確かめ：描く（指の追従）→ 約2秒ごとの送り → まちがい → 当てる → 5セット → 終わり → もう一度
-使い方:  python3 tools/solocheck.py [--webkit] [--out フォルダ]   約1分（途中結果の7秒×4を待つ）
+使い方:  python3 tools/solocheck.py [--webkit] [--out フォルダ]   途中結果では次へを押す
 """
 import asyncio, pathlib, sys
 from playwright.async_api import async_playwright
@@ -12,6 +12,8 @@ async def wait_for(pg, js, ms=15000):
     await pg.wait_for_function(js, timeout=ms)
 
 async def stroke(pg, box, pts):
+    # leadは毎回時計から算出。次の画面更新で「よーい」が消え、描画を受け付けてから指を置く。
+    await wait_for(pg, """() => document.querySelector("[data-ready]").hidden && !document.querySelector("[data-ans]").disabled""", 3000)
     x0, y0 = box['x'] + box['width'] * pts[0][0], box['y'] + box['height'] * pts[0][1]
     await pg.mouse.move(x0, y0); await pg.mouse.down()
     for fx, fy in pts[1:]:
@@ -33,8 +35,7 @@ async def main(webkit, out):
             assert abs(box['width'] / box['height'] - 1.6) < 0.02, f'絵の形が 8:5 でない {box}'
             await stroke(pg, box, [(0.2, 0.3), (0.5, 0.15), (0.8, 0.3), (0.8, 0.8), (0.2, 0.8), (0.2, 0.3)])
             await stroke(pg, box, [(0.45, 0.8), (0.45, 0.55), (0.58, 0.55), (0.58, 0.8)])
-            ink = await pg.evaluate("() => parseFloat(document.querySelector('[data-ink]').style.width)")
-            if not ink < 100: bad.append(f'セット{n}：インクのバーがへらない（{ink}）')
+            if await pg.locator('[data-ink],[data-timer]').count(): bad.append('旧ゲージが残っている')
             await wait_for(pg, '() => __hina.kaki().view.sent', 3000)   # はじめの絵は すぐ送る
             k = await pg.evaluate(K)
             if not (k['view']['available'] and k['peer'] > 0): bad.append(f'セット{n}：見本の絵が出ていない')
@@ -56,10 +57,12 @@ async def main(webkit, out):
             else: await pg.press('[data-ans]', 'Enter')
             await wait_for(pg, f"() => {{ const k = __hina.kaki(); return k.phase !== 'play' && k.view.history.length === {n}; }}", 3000)
             if n == 1: await pg.wait_for_timeout(300); await pg.screenshot(path=str(out / 'solo-result.png'))
+            if n < 5:
+                await pg.wait_for_timeout(350)
+                await pg.click('[data-advance]')
         k = await pg.evaluate(K)
         if k['phase'] != 'done' or k['gallery'] != 5: bad.append(f'終わりにならない {k["phase"]} {k["gallery"]}')
-        gain1 = k['view']['history'][0]['gain'][0][0]
-        if not 100 <= gain1 <= 175: bad.append(f'セット1の点がおかしい {gain1}')   # 100＋残りの秒（まちがえてもへらない）
+        assert 'score' not in k['view'] and 'gain' not in k['view']['history'][0]
         figs = await pg.locator('.gallery figure').count()
         if figs != 10: bad.append(f'作品が10枚でない {figs}')
         await pg.wait_for_timeout(300); await pg.screenshot(path=str(out / 'solo-done.png'))

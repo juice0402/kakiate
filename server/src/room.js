@@ -1,10 +1,10 @@
 // 対戦の部屋（Durable Object・部屋1つに1つ）。ここは通信と保存だけ。きまりは logic.js と src/rules/match.js
-// 時計と採点はここ（サーバー）が持つ：便りを見る前にかならず tick（残り1秒の入力も、サーバーの時刻で決まる）
+// サーバーの時刻で操作を受け付ける前に、部屋の期限と試合の状態を確認する。
 // つながっているかは ping で見る：'{"t":"ping"}' には部屋を起こさずに自動で返事（setWebSocketAutoResponse）。その時刻と入った時刻で「さいごに便りが来た時」を知る
 // 保存は3つに分ける（毎回ぜんぶ書かない）：room＝部屋と試合の数字／art＝いまのセットの絵／gal＝終わったセットの絵
-import { MATCH_V, tick, nextWake, draw, finalArt, answer, vote, again, view } from '../../src/rules/match.js';
+import { MATCH_V, tick, nextWake, draw, finalArt, answer, reveal, advance, vote, again, view } from '../../src/rules/match.js';
 import { NET } from '../../src/data/net.js';
-import { newRoom, setReady, join, drop, report, roomView, stale, empty, LIMIT } from './logic.js';
+import { newRoom, setReady, join, drop, report, roomView, roomDeadline, roomEvent, stale, empty, LIMIT } from './logic.js';
 import { hash } from './hash.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } });
@@ -65,7 +65,7 @@ export class Room {
   // 目ざまし：試合の次の区切り・便りが来ない席を見る時・だれもいない部屋の片づけ
   arm(now) {
     const R = this.room;
-    let wake = R.M ? nextWake(R.M) : Infinity;
+    let wake = nextWake(R.M, roomDeadline(R));
     R.seats.forEach((s, seat) => { if (s && s.on) wake = Math.min(wake, this.seatSeen(seat) + LIMIT.silentMs + 100); });
     const sweep = empty(R) ? R.seen + LIMIT.idleMs + 500 : now + LIMIT.idleMs;
     return this.state.storage.setAlarm(Math.max(now + 20, Math.min(wake, sweep)));
@@ -80,11 +80,34 @@ export class Room {
   }
 
   // 時計を進める（便りを見る前と目ざましで）。便りが来ない席を切れたことにして、進んだら配って保存する
+  active(now) {
+    const R = this.room;
+    R.activeAt = now;
+    if (R.warned) { R.warned = false; this.castRoom(); }
+  }
+
+  // 未認証の接続も閉じる。閉じた接続の遅延イベントは再利用された部屋に渡さない。
+  async expire(reason) {
+    this.room.closed = true;
+    this.room = null;
+    for (const w of this.state.getWebSockets()) {
+      this.send(w, { t: 'err', err: reason });
+      this.retire(w);
+      try { w.close(reason === 'idle' ? 4010 : 4011, reason); } catch { /* closed */ }
+    }
+    await this.state.storage.deleteAll();
+  }
+
   async step(now) {
+    const event = roomEvent(this.room, now);
+    if (event && event !== 'warn') { await this.expire(event); return; }
+    if (event === 'warn') { this.room.warned = true; this.castRoom(); }
+
     const quiet = this.silent(now), M = this.room.M;
     if (quiet) this.castRoom();
     const hist = M ? M.history.length : 0;
     if ((M && tick(M, now, Math.random)) || quiet) await this.after(now, hist);
+    else if (event) { await this.save(); await this.arm(now); }
   }
 
   async fetch(req) {
@@ -125,6 +148,7 @@ export class Room {
     try { m = JSON.parse(raw); } catch { return; }
     if (!m || typeof m.t !== 'string') return;
     await this.step(now);
+    if (this.room !== R) return;
     const seat = this.seatOf(ws);   // step のあとで見る（便りが来なくて切られたつなぎは -2 になっている）
 
     if (m.t === 'hello') {
@@ -142,6 +166,7 @@ export class Room {
         const q = await this.ask('/blocked', { a: h, b: other.h });
         if (q && q.blocked) { this.send(ws, { t: 'err', err: 'full' }); try { ws.close(4002, 'full'); } catch { /* もう閉じている */ } return; }
       }
+      if (this.room !== R) return;
       const hist = R.M ? R.M.history.length : 0;
       const r = join(R, { key: m.key, ver: m.ver, h }, now, Math.random);
       if (r.err) { this.send(ws, { t: 'err', err: r.err }); try { ws.close(4000 + ERR.indexOf(r.err), r.err); } catch { /* もう閉じている */ } return; }
@@ -158,6 +183,13 @@ export class Room {
     }
     if (seat < 0) return;
     if (m.t === 'ping') { this.send(ws, { t: 'pong' }); return; }   // ふつうは自動の返事が先に答える（ここには来ない）
+    if (m.t === 'here' || m.t === 'button') {
+      if (m.t === 'here' && !R.warned) return;
+      this.active(now);
+      await this.save();
+      await this.arm(now);
+      return;
+    }
     if (m.t === 'leave') {
       const hist = R.M ? R.M.history.length : 0;
       drop(R, seat, now, true);
@@ -170,6 +202,7 @@ export class Room {
     }
     if (m.t === 'ready') {
       if (setReady(R, seat, m.ok, m.lobby, now, Math.random)) {
+        this.active(now);
         this.castRoom();
         await this.after(now, 0);
       }
@@ -183,6 +216,7 @@ export class Room {
       const art = { now: M.art[1 - seat], word: M.players[1 - seat] ? M.players[1 - seat].word : null,
         sets: M.gallery.map((g, k) => ({ word: M.history[k] ? M.history[k].words[1 - seat] : null, lines: g[1 - seat] })) };
       await this.ask('/report', { code: R.code, by: me.h, who: peer.h, round: M.round, art });
+      if (this.room !== R) return;
       const hist0 = M.history.length;
       report(R, seat, Date.now());
       this.send(ws, { t: 'reported' });
@@ -199,17 +233,23 @@ export class Room {
       if (d) {
         what = 'art';
         for (const w of this.socks(1 - seat)) this.send(w, { t: 'art', r: M.round, keep: d.keep, add: d.add });
-        if (d.first) changed = true; else await this.save('art');
+        if (d.first) changed = true;
+        else { this.active(now); await this.save('art'); }
       }
     } else if (m.t === 'fin') {
-      if (finalArt(M, seat, m.r, m.lines, now)) { this.castGal(M.gallery.length - 1); await this.save('all'); }
+      if (finalArt(M, seat, m.r, m.lines, now)) { this.active(now); this.castGal(M.gallery.length - 1); await this.save('all'); }
     } else if (m.t === 'ans' && m.r === M.round) {
       if (answer(M, seat, m.x, now)) changed = true;
+    } else if (m.t === 'reveal') {
+      if (reveal(M, seat, m.r, m.ok, now)) changed = true;
+    } else if (m.t === 'next') {
+      if (advance(M, seat, m.r, m.ok, now, Math.random)) changed = true;
     } else if (m.t === 'vote' && m.r === M.round) {
       if (vote(M, seat, !!m.star)) changed = true;
     } else if (m.t === 'again') {
       if (again(M, seat, now, Math.random)) changed = true;
     }
+    if (changed) this.active(now);
     if (changed) await this.after(now, hist, M.history.length !== hist || M.round !== round ? 'all' : what);
   }
 
@@ -222,6 +262,7 @@ export class Room {
     if (this.socks(seat).some((w) => w !== ws && w.readyState === 1)) return;   // 新しいつなぎがもうある
     const now = Date.now();
     await this.step(now);
+    if (this.room !== R) return;
     const hist = R.M ? R.M.history.length : 0;
     drop(R, seat, now);
     this.castRoom();
@@ -233,6 +274,7 @@ export class Room {
     if (!R) return;
     if (this.socks().length === 0 && stale(R, now)) { this.room = null; await this.state.storage.deleteAll(); return; }
     await this.step(now);
+    if (this.room !== R) return;
     await this.arm(now);
   }
 }

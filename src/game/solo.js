@@ -1,6 +1,6 @@
 // ひとり練習：きまり（src/rules/match.js）をこの端末で動かす。相手の席は見本の絵（2秒ごとに少しずつ出る）
-// 自分の絵は判定しない（回答の点だけ）。当てて、絵も描いていたら次のセットへ。最終審査はとばす
-import { RULE, shuffle, newMatch, startRound, finishRound, finalArt, tick, draw, answer, view } from '../rules/match.js';
+// 自分の絵は判定しない。当てて、絵も描いていたら次のセットへ。最終審査はとばす
+import { RULE, shuffle, newMatch, startRound, finishRound, finalArt, tick, draw, answer, advance, view } from '../rules/match.js';
 import { WORDS, SAMPLES } from '../data/words.js';
 import { SOLO } from '../data/game.js';
 
@@ -58,6 +58,19 @@ export function makeSolo(cb, { rand = Math.random, now = Date.now } = {}) {
     },
     final(lines) { if (finalArt(M, 0, M.round, lines.map((l) => l.slice()), now())) cb.gallery(M.gallery); },
     answer(text) { if (answer(M, 0, text, now())) emit(); },
+    reveal(ok) {
+      if (!ok || M.phase !== 'play' || now() < M.begin) return;
+      M.art[1] = sampleLines(M.players[1].word);
+      finishRound(M, now());
+      if (M.phase === 'judge') M.phase = 'done';
+      cb.gallery(M.gallery); emit();
+    },
+    next(ok) {
+      if (!ok || M.phase !== 'result') return;
+      advance(M, 0, M.round, true, now(), rand);
+      advance(M, 1, M.round, true, now(), rand);
+      shown = -1; cb.peer([]); emit();
+    },
     vote() {},
     again() {},
     leave() {},
