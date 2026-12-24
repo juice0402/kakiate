@@ -12,7 +12,8 @@ import { haptic, keepAwake } from '../core/app.js';
 import { ask, closeAsk, toast } from '../core/ui.js';
 import { t, wordName } from './i18n.js';
 import { makePad, showArt, fitBox } from './pad.js';
-import { game, lockLeft, leadLeft, sendDraw, sendFinal, sendAnswer, sendReveal, leaveGame, reportPeer, demo } from './flow.js';
+import { makeFuda } from './fuda.js';
+import { game, lockLeft, leadLeft, sendDraw, sendFinal, sendAnswer, sendReveal, leaveGame, reportPeer, demo, holdScene } from './flow.js';
 
 export function playScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
@@ -59,6 +60,8 @@ export function playScene(el) {
   ui.ans.addEventListener('compositionstart', () => { s.composing = true; });
   ui.ans.addEventListener('compositionend', () => { s.composing = false; });
 
+  // 札：打った答えを相手の絵にたたきつけ、返事が来たら ○ か ✕ をかぶせる。音とひとこと（miss）は、印がのった瞬間に
+  const fuda = makeFuda(ui.boxOther, q('fuda'), { onMark: (ok) => { if (ok) se('ok'); else miss(); } });
   const size = () => {
     if (el.hidden) return;
     fitKb();
@@ -66,6 +69,7 @@ export function playScene(el) {
     pad.size(...fitBox(a.width, a.height));
     [s.ow, s.oh] = fitBox(b.width, b.height);
     showArt(ui.other, game.peer, s.ow, s.oh);
+    fuda.place();
   };
   onResize(size);
   // 択やひとことの行数で箱の高さが変わったら、絵の大きさを合わせなおす
@@ -85,7 +89,8 @@ export function playScene(el) {
     clearBox();
     const key = soundKey(kana);
     if (v.said.some((x) => soundKey(x) === key)) { flash('ansDup'); return; }
-    sendAnswer(kana); haptic('light');
+    sendAnswer(kana);
+    holdScene(fuda.slam(kana));   // 札をたたきつける（○✕ は、返事が来てから judge で）
   };
   // ここだけ act を使わない（Enter でも送るので form の submit で受ける）。連打は、欄が空になることとサーバーの待ちで止まる
   ui.form.addEventListener('submit', (ev) => { ev.preventDefault(); submit(); });
@@ -94,9 +99,21 @@ export function playScene(el) {
 
   // まちがい：音と、絵の上のひとことと、欄のひとゆれ（答えた言葉はならべない＝高さが変わらない）
   const miss = () => { se('ng'); flash('stLock'); ui.form.classList.remove('ng'); void ui.form.offsetWidth; ui.form.classList.add('ng'); };
+  // 当たった・まちがえた：札に印をのせる（その間は、結果へ進むのを少し待つ）
+  const judge = (v) => {
+    if (v.hit && !s.hit) { ui.ans.value = ''; ui.ans.blur(); holdScene(fuda.judge(true)); } else if (v.miss > s.miss) holdScene(fuda.judge(false));
+    s.hit = v.hit; s.miss = v.miss;
+  };
+  // セットが終わった（結果へ進む前）：描く所と欄を止め、約2秒ごとの送りの間に描いた分を、作品用に1回だけ送る
+  const finish = () => {
+    if (s.ended) return;
+    s.ended = true;
+    if (s.round && (s.sentOnce || pad.lines().length)) sendFinal(pad.lines());
+    pad.enable(false); ui.ans.disabled = true; ui.send.disabled = true; ui.reveal.disabled = true;
+  };
   const newRound = (v) => {
     s.retryRev = game.retryRev; s.round = v.round; s.dirty = false; s.sentAt = -1e9; s.sentOnce = false; s.full = false; s.began = 0;
-    s.hit = v.hit; s.miss = v.miss; s.flashEnd = 0; ui.ans.value = '';
+    s.hit = v.hit; s.miss = v.miss; s.flashEnd = 0; ui.ans.value = ''; s.ended = false; fuda.clear();
     // 幕：セットのはじめだけ（入り直しで、もう絵が届いている・答えたあとなら出さない）
     s.veilEnd = v.available || v.hit || v.miss ? 0 : performance.now() + leadLeft() + STAGE.curtainMs;
     pad.set([]);
@@ -106,8 +123,7 @@ export function playScene(el) {
 
   const apply = (v) => {
     if (v.round !== s.round) newRound(v);
-    if (v.hit && !s.hit) { se('ok'); ui.ans.value = ''; ui.ans.blur(); } else if (v.miss > s.miss) miss();
-    s.hit = v.hit; s.miss = v.miss;
+    judge(v);
     put('set', ui.set, t('setNo', v.round, RULE.rounds));
     put('reveal', ui.reveal, t(v.reveal ? 'cancelReveal' : v.peerReveal ? 'agreeReveal' : 'reveal'));
     ui.report.hidden = !!v.solo;
@@ -152,19 +168,20 @@ export function playScene(el) {
     enter(p) {
       if (!game.s && p.fixed) demo('play');
       if (!game.s) { go('title'); return; }
-      s.rev = -1; s.peerRev = -1; s.round = 0; s.txt = {}; ui.ans.value = ''; s.veil = null; s.veilEnd = 0; ui.form.classList.remove('ng');
+      s.rev = -1; s.peerRev = -1; s.round = 0; s.txt = {}; ui.ans.value = ''; s.veil = null; s.veilEnd = 0; ui.form.classList.remove('ng'); s.ended = false; fuda.clear();
       s.mineRev = -1;
       pens(); size(); keepAwake(true); bgm('play');
     },
     leave() {
-      // セットが終わった：約2秒ごとの送りの間に描いた分を、作品用に1回だけ送る
-      if (s.round && (s.sentOnce || pad.lines().length)) sendFinal(pad.lines());
-      pad.enable(false); closeAsk(); s.asking++; keepAwake(false);
+      finish(); fuda.clear();
+      closeAsk(); s.asking++; keepAwake(false);
       ui.curtain.classList.add('open'); ui.ans.blur(); clearTimeout(s.kbTimer); clearTimeout(s.blurTimer); s.focus = false; kbShow(false);
     },
     tick() {
       const v = game.view;
-      if (!v || v.phase !== 'play') return;
+      if (!v) return;
+      // セットが終わった：札の ○✕ を見せている間だけ、この場面にいる（flow.js の holdScene）
+      if (v.phase !== 'play') { if (v.round === s.round && s.rev !== game.rev) { s.rev = game.rev; judge(v); } if (s.round) finish(); return; }
       if (s.rev !== game.rev) { s.rev = game.rev; apply(v); }
       // 入り直したとき：サーバーが持っている自分の絵をもどす（同じセットの絵だけ・もう描いていたら上書きしない）
       if (s.mineRev !== game.mineRev) {

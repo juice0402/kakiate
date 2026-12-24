@@ -157,6 +157,30 @@ h2 { font-size: 1.375rem; }
 .ansbox:disabled { background: #ebe5d4; }
 .answer .btn { flex: none; min-height: 2.75rem; padding: 0 1rem; background: var(--yellow); }
 @media (prefers-reduced-motion: no-preference) { .answer.ng { animation: ng 0.32s; } }
+.fuda { --rot: -8deg; position: absolute; z-index: 1; max-width: 78%; width: max-content; padding: 0.2em 0.6em 0.26em; font-size: 1.1875rem; text-align: center; overflow-wrap: anywhere; pointer-events: none; color: var(--text); background: #fffdf3; border: 3px solid var(--line); border-radius: 5px; box-shadow: 0 4px 0 var(--line), 0 0 0 2px #fffdf3 inset, 0 0 0 3.5px var(--yellow) inset; transform: rotate(var(--rot)); }
+.fuda b { display: block; font-size: 1em; line-height: 1.3; font-weight: 900; letter-spacing: 0.04em; }
+.fuda::before { content: ''; position: absolute; inset: -5px; border: 4px solid var(--yellow); border-radius: 9px; opacity: 0; }
+.fuda .mark { position: absolute; left: 50%; top: 50%; width: 3.6em; height: 3.6em; margin: -1.8em 0 0 -1.8em; display: none; fill: none; stroke-linecap: round; }   
+.fuda .mark :first-child { stroke: #fff; stroke-width: 11.5; }
+.fuda .mark :last-child { stroke-width: 7; }
+.fuda .mark.x { width: 2.9em; height: 2.9em; margin: -1.45em 0 0 -1.45em; }
+.fuda .mark.o :last-child { stroke: #e5343f; }
+.fuda .mark.x :last-child { stroke: #2b62d9; }
+.fuda.ok .mark.o, .fuda.ng .mark.x { display: block; }
+.fuda.ng { background: #ece8dc; }
+.fuda.ng b { opacity: 0.6; }
+@media (prefers-reduced-motion: no-preference) {
+  .fuda.in { animation: fuda-in 0.22s cubic-bezier(0.55, 0, 0.9, 0.5) both; }
+  .fuda.in::before { animation: fuda-ring 0.3s 0.17s ease-out both; }
+  .paper.hit canvas { animation: fuda-hit 0.2s 0.17s; }
+  .fuda.ok .mark.o, .fuda.ng .mark.x { animation: fuda-mark 0.17s cubic-bezier(0.55, 0, 0.9, 0.5) both; }
+  .fuda.out { animation: fuda-out 0.28s ease-in forwards; }
+}
+@keyframes fuda-in { 0% { opacity: 0; transform: translateY(-1.5rem) rotate(calc(var(--rot) * 2.4)) scale(2.7); } 30% { opacity: 1; } 76% { transform: rotate(var(--rot)) scale(0.9); } 100% { opacity: 1; transform: rotate(var(--rot)) scale(1); } }
+@keyframes fuda-ring { 0% { opacity: 0.9; transform: scale(0.9); } 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes fuda-hit { 25% { transform: translate(2px, 3px); } 60% { transform: translate(-2px, -1px); } }
+@keyframes fuda-mark { 0% { opacity: 0; transform: scale(2.6) rotate(-14deg); } 70% { opacity: 1; transform: scale(0.88); } 100% { transform: scale(1); } }
+@keyframes fuda-out { 0% { opacity: 1; transform: rotate(var(--rot)) scale(1); } 100% { opacity: 0; transform: translateY(3.5rem) rotate(calc(var(--rot) * 3.2)) scale(0.9); } }
 @keyframes ng { 20% { transform: translateX(-6px); } 50% { transform: translateX(5px); } 80% { transform: translateX(-3px); } }
 .sheet.other { position: relative; }
 .curtain { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: calc(var(--radius) - 2px); }
@@ -537,7 +561,9 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
   </div>
   <div class="sheet other">
     <p class="status" data-status role="status"></p>
-    <div class="paper" data-box="other"><canvas data-other></canvas></div>
+    <div class="paper" data-box="other"><canvas data-other></canvas>
+      <div class="fuda" data-fuda hidden><b></b><svg class="mark o" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="21"/><circle cx="30" cy="30" r="21"/></svg><svg class="mark x" viewBox="0 0 60 60" aria-hidden="true"><path d="M12 12L48 48M48 12L12 48"/><path d="M12 12L48 48M48 12L12 48"/></svg></div>
+    </div>
     <form class="answer" data-answer>
       <input class="ansbox" data-ans type="text" inputmode="text" enterkeyhint="send" maxlength="24" lang="ja" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-t-ph="ansPh" data-t-label="ansLabel">
       <button class="btn" type="submit" data-send data-t="ansSend"></button>
@@ -1148,6 +1174,7 @@ const SFX = {
   tap: { wave: 'triangle', vol: 0.25, notes: [[660, 0, 0.05]] },
   go: { wave: 'triangle', vol: 0.28, notes: [[523, 0, 0.07], [784, 0.07, 0.12]] },                       // セットの始まり
   ok: { wave: 'square', vol: 0.1, notes: [[1047, 0, 0.05], [1319, 0.05, 0.05], [1568, 0.1, 0.12]] },     // 正解
+  slam: { wave: 'triangle', vol: 0.5, notes: [[170, 0, 0.05], [95, 0.025, 0.11]] },                      // 答えの札をたたきつける
   ng: { wave: 'sawtooth', vol: 0.08, notes: [[196, 0, 0.1], [175, 0.1, 0.12]] },                         // まちがい
   star: { wave: 'square', vol: 0.1, notes: [[988, 0, 0.05], [1319, 0.05, 0.09]] },                       // 星をおくる
   end: { wave: 'triangle', vol: 0.3, notes: [[784, 0, 0.1], [659, 0.1, 0.1], [523, 0.2, 0.25]] },        // 試合の終わり
@@ -2589,7 +2616,8 @@ __m["src/data/game.js"] = (function () {
 const PEN = { colors: ['#20264a', '#ff496c', '#3f7dff', '#14b78b', '#ffb522', '#ffffff'], width: 6, eraser: 24, minMove: 3 };
 const SOLO = { stepMs: 2000, steps: 6 };
 const STAGE = { curtainMs: 10000 };
-return { PEN, SOLO, STAGE };
+const FUDA = { side: [3, 14], top: [13, 25], tilt: [5, 15], font: [19, 30, 0.062], markMs: 340, showMs: 950, waitMs: 2600, outMs: 280 };
+return { PEN, SOLO, STAGE, FUDA };
 })();
 // src/game/solo.js
 __m["src/game/solo.js"] = (function () {
@@ -2845,7 +2873,7 @@ const { NET } = __m["src/data/net.js"];
 const { makeSolo } = __m["src/game/solo.js"];
 const { makeLink, createRoom } = __m["src/game/link.js"];
 const { answerText } = __m["src/rules/answer.js"];
-const game = { retryRev: 0, s: null, kind: '', code: '', view: null, at: 0, peer: [], peerRev: 0, mine: null, mineRound: 0, mineRev: 0, gallery: [], galRev: 0, room: null, net: 'ok', rev: 0, counted: false, demo: false };
+const game = { retryRev: 0, s: null, kind: '', code: '', view: null, at: 0, peer: [], peerRev: 0, mine: null, mineRound: 0, mineRev: 0, gallery: [], galRev: 0, room: null, net: 'ok', rev: 0, counted: false, demo: false, hold: 0 };
 const idleCheck = document.getElementById('idle-check');
 let actAt = -1e9;
 document.addEventListener('click', (e) => {
@@ -2863,10 +2891,14 @@ const now = () => performance.now();
 const since = () => (game.view ? now() - game.at : 0);
 const lockLeft = () => (game.view ? Math.max(0, game.view.lock - since()) : 0);
 const leadLeft = () => (game.view ? Math.max(0, game.view.lead - since()) : 0);
+let holdTimer = 0;
+function holdScene(until) { game.hold = Math.max(game.hold, Math.min(until, performance.now() + 1600)); }
 function route() {
   if (!game.s || game.demo) return;
   const v = game.view;
   const to = !v || v.phase === 'wait' ? 'wait' : v.ice ? 'hockey' : v.phase === 'play' ? 'play' : 'result';
+  const left = to === 'result' && current() === 'play' ? game.hold - performance.now() : 0;
+  if (left > 0) { clearTimeout(holdTimer); holdTimer = setTimeout(route, left + 20); return; }
   if (current() !== to) go(to);
 }
 function count(v, before) {
@@ -2877,7 +2909,7 @@ function count(v, before) {
 function reset(kind, code) {
   idleCheck.hidden = true;
   if (game.s) game.s.leave();
-  Object.assign(game, { s: null, kind, code, view: null, at: 0, peer: [], mine: null, mineRound: 0, gallery: [], room: null, net: 'ok', counted: false, demo: false });
+  Object.assign(game, { s: null, kind, code, view: null, at: 0, peer: [], mine: null, mineRound: 0, gallery: [], room: null, net: 'ok', counted: false, demo: false, hold: 0 });
   game.peerRev++; game.mineRev++; game.rev++;
 }
 function forget() { if (data.room) { data.room = ''; data.roomAt = 0; markDirty(); flush(); } }
@@ -2973,7 +3005,7 @@ function debugState() {
   return { kind: game.kind, code: game.code, net: game.net, phase: v ? v.phase : '', round: v ? v.round : 0, view: v, lead: leadLeft(),
     peer: game.peer.length, gallery: game.gallery.length, room: game.room, answer: m && m.players[1] ? answerText(m.players[1].word) : null, myText: v && v.word !== undefined ? answerText(v.word) : '' };
 }
-return { game, lockLeft, leadLeft, startSolo, enterRoom, hostRoom, savedRoom, leaveGame, demo, reportPeer, sendDraw, sendFinal, sendAnswer, sendReveal, sendNext, sendVote, sendAgain, debugState };
+return { game, lockLeft, leadLeft, holdScene, startSolo, enterRoom, hostRoom, savedRoom, leaveGame, demo, reportPeer, sendDraw, sendFinal, sendAnswer, sendReveal, sendNext, sendVote, sendAgain, debugState };
 })();
 // src/game/hockey.js
 __m["src/game/hockey.js"] = (function () {
@@ -3353,6 +3385,63 @@ function makePad(cv, { onChange = () => {}, onFull = () => {} } = {}) {
 }
 return { showArt, fitBox, makePad };
 })();
+// src/game/fuda.js
+__m["src/game/fuda.js"] = (function () {
+const { FUDA } = __m["src/data/game.js"];
+const { se } = __m["src/core/sound.js"];
+const { haptic } = __m["src/core/app.js"];
+function makeFuda(box, el, { onMark, rand = Math.random }) {
+  const text = el.querySelector('b');
+  const art = box.querySelector('canvas');
+  let state = 'idle', slamAt = 0, timers = [], at = null;
+  const later = (fn, ms) => { timers.push(setTimeout(fn, ms)); };
+  const stop = () => { timers.forEach(clearTimeout); timers = []; };
+  const between = (a, b) => a + (b - a) * rand();
+  const hide = () => { stop(); state = 'idle'; el.hidden = true; el.className = 'fuda'; box.classList.remove('hit'); };
+  const drop = () => { stop(); state = 'out'; el.classList.add('out'); later(hide, FUDA.outMs); };
+  const place = () => {
+    if (!at) return;
+    const x = art.offsetLeft, w = art.offsetWidth, side = Math.round(at.side * w);
+    el.style.left = at.right ? 'auto' : `${x + side}px`;
+    el.style.right = at.right ? `${box.clientWidth - x - w + side}px` : 'auto';
+    el.style.top = `${art.offsetTop + Math.round(at.top * art.offsetHeight)}px`;
+    el.style.maxWidth = `${Math.round(w * 0.8)}px`;
+    el.style.fontSize = `${Math.round(Math.min(FUDA.font[1], Math.max(FUDA.font[0], w * FUDA.font[2])))}px`;   // 絵が大きい画面では、札も大きく
+  };
+  return {
+    slam(kana) {
+      hide();
+      at = { right: rand() < 0.5, side: between(FUDA.side[0], FUDA.side[1]) / 100, top: between(FUDA.top[0], FUDA.top[1]) / 100 };
+      place();
+      el.style.setProperty('--rot', `${(rand() < 0.5 ? -1 : 1) * between(FUDA.tilt[0], FUDA.tilt[1])}deg`);
+      text.textContent = kana;
+      el.hidden = false;
+      void el.offsetWidth;   // 動きをはじめからやり直す
+      el.classList.add('in'); box.classList.add('hit');
+      state = 'wait'; slamAt = performance.now();
+      se('slam'); haptic('light');
+      later(() => { if (state === 'wait') drop(); }, FUDA.waitMs);   // 返事が来ないとき（受けとられなかった・電波）は、印なしで落とす
+      return slamAt + FUDA.markMs + FUDA.showMs;
+    },
+    judge(ok) {
+      if (state !== 'wait') { onMark(ok); return 0; }
+      stop(); state = 'mark';
+      const wait = Math.max(0, slamAt + FUDA.markMs - performance.now());
+      later(() => {
+        el.classList.add(ok ? 'ok' : 'ng');
+        haptic('light');
+        onMark(ok);
+        if (!ok) later(drop, FUDA.showMs);
+      }, wait);
+      return performance.now() + wait + FUDA.showMs;
+    },
+    clear: hide,
+    place,   // 画面の大きさが変わったとき
+    state: () => state,
+  };
+}
+return { makeFuda };
+})();
 // src/game/play.js
 __m["src/game/play.js"] = (function () {
 const { RULE } = __m["src/rules/match.js"];
@@ -3367,7 +3456,8 @@ const { haptic, keepAwake } = __m["src/core/app.js"];
 const { ask, closeAsk, toast } = __m["src/core/ui.js"];
 const { t, wordName } = __m["src/game/i18n.js"];
 const { makePad, showArt, fitBox } = __m["src/game/pad.js"];
-const { game, lockLeft, leadLeft, sendDraw, sendFinal, sendAnswer, sendReveal, leaveGame, reportPeer, demo } = __m["src/game/flow.js"];
+const { makeFuda } = __m["src/game/fuda.js"];
+const { game, lockLeft, leadLeft, sendDraw, sendFinal, sendAnswer, sendReveal, leaveGame, reportPeer, demo, holdScene } = __m["src/game/flow.js"];
 function playScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
   const ui = { set: q('set'), reveal: q('reveal'), topic: q('topic'), status: q('status'), hint: q('hint'),
@@ -3406,6 +3496,7 @@ function playScene(el) {
   ui.ans.addEventListener('blur', () => { s.blurTimer = setTimeout(() => { s.focus = false; fitKb(); }, 200); });
   ui.ans.addEventListener('compositionstart', () => { s.composing = true; });
   ui.ans.addEventListener('compositionend', () => { s.composing = false; });
+  const fuda = makeFuda(ui.boxOther, q('fuda'), { onMark: (ok) => { if (ok) se('ok'); else miss(); } });
   const size = () => {
     if (el.hidden) return;
     fitKb();
@@ -3413,6 +3504,7 @@ function playScene(el) {
     pad.size(...fitBox(a.width, a.height));
     [s.ow, s.oh] = fitBox(b.width, b.height);
     showArt(ui.other, game.peer, s.ow, s.oh);
+    fuda.place();
   };
   onResize(size);
   if (window.ResizeObserver) { const ro = new ResizeObserver(size); ro.observe(ui.boxMine); ro.observe(ui.boxOther); }
@@ -3428,14 +3520,25 @@ function playScene(el) {
     clearBox();
     const key = soundKey(kana);
     if (v.said.some((x) => soundKey(x) === key)) { flash('ansDup'); return; }
-    sendAnswer(kana); haptic('light');
+    sendAnswer(kana);
+    holdScene(fuda.slam(kana));   // 札をたたきつける（○✕ は、返事が来てから judge で）
   };
   ui.form.addEventListener('submit', (ev) => { ev.preventDefault(); submit(); });
   for (const ev of ['pointerdown', 'mousedown']) ui.send.addEventListener(ev, (e) => e.preventDefault());
   const miss = () => { se('ng'); flash('stLock'); ui.form.classList.remove('ng'); void ui.form.offsetWidth; ui.form.classList.add('ng'); };
+  const judge = (v) => {
+    if (v.hit && !s.hit) { ui.ans.value = ''; ui.ans.blur(); holdScene(fuda.judge(true)); } else if (v.miss > s.miss) holdScene(fuda.judge(false));
+    s.hit = v.hit; s.miss = v.miss;
+  };
+  const finish = () => {
+    if (s.ended) return;
+    s.ended = true;
+    if (s.round && (s.sentOnce || pad.lines().length)) sendFinal(pad.lines());
+    pad.enable(false); ui.ans.disabled = true; ui.send.disabled = true; ui.reveal.disabled = true;
+  };
   const newRound = (v) => {
     s.retryRev = game.retryRev; s.round = v.round; s.dirty = false; s.sentAt = -1e9; s.sentOnce = false; s.full = false; s.began = 0;
-    s.hit = v.hit; s.miss = v.miss; s.flashEnd = 0; ui.ans.value = '';
+    s.hit = v.hit; s.miss = v.miss; s.flashEnd = 0; ui.ans.value = ''; s.ended = false; fuda.clear();
     s.veilEnd = v.available || v.hit || v.miss ? 0 : performance.now() + leadLeft() + STAGE.curtainMs;
     pad.set([]);
     put('topic', ui.topic, t('topic', wordName(v.word)));
@@ -3443,8 +3546,7 @@ function playScene(el) {
   };
   const apply = (v) => {
     if (v.round !== s.round) newRound(v);
-    if (v.hit && !s.hit) { se('ok'); ui.ans.value = ''; ui.ans.blur(); } else if (v.miss > s.miss) miss();
-    s.hit = v.hit; s.miss = v.miss;
+    judge(v);
     put('set', ui.set, t('setNo', v.round, RULE.rounds));
     put('reveal', ui.reveal, t(v.reveal ? 'cancelReveal' : v.peerReveal ? 'agreeReveal' : 'reveal'));
     ui.report.hidden = !!v.solo;
@@ -3483,18 +3585,19 @@ function playScene(el) {
     enter(p) {
       if (!game.s && p.fixed) demo('play');
       if (!game.s) { go('title'); return; }
-      s.rev = -1; s.peerRev = -1; s.round = 0; s.txt = {}; ui.ans.value = ''; s.veil = null; s.veilEnd = 0; ui.form.classList.remove('ng');
+      s.rev = -1; s.peerRev = -1; s.round = 0; s.txt = {}; ui.ans.value = ''; s.veil = null; s.veilEnd = 0; ui.form.classList.remove('ng'); s.ended = false; fuda.clear();
       s.mineRev = -1;
       pens(); size(); keepAwake(true); bgm('play');
     },
     leave() {
-      if (s.round && (s.sentOnce || pad.lines().length)) sendFinal(pad.lines());
-      pad.enable(false); closeAsk(); s.asking++; keepAwake(false);
+      finish(); fuda.clear();
+      closeAsk(); s.asking++; keepAwake(false);
       ui.curtain.classList.add('open'); ui.ans.blur(); clearTimeout(s.kbTimer); clearTimeout(s.blurTimer); s.focus = false; kbShow(false);
     },
     tick() {
       const v = game.view;
-      if (!v || v.phase !== 'play') return;
+      if (!v) return;
+      if (v.phase !== 'play') { if (v.round === s.round && s.rev !== game.rev) { s.rev = game.rev; judge(v); } if (s.round) finish(); return; }
       if (s.rev !== game.rev) { s.rev = game.rev; apply(v); }
       if (s.mineRev !== game.mineRev) {
         s.mineRev = game.mineRev;

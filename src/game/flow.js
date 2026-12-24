@@ -8,7 +8,7 @@ import { makeSolo } from './solo.js';
 import { makeLink, createRoom } from './link.js';
 import { answerText } from '../rules/answer.js';
 
-export const game = { retryRev: 0, s: null, kind: '', code: '', view: null, at: 0, peer: [], peerRev: 0, mine: null, mineRound: 0, mineRev: 0, gallery: [], galRev: 0, room: null, net: 'ok', rev: 0, counted: false, demo: false };
+export const game = { retryRev: 0, s: null, kind: '', code: '', view: null, at: 0, peer: [], peerRev: 0, mine: null, mineRound: 0, mineRev: 0, gallery: [], galRev: 0, room: null, net: 'ok', rev: 0, counted: false, demo: false, hold: 0 };
 
 // 無操作の判定はサーバーのみ。通常の通信がないボタンだけ、操作を補足する。
 const idleCheck = document.getElementById('idle-check');
@@ -31,10 +31,17 @@ const since = () => (game.view ? now() - game.at : 0);
 export const lockLeft = () => (game.view ? Math.max(0, game.view.lock - since()) : 0);
 export const leadLeft = () => (game.view ? Math.max(0, game.view.lead - since()) : 0);
 
+let holdTimer = 0;
+// 対戦の場面を、この時刻（performance.now の形）までは結果へ切りかえない（長くても 1.6秒）
+export function holdScene(until) { game.hold = Math.max(game.hold, Math.min(until, performance.now() + 1600)); }
+
 function route() {
   if (!game.s || game.demo) return;
   const v = game.view;
   const to = !v || v.phase === 'wait' ? 'wait' : v.ice ? 'hockey' : v.phase === 'play' ? 'play' : 'result';
+  // 答えの札の ○✕ を見せている間は、結果へ進むのを少し待つ（holdScene）
+  const left = to === 'result' && current() === 'play' ? game.hold - performance.now() : 0;
+  if (left > 0) { clearTimeout(holdTimer); holdTimer = setTimeout(route, left + 20); return; }
   if (current() !== to) go(to);
 }
 
@@ -47,7 +54,7 @@ function count(v, before) {
 function reset(kind, code) {
   idleCheck.hidden = true;
   if (game.s) game.s.leave();
-  Object.assign(game, { s: null, kind, code, view: null, at: 0, peer: [], mine: null, mineRound: 0, gallery: [], room: null, net: 'ok', counted: false, demo: false });
+  Object.assign(game, { s: null, kind, code, view: null, at: 0, peer: [], mine: null, mineRound: 0, gallery: [], room: null, net: 'ok', counted: false, demo: false, hold: 0 });
   game.peerRev++; game.mineRev++; game.rev++;
 }
 

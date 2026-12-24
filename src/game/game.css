@@ -76,6 +76,31 @@ h2 { font-size: 1.375rem; }
 .answer .btn { flex: none; min-height: 2.75rem; padding: 0 1rem; background: var(--yellow); }
 /* まちがえたとき：欄がひとゆれ（高さは変わらない） */
 @media (prefers-reduced-motion: no-preference) { .answer.ng { animation: ng 0.32s; } }
+/* 答えの札：相手の絵の上にたたきつける → ○ か ✕ を上からかぶせる（場所とかたむきは fuda.js が毎回決める） */
+.fuda { --rot: -8deg; position: absolute; z-index: 1; max-width: 78%; width: max-content; padding: 0.2em 0.6em 0.26em; font-size: 1.1875rem; text-align: center; overflow-wrap: anywhere; pointer-events: none; color: var(--text); background: #fffdf3; border: 3px solid var(--line); border-radius: 5px; box-shadow: 0 4px 0 var(--line), 0 0 0 2px #fffdf3 inset, 0 0 0 3.5px var(--yellow) inset; transform: rotate(var(--rot)); }
+.fuda b { display: block; font-size: 1em; line-height: 1.3; font-weight: 900; letter-spacing: 0.04em; }
+.fuda::before { content: ''; position: absolute; inset: -5px; border: 4px solid var(--yellow); border-radius: 9px; opacity: 0; }
+.fuda .mark { position: absolute; left: 50%; top: 50%; width: 3.6em; height: 3.6em; margin: -1.8em 0 0 -1.8em; display: none; fill: none; stroke-linecap: round; }   /* 字より大きく：短い答えは ○ の中に入る */
+.fuda .mark :first-child { stroke: #fff; stroke-width: 11.5; }
+.fuda .mark :last-child { stroke-width: 7; }
+.fuda .mark.x { width: 2.9em; height: 2.9em; margin: -1.45em 0 0 -1.45em; }
+.fuda .mark.o :last-child { stroke: #e5343f; }
+.fuda .mark.x :last-child { stroke: #2b62d9; }
+.fuda.ok .mark.o, .fuda.ng .mark.x { display: block; }
+.fuda.ng { background: #ece8dc; }
+.fuda.ng b { opacity: 0.6; }
+@media (prefers-reduced-motion: no-preference) {
+  .fuda.in { animation: fuda-in 0.22s cubic-bezier(0.55, 0, 0.9, 0.5) both; }
+  .fuda.in::before { animation: fuda-ring 0.3s 0.17s ease-out both; }
+  .paper.hit canvas { animation: fuda-hit 0.2s 0.17s; }
+  .fuda.ok .mark.o, .fuda.ng .mark.x { animation: fuda-mark 0.17s cubic-bezier(0.55, 0, 0.9, 0.5) both; }
+  .fuda.out { animation: fuda-out 0.28s ease-in forwards; }
+}
+@keyframes fuda-in { 0% { opacity: 0; transform: translateY(-1.5rem) rotate(calc(var(--rot) * 2.4)) scale(2.7); } 30% { opacity: 1; } 76% { transform: rotate(var(--rot)) scale(0.9); } 100% { opacity: 1; transform: rotate(var(--rot)) scale(1); } }
+@keyframes fuda-ring { 0% { opacity: 0.9; transform: scale(0.9); } 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes fuda-hit { 25% { transform: translate(2px, 3px); } 60% { transform: translate(-2px, -1px); } }
+@keyframes fuda-mark { 0% { opacity: 0; transform: scale(2.6) rotate(-14deg); } 70% { opacity: 1; transform: scale(0.88); } 100% { transform: scale(1); } }
+@keyframes fuda-out { 0% { opacity: 1; transform: rotate(var(--rot)) scale(1); } 100% { opacity: 0; transform: translateY(3.5rem) rotate(calc(var(--rot) * 3.2)) scale(0.9); } }
 @keyframes ng { 20% { transform: translateX(-6px); } 50% { transform: translateX(5px); } 80% { transform: translateX(-3px); } }
 /* 幕：セットのはじめの10秒、相手の側をかくす赤い幕（コードで描く・C）。しまるのは一瞬・開くときだけ左右に動く */
 .sheet.other { position: relative; }
