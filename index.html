@@ -239,7 +239,7 @@ button:focus-visible,input:focus {outline:3px solid #006a84;outline-offset:2px;}
 #sc-title:has(#b-resume:not([hidden])) .mascot {width:min(75%,31vh);}
 #sc-title:has(.msg:not(:empty)) .mascot {width:min(69%,28vh);}
 @media (prefers-reduced-motion:no-preference) {
-  .drawing-arm{transform-origin:171px 126px;animation:sketch 3.4s ease-in-out infinite;}
+  .drawing-arm{transform-origin:171px 126px;animation:sketch 3.4s ease-in-out 2;}
   @keyframes sketch {0%,40%,100%{transform:rotate(0)}10%,30%{transform:rotate(6deg)}20%{transform:rotate(-3deg)}}
 }
 #app:has(#sc-play:not([hidden])) {
@@ -781,40 +781,48 @@ __m["src/core/loop.js"] = (function () {
 const { safe } = __m["src/core/log.js"];
 const STEP = 1 / 60;
 const ticks = [], draws = [];
-const st = { on: false, paused: false, frozen: false, acc: 0, last: 0, time: 0, fps: 0, fpsT: 0, fpsN: 0 };
+const st = { on: false, paused: false, frozen: false, delay: 0, timer: null, last: 0, time: 0, fps: 0, fpsT: 0, fpsN: 0 };
 function onTick(fn) { ticks.push(fn); }
 function onDraw(fn) { draws.push(fn); }
-function tick() {
-  st.time += STEP;
-  for (const f of ticks) safe(() => f(STEP), 'tick');
+function tick(dt = STEP) {
+  st.time += dt;
+  for (const f of ticks) safe(() => f(dt), 'tick');
 }
 function draw() { for (const f of draws) safe(f, 'draw'); }
-function frame(t) {
-  requestAnimationFrame(frame);
-  const dt = st.last ? Math.min((t - st.last) / 1000, 0.1) : 0;
+function schedule() {
+  if (!st.on || st.paused || st.frozen || !st.delay || st.timer !== null) return;
+  st.timer = setTimeout(frame, st.delay);
+}
+function frame() {
+  st.timer = null;
+  const t = performance.now();
+  const dt = Math.min((t - st.last) / 1000, 0.1);
   st.last = t;
   st.fpsN++;
-  if (t - st.fpsT >= 1000) { st.fps = Math.round((st.fpsN * 1000) / (t - st.fpsT)); st.fpsN = 0; st.fpsT = t; }
-  if (!st.paused && !st.frozen) {
-    st.acc += dt;
-    let n = 0;
-    while (st.acc >= STEP && n < 6) { tick(); st.acc -= STEP; n++; }
-    if (n === 6) st.acc = 0;
+  if (t - st.fpsT >= 1000) {
+    st.fps = Math.round(st.fpsN * 1000 / (t - st.fpsT));
+    st.fpsN = 0; st.fpsT = t;
   }
+  tick(dt);
   draw();
+  schedule();
 }
-function start() {
-  if (st.on) return;
-  st.on = true; st.last = 0;
-  requestAnimationFrame(frame);
+function reset() {
+  if (st.timer !== null) clearTimeout(st.timer);
+  st.timer = null;
+  st.last = st.fpsT = performance.now();
+  st.fps = st.fpsN = 0;
+  schedule();
 }
-function pause() { st.paused = true; }
-function resume() { st.paused = false; st.last = 0; st.acc = 0; }
-function freeze(on) { st.frozen = !!on; }
+function setIntervalMs(ms) { st.delay = ms; reset(); }
+function start() { if (!st.on) { st.on = true; reset(); } }
+function pause() { st.paused = true; reset(); }
+function resume() { st.paused = false; reset(); }
+function freeze(on) { st.frozen = !!on; reset(); }
 function step(n = 1) { for (let i = 0; i < n; i++) tick(); draw(); }
 function fps() { return st.fps; }
 function time() { return st.time; }
-return { onTick, onDraw, start, pause, resume, freeze, step, fps, time };
+return { onTick, onDraw, setIntervalMs, start, pause, resume, freeze, step, fps, time };
 })();
 // src/core/scene.js
 __m["src/core/scene.js"] = (function () {
@@ -2861,8 +2869,8 @@ const { catchAll } = __m["src/core/log.js"];
 const { setSeed } = __m["src/core/rng.js"];
 const { load, flush } = __m["src/core/save.js"];
 const { initScreen } = __m["src/core/screen.js"];
-const { start, pause, resume, freeze, step } = __m["src/core/loop.js"];
-const { go, names } = __m["src/core/scene.js"];
+const { start, pause, resume, freeze, step, setIntervalMs } = __m["src/core/loop.js"];
+const { go, names, onChange } = __m["src/core/scene.js"];
 const { releaseAll } = __m["src/core/input.js"];
 const { initSound } = __m["src/core/sound.js"];
 const { initApp } = __m["src/core/app.js"];
@@ -2901,6 +2909,7 @@ function shot() {
 }
 addEventListener('hashchange', shot);
 const hooks = installHooks({ cfg: { id: CONFIG.id, saveVersion: CONFIG.saveVersion, start: CONFIG.start }, kaki: debugState });
+onChange((name) => setIntervalMs(name === 'play' ? 33 : name === 'wait' || name === 'result' ? 100 : 0));
 start();
 if (!shot()) {
   const first = fixed && names().includes(fixed) ? fixed : CONFIG.start;

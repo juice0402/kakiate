@@ -19,7 +19,7 @@
 | src/index.html | ページの元。場面の `<section class="scene" id="sc-…">`（タイトルだけ hidden なし）・部品（#rotate・#toast・#dialog・#bootfail）・起動の見張り・`<!-- @style -->` などの印 |
 | src/main.js（63） | はじまり。?scene= ?dev=1 ?seed= #shot= ・隠れたときの止め・場面へ |
 | src/core/log.js（22） | エラーの記録（50件）・safe・catchAll |
-| src/core/loop.js（43） | ゲームの時間（1/60秒・1回0.1秒まで）・pause・freeze・step |
+| src/core/loop.js | 自動更新（ホーム・設定は停止、待合・結果100ms、対戦33ms。描線は指のイベントで即時反映、手動stepは1/60秒）・pause・freeze・step |
 | src/core/scene.js（44） | 場面：addScene・go（1つずつ）・sinceChange |
 | src/core/guard.js（53） | 連打の守り：act（ボタン）・busy（5秒でほどける） |
 | src/core/wallet.js（66） | お金：add・spend・grant（ずっと1回だけ・印は消さない）・grantRun（1回の遊びの結果・新しい50こだけ） |
