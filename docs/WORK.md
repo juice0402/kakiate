@@ -6,6 +6,7 @@
 ## 持ち場（さわっている所・1行ずつ足す。終わったら自分の行を消す）
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
+| GPT | 回答中の画面固定 | src/mobile.css・src/main.js・src/core/screen.js・tests・生成物・docs | gpt/fixed-board | 12/24 |
 
 | Claude | 字で答える（かな）・ヒント・同じ基本点・星は点なし | src/rules・src/game・src/data/lang・server・tools | claude/free-input | 12/24 |
 
