@@ -16,7 +16,7 @@ export function playScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
   const ui = { set: q('set'), timer: q('timer'), score: q('score'), topic: q('topic'), ink: q('ink'), status: q('status'), hint: q('hint'),
     ready: q('ready'), tools: q('tools'), choices: q('choices'), other: q('other'), boxMine: el.querySelector('[data-box="mine"]'), boxOther: el.querySelector('[data-box="other"]') };
-  const s = { rev: -1, peerRev: -1, mineRev: -1, round: 0, dirty: false, sentAt: -1e9, sentOnce: false, ow: 80, oh: 50, picked: -1, txt: {}, full: false, asking: 0, began: 0 };
+  const s = { rev: -1, peerRev: -1, mineRev: -1, round: 0, dirty: false, sentAt: -1e9, sentOnce: false, ow: 80, oh: 50, picked: -1, txt: {}, full: false, asking: 0, began: 0, net: 'ok' };
   const pad = makePad(q('mine'), { onChange: () => { if (!s.began) s.began = performance.now(); s.dirty = true; s.full = false; gauge(); }, onFull: () => { s.full = true; } });
 
   // 字は、変わったときだけ書く（毎こま DOM をさわらない）
@@ -53,7 +53,7 @@ export function playScene(el) {
     for (const w of v.options) {
       const b = document.createElement('button');
       b.className = 'btn choice'; b.textContent = wordName(w); b.dataset.w = w;
-      act(b, () => { s.picked = w; b.disabled = true; sendAnswer(w); haptic('light'); }, { gap: 200, anyTime: true });
+      act(b, () => { if (game.net !== 'ok') return; s.picked = w; b.disabled = true; sendAnswer(w); haptic('light'); }, { gap: 200, anyTime: true });
       ui.choices.append(b);
     }
   };
@@ -72,7 +72,7 @@ export function playScene(el) {
     put('score', ui.score, v.solo ? `${t('score')} ${v.score[0]}` : `${t('me')} ${v.score[v.i]}｜${t('peer')} ${v.score[1 - v.i]}`);
   };
 
-  // 約5秒ごとに絵を送る。はじめの1回は「描いた」と数えるインクになって、描きはじめから1秒たってから
+  // 約2秒ごとに絵を送る。はじめの1回は「描いた」と数えるインクになって、描きはじめから1秒たってから
   const send = () => {
     const v = game.view, now = performance.now();
     if (!v || v.phase !== 'play' || !s.dirty || leadLeft() > 0 || now - s.sentAt < NET.sendMs) return;
@@ -100,7 +100,7 @@ export function playScene(el) {
       pens(); size(); keepAwake(true); bgm('play');
     },
     leave() {
-      // セットが終わった：約5秒ごとの送りの間に描いた分を、作品用に1回だけ送る
+      // セットが終わった：約2秒ごとの送りの間に描いた分を、作品用に1回だけ送る
       if (s.round && pad.lines().length) sendFinal(pad.lines());
       pad.enable(false); closeAsk(); s.asking++; keepAwake(false);
     },
@@ -111,6 +111,8 @@ export function playScene(el) {
       // 入り直したとき：サーバーが持っている自分の絵をもどす（同じセットの絵だけ・もう描いていたら上書きしない）
       if (s.mineRev !== game.mineRev) { s.mineRev = game.mineRev; if (game.mine && game.mine.length && game.mineRound === v.round && !pad.lines().length) { pad.set(game.mine); gauge(); s.sentOnce = true; } }
       if (s.peerRev !== game.peerRev) { s.peerRev = game.peerRev; showArt(ui.other, game.peer, s.ow, s.oh); }
+      // つなぎ直したあと：切れている間に送った絵は届いていないかもしれない → もう一度送る
+      if (s.net !== game.net) { if (game.net === 'ok' && pad.lines().length) s.dirty = true; s.net = game.net; }
       const lead = leadLeft(), left = Math.min(timeLeft(), RULE.playMs), lock = lockLeft();
       const sec = Math.ceil(left / 1000);
       put('timer', ui.timer, t('sec', sec));

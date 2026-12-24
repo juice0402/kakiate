@@ -46,6 +46,7 @@ export function setupGame() {
     leave() { input.blur(); },
   });
   input.addEventListener('input', () => { const v = cleanCode(input.value); if (v !== input.value) input.value = v; });
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('b-join').click(); } });   // キーボードの「開く」でも参加
   act($('b-make'), () => enter(hostRoom, 'making'));
   act($('b-join'), () => {
     const code = cleanCode(input.value);

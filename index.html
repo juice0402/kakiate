@@ -1304,7 +1304,7 @@ const JA = {
   back: 'もどる',
   close: 'とじる',
   resume: '対戦にもどる（{0}）',
-  howtoText: '上に自分のお題を描いて、下の相手の絵を6つの中から当てよう。字と数字は書かないでね。\n\n絵は約5秒ごとに相手へ届くよ。1セット75秒・ぜんぶで5セット。当てたあとも描けるよ。\n\n当てると100点＋残りの秒数。まちがえると5秒お休み（当てたときに1回15点ひかれる）。相手が当てると、描いた人にも60点＋早く描きはじめたぶん。\n\nさいごに相手の作品へ星をおくると、相手に30点。\n\n30秒描かないと失格。通信が20秒とぎれても失格だよ。',
+  howtoText: '上に自分のお題を描いて、下の相手の絵を6つの中から当てよう。字と数字は書かないでね。\n\n絵は約2秒ごとに相手へ届くよ。1セット75秒・ぜんぶで5セット。当てたあとも描けるよ。\n\n当てると100点＋残りの秒数。まちがえると5秒お休み（当てたときに1回15点ひかれる）。相手が当てると、描いた人にも60点＋早く描きはじめたぶん。\n\nさいごに相手の作品へ星をおくると、相手に30点。\n\n30秒描かないと失格。通信が20秒とぎれても失格だよ。',
   codeBad: '5文字のコードを入れてね',
   making: '部屋をつくっています…',
   joining: '部屋に入っています…',
@@ -1312,6 +1312,7 @@ const JA = {
   errFull: 'その部屋はもういっぱいだよ',
   errVer: 'ゲームの版がちがうみたい。2人ともページを開きなおしてね',
   errNet: 'つながらなかったよ。電波をたしかめて、もう一度ためしてね',
+  errMoved: 'ほかの画面で同じ部屋に入ったので、こちらは閉じたよ',
   errOffline: 'このページでは対戦できないよ。ひとりで練習してね',
   waitTitle: '友だちに伝えよう',
   waitText: '参加を待っています…',
@@ -1470,9 +1471,9 @@ return { pickLang, initLang, lang, fill, t, wordName, applyText };
 // src/data/net.js
 __m["src/data/net.js"] = (function () {
 const NET = {
-  ver: 'k1',
+  ver: 'k2',
   api: 'https://kakiate-api.juice-juice-0402.workers.dev',   // 部屋のサーバー（server/）。このページ自体がそこから出ているときは、同じ所を使う
-  sendMs: 5000,        // 絵を送る間（約5秒ごと＝守るルール）
+  sendMs: 2000,        // 絵を送る間（約2秒ごと＝12/24 しょーくん「反映が少し遅い気がするから2秒くらいに」。はじめは5秒）
   firstMs: 1000,       // 描きはじめてから、はじめの絵を送るまで（点のような絵が届かないように）
   pingMs: 5000,        // つながっているかの便り
   deadMs: 12000,       // この間 何も届かなければ つなぎ直す
@@ -1495,7 +1496,7 @@ const RULE = {
   inkMax: 3600, inkLine: 10,   // インクの上限・線1本ごとのインク
   firstInk: 55,       // 「描いた」と数えるインク（ここから相手が答えられる）
   maxLines: 360, maxNums: 8000,   // 1枚の絵の線の数と、数字の数の上限
-  syncMs: 4500,       // 絵を受けとる間（遊ぶ人は約5秒ごとに送る）
+  syncMs: 1800,       // 絵を受けとる間（遊ぶ人は約2秒ごとに送る）
   finMs: 2000,        // セットが終わったあと、さいごの絵（作品用）を受けとる間
   lockMs: 5000,       // まちがえたあと答えられない間
   noDrawMs: 30000,    // この間に描かないと放置
@@ -1654,7 +1655,7 @@ return { RULE, shuffle, inkOf, newMatch, startRound, finishRound, tick, nextWake
 // src/data/game.js
 __m["src/data/game.js"] = (function () {
 const PEN = { colors: ['#20264a', '#ff496c', '#3f7dff', '#14b78b', '#ffb522', '#ffffff'], width: 6, eraser: 24, minMove: 3 };
-const SOLO = { stepMs: 5000, steps: 4 };
+const SOLO = { stepMs: 2000, steps: 6 };
 const HURRY_SEC = 10;
 return { PEN, SOLO, HURRY_SEC };
 })();
@@ -1725,7 +1726,7 @@ return { partial, sampleLines, makeSolo };
 __m["src/game/link.js"] = (function () {
 const { NET } = __m["src/data/net.js"];
 const { note } = __m["src/core/log.js"];
-const FATAL = { none: 'errNone', full: 'errFull', ver: 'errVer', key: 'errNet', moved: 'errNone', closed: 'errNone' };
+const FATAL = { none: 'errNone', full: 'errFull', ver: 'errVer', key: 'errNet', moved: 'errMoved', closed: 'errNone' };
 function apiBase() {
   const q = new URLSearchParams(location.search).get('api');
   if (q && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(q)) return q;
@@ -1794,7 +1795,7 @@ function makeLink(code, key, cb) {
       try { m = JSON.parse(e.data); } catch (err) { return; }
       try { on(m); } catch (err) { note('error', `便り：${err && err.message}`); }
     };
-    ws.onclose = () => { if (ws === st.ws) lost(); };
+    ws.onclose = (e) => { if (ws !== st.ws) return; if (e && e.code === 4009) fail('moved'); else lost(); };
     ws.onerror = () => {};
   }
   function setPeer(lines, round) { st.peer = lines; st.artRound = round; cb.peer(lines); }
@@ -1825,7 +1826,11 @@ function makeLink(code, key, cb) {
       cb.gallery(st.gal.slice());
     }
   }
-  function wake() { if (!document.hidden && !st.closed && !isOpen()) { clearTimeout(st.timer); if (st.ws) lost(); else open(); } }
+  function wake() {
+    if (document.hidden || st.closed || isOpen() || (st.ws && st.ws.readyState === 0)) return;   // つなぎかけは待つ
+    clearTimeout(st.timer);
+    if (st.ws) lost(); else open();
+  }
   st.beat = setInterval(() => {
     if (st.closed || !st.ws) return;
     const t = now();
@@ -1868,10 +1873,8 @@ function route() {
   const to = !v || v.phase === 'wait' ? 'wait' : v.phase === 'play' ? 'play' : 'result';
   if (current() !== to) go(to);
 }
-function count(v) {
-  if (v.phase !== 'done') { if (v.phase === 'play' && v.round === 1) game.counted = false; return; }
-  if (game.counted || game.demo) return;
-  game.counted = true;
+function count(v, before) {
+  if (v.phase !== 'done' || !before || before === 'done' || game.demo) return;   // 終わりに変わったしゅんかんだけ（終わった部屋に入り直しても数えない）
   data.plays += 1;
   const me = v.score[v.i], you = v.score[1 - v.i];
   if (v.solo) data.best = Math.max(data.best, me);
@@ -1886,7 +1889,7 @@ function reset(kind, code) {
 function forget() { if (data.room) { data.room = ''; data.roomAt = 0; markDirty(); flush(); } }
 function callbacks(onFail) {
   return {
-    view(v) { game.view = v; game.at = now(); game.rev++; count(v); route(); },
+    view(v) { const before = game.view ? game.view.phase : ''; game.view = v; game.at = now(); game.rev++; count(v, before); route(); },
     peer(lines) { game.peer = lines; game.peerRev++; },
     mine(lines, r) { game.mine = lines; game.mineRound = r || 0; game.mineRev++; },
     gallery(g) { game.gallery = g; game.galRev++; game.rev++; },
@@ -1918,7 +1921,7 @@ function enterRoom(code) {
     const cb = callbacks((err) => {
       const was = game.s; game.s = null;
       reset('', '');
-      forget();
+      if (err !== 'errMoved') forget();   // 席をゆずっただけのときは、部屋のコードを消さない（同じブラウザのもう1つの画面が使っている）
       if (first) { first = false; resolve(err); } else if (was) go('title', { msg: err });
     });
     const room = cb.room;
@@ -2186,7 +2189,7 @@ function playScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
   const ui = { set: q('set'), timer: q('timer'), score: q('score'), topic: q('topic'), ink: q('ink'), status: q('status'), hint: q('hint'),
     ready: q('ready'), tools: q('tools'), choices: q('choices'), other: q('other'), boxMine: el.querySelector('[data-box="mine"]'), boxOther: el.querySelector('[data-box="other"]') };
-  const s = { rev: -1, peerRev: -1, mineRev: -1, round: 0, dirty: false, sentAt: -1e9, sentOnce: false, ow: 80, oh: 50, picked: -1, txt: {}, full: false, asking: 0, began: 0 };
+  const s = { rev: -1, peerRev: -1, mineRev: -1, round: 0, dirty: false, sentAt: -1e9, sentOnce: false, ow: 80, oh: 50, picked: -1, txt: {}, full: false, asking: 0, began: 0, net: 'ok' };
   const pad = makePad(q('mine'), { onChange: () => { if (!s.began) s.began = performance.now(); s.dirty = true; s.full = false; gauge(); }, onFull: () => { s.full = true; } });
   const put = (name, node, text) => { if (s.txt[name] !== text) { s.txt[name] = text; node.textContent = text; } };
   const gauge = () => { ui.ink.style.width = `${Math.round(pad.left() * 100)}%`; ui.ink.classList.toggle('low', pad.left() < 0.15); };
@@ -2215,7 +2218,7 @@ function playScene(el) {
     for (const w of v.options) {
       const b = document.createElement('button');
       b.className = 'btn choice'; b.textContent = wordName(w); b.dataset.w = w;
-      act(b, () => { s.picked = w; b.disabled = true; sendAnswer(w); haptic('light'); }, { gap: 200, anyTime: true });
+      act(b, () => { if (game.net !== 'ok') return; s.picked = w; b.disabled = true; sendAnswer(w); haptic('light'); }, { gap: 200, anyTime: true });
       ui.choices.append(b);
     }
   };
@@ -2265,6 +2268,7 @@ function playScene(el) {
       if (s.rev !== game.rev) { s.rev = game.rev; apply(v); }
       if (s.mineRev !== game.mineRev) { s.mineRev = game.mineRev; if (game.mine && game.mine.length && game.mineRound === v.round && !pad.lines().length) { pad.set(game.mine); gauge(); s.sentOnce = true; } }
       if (s.peerRev !== game.peerRev) { s.peerRev = game.peerRev; showArt(ui.other, game.peer, s.ow, s.oh); }
+      if (s.net !== game.net) { if (game.net === 'ok' && pad.lines().length) s.dirty = true; s.net = game.net; }
       const lead = leadLeft(), left = Math.min(timeLeft(), RULE.playMs), lock = lockLeft();
       const sec = Math.ceil(left / 1000);
       put('timer', ui.timer, t('sec', sec));
@@ -2455,6 +2459,7 @@ function setupGame() {
     leave() { input.blur(); },
   });
   input.addEventListener('input', () => { const v = cleanCode(input.value); if (v !== input.value) input.value = v; });
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('b-join').click(); } });   // キーボードの「開く」でも参加
   act($('b-make'), () => enter(hostRoom, 'making'));
   act($('b-join'), () => {
     const code = cleanCode(input.value);

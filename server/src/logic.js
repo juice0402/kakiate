@@ -7,6 +7,7 @@ export const LIMIT = {
   idleMs: 15 * 60e3,    // だれもいないまま この間たったら部屋を消す
   msgBytes: 48000,      // 便り1通の大きさ（絵まるごとが入る）
   perSec: 20,           // つなぎごとに1秒に受ける便りの数
+  silentMs: 12000,      // この間 便り（5秒ごとの ping）が来ないつなぎは、切れたとみなす（電波が切れても、閉じる知らせは来ないことがある）
 };
 
 export function newRoom(code, now) {

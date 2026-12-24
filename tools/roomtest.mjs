@@ -3,7 +3,7 @@
 // 約50秒（途中結果の7秒×4を待つ）
 import assert from 'node:assert/strict';
 
-const BASE = process.argv[2] || 'http://127.0.0.1:8799', WS = BASE.replace(/^http/, 'ws');
+const BASE = process.argv.slice(2).find((x) => x.startsWith("http")) || "http://127.0.0.1:8799", WS = BASE.replace(/^http/, 'ws');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const key = (c) => c.repeat(32);
 const LINE = [[0, 10, 10, 200, 150, 300, 40]], MORE = [...LINE, [1, 50, 200, 400, 220]];
@@ -17,12 +17,13 @@ class Client {
       const ws = (this.ws = new WebSocket(`${WS}/v1/rooms/${this.code}/ws`));
       this.closed = false;
       ws.onopen = () => { this.tx({ t: 'hello', key: this.k, ver: this.ver }); resolve(this); };
+      const beat = setInterval(() => { if (ws.readyState !== 1) clearInterval(beat); else if (!this.mute) ws.send('{"t":"ping"}'); }, 4000);   // ゲームと同じ ping（mute＝電波が切れたふり）
       ws.onerror = () => reject(new Error('つながらない'));
-      ws.onclose = () => { this.closed = true; };
+      ws.onclose = (e) => { this.closed = true; this.closeCode = e.code; };
       ws.onmessage = (e) => {
         this.down += e.data.length;
         const m = JSON.parse(e.data); this.msgs.push(m);
-        if (m.t === 's') this.s = m;
+        if (m.t === 's') { this.s = m; this.sAt = Date.now(); }
         else if (m.t === 'room') this.room = m;
         else if (m.t === 'err') this.err = m.err;
         else if (m.t === 'art') { if (m.full) { this.art = m.full; this.mine = m.mine; } else this.art = (this.art || []).slice(0, m.keep).concat(m.add); }
@@ -88,8 +89,12 @@ await afterLead(a);
 a.tx({ t: 'draw', r: 1, lines: LINE });
 await b.until((c) => c.art && c.art.length === 1 && c.s.available, 3000, '相手の絵');
 a.tx({ t: 'draw', r: 1, lines: MORE }); await sleep(400);
-assert.equal(b.art.length, 1);   // 約5秒たつまで次の絵は受けとらない
-ok('絵は足した線だけ届く・約5秒ごと');
+assert.equal(b.art.length, 1);   // 約2秒たつまで次の絵は受けとらない
+await sleep(1600);
+a.tx({ t: 'draw', r: 1, lines: MORE });
+await b.until((c) => c.art.length === 2, 3000, '約2秒あとの絵');
+assert.deepEqual(b.art, MORE);
+ok('絵は足した線だけ届く・約2秒ごと');
 
 const wrong = b.s.options.find((w) => w !== a.s.word);
 for (let i = 0; i < 15; i++) b.tx({ t: 'ans', r: 1, w: wrong });   // 連打
@@ -101,14 +106,14 @@ ok('まちがいの連打は1回だけ数える・5秒休み');
 b.close(); await a.until((c) => c.room.on[1] === false, 3000, '相手が切れた');
 const b2 = await new Client(code, key('b')).open();
 await b2.until((c) => c.s && c.art && c.room, 3000, '入り直し');
-assert.equal(b2.s.round, 1); assert.deepEqual(b2.s.wrong, [wrong]); assert.equal(b2.art.length, 1); assert.deepEqual(b2.mine, []);
+assert.equal(b2.s.round, 1); assert.deepEqual(b2.s.wrong, [wrong]); assert.deepEqual(b2.art, MORE); assert.deepEqual(b2.mine, []);
 await a.until((c) => c.room.on[1] === true);
 b = b2;
 ok('切れても同じ席にもどれる（絵とまちがいも もどる）');
 
-await sleep(4700);   // 休みと、絵の間があける
-a.tx({ t: 'draw', r: 1, lines: MORE }); b.tx({ t: 'draw', r: 1, lines: LINE });
-await b.until((c) => c.art.length === 2, 3000, '2枚目の絵');
+await sleep(4700);   // まちがいの休みがあける
+b.tx({ t: 'draw', r: 1, lines: LINE });
+await a.until((c) => c.art && c.art.length === 1 && c.s.available, 3000, '相手の絵');
 b.tx({ t: 'ans', r: 1, w: a.s.word }); await b.until((c) => c.s.hit, 3000, '正解');
 a.tx({ t: 'ans', r: 1, w: b.s.word });
 await a.until((c) => c.s.phase === 'result' && c.gal[0], 3000, '途中結果');
@@ -171,8 +176,73 @@ await b.until((c) => c.art && c.art.length === 1, 3000, '乱暴な便りのあ�
 assert.equal(a.s.i, 0); assert.equal(a.closed, false);
 ok('こわれた便り・大きすぎる便り・連打でも止まらない');
 
+// ---- 6b 同じ合鍵で、ほかの画面から入る：古いつなぎは 4009 で切られる（ゲームは つなぎ直さない）
+let code9 = 0;
+a.ws.addEventListener('close', (e) => { code9 = e.code; });
+const a2 = await new Client(code, key('a')).open();
+await a2.until((c) => c.s && c.room && c.art, 3000, '同じ席');
+await a.until(() => code9 === 4009, 3000, '古いつなぎが切られる');
+assert.equal(a2.s.i, 0); assert.equal(a2.mine.length, 1);
+a = a2;
+ok('同じ席にほかの画面が入ると、古いほうは 4009 で切られる');
+
+// ---- 6c 切ったりつないだりを くり返しても、2人の見ている試合が同じ
+for (let n = 0; n < 12; n++) {
+  const who = n % 2 ? 'a' : 'b', cur = who === 'a' ? a : b;
+  cur.close(); await sleep(60 + (n * 97) % 400);
+  const next = await new Client(code, key(who)).open();
+  await next.until((c) => c.s && c.room && c.art, 3000, 'つなぎ直し');
+  if (who === 'a') a = next; else b = next;
+  if (n === 5) { await sleep(1900); b.tx({ t: 'draw', r: 1, lines: MORE }); await a.until((c) => c.art.length === 2, 3000, 'つなぎ直しのあとの絵'); }
+}
+await a.until((c) => c.room.on[0] && c.room.on[1], 3000); await b.until((c) => c.room.on[0] && c.room.on[1], 3000);
+assert.equal(a.s.phase, 'play'); assert.equal(b.s.phase, 'play'); assert.deepEqual(a.s.score, b.s.score);
+assert.deepEqual(a.art, MORE); assert.deepEqual(b.mine, MORE); assert.deepEqual(b.art, LINE); assert.deepEqual(a.mine, LINE);
+a.tx({ t: 'ans', r: 1, w: b.s.word }); b.tx({ t: 'ans', r: 1, w: a.s.word });
+await a.until((c) => c.s.phase === 'result', 3000, 'つなぎ直しのあとの途中結果'); await b.until((c) => c.s.phase === 'result');
+assert.deepEqual(a.s.score, b.s.score); assert.deepEqual(a.gal[0], b.gal[0]);
+ok('12回 切ってつなぎ直しても、2人の試合と絵が同じ');
+
 // ---- 7 通信の量（1試合・1人ぶん）
 console.log(`通信の量：1試合と再戦の始まりまでで 送り ${(match1.up / 1024).toFixed(1)}KB・受け ${(match1.down / 1024).toFixed(1)}KB（この確かめは絵が小さい）`);
 a.tx({ t: 'leave' }); b.tx({ t: 'leave' }); await sleep(200);
+
+// ---- 8 （--slow のときだけ・約80秒）残り1秒の入力と、インクいっぱいの絵の通信の量
+if (process.argv.includes('--slow')) {
+  ({ code, a, b } = await pair());
+  await afterLead(a);
+  // インクの上限いっぱいの絵（3px きざみのジグザグ・約1,150点）
+  const big = []; let ink = 0;
+  for (let row = 0; ink < 3400; row++) { const l = [row % 5]; for (let x = 0; x <= 480 && ink < 3400; x += 3) { l.push(x, (row * 23) % 290 + (x / 3) % 2 * 2); if (l.length > 3) ink += 3.6; } ink += 10; big.push(l); }
+  const t0 = { up: a.up, down: b.down };
+  a.tx({ t: 'draw', r: 1, lines: big }); b.tx({ t: 'draw', r: 1, lines: LINE });
+  await b.until((c) => c.art && c.art.length === big.length, 3000, '大きい絵');
+  console.log(`インクいっぱいの絵：送り ${((a.up - t0.up) / 1024).toFixed(1)}KB・相手の受け ${((b.down - t0.down) / 1024).toFixed(1)}KB（1回ぶん）`);
+  while (a.s.left - (Date.now() - a.sAt) > 900) await sleep(50);   // 届いた残りの時間から、手元で数える
+  a.tx({ t: 'ans', r: 1, w: b.s.word });   // 残り1秒をきってから答える
+  await a.until((c) => c.s.hit || c.s.phase !== 'play', 4000, '残り1秒の答え');
+  await a.until((c) => c.s.phase === 'result', 4000, '時間切れ');
+  assert.equal(a.s.history[0].gain[0][0], 100, '残り0秒で当てた＝100点');
+  assert.equal(a.s.history[0].gain[1][0], 0);
+  ok('残り1秒の答えは数える（サーバーの時計）');
+  a.tx({ t: 'leave' }); b.tx({ t: 'leave' }); await sleep(200);
+
+  // 電波が切れたふり（閉じる知らせなしで ping が止まる）→ 約12秒で「切れた」・さいごの便りから約20秒で負け
+  ({ code, a, b } = await pair());
+  await afterLead(a);
+  a.tx({ t: 'draw', r: 1, lines: LINE }); b.tx({ t: 'draw', r: 1, lines: LINE });
+  await a.until((c) => c.s.sent && c.s.available, 3000);
+  await sleep(4200);   // ping が1回は届く
+  const cut = Date.now(); b.mute = true;
+  await a.until((c) => c.room.on[1] === false, 17000, '便りが来ない席を「切れた」に');
+  const noticed = Date.now() - cut;
+  await b.until((c) => c.closed, 3000, '静かなつなぎは閉じられる'); assert.equal(b.closeCode, 4008);
+  await a.until((c) => c.s.phase === 'done' && c.s.loser === 1, 14000, '切れたままなら負け');
+  const lost = Date.now() - cut;
+  console.log(`電波が切れたふり：${(noticed / 1000).toFixed(1)}秒で「切れた」・${(lost / 1000).toFixed(1)}秒で負け`);
+  assert.ok(noticed > 7000 && noticed < 17000 && lost > 15000 && lost < 26000);
+  ok('閉じる知らせがなくても、便りが止まれば切れたとみなす');
+  a.tx({ t: 'leave' }); await sleep(200);
+}
 console.log('部屋の確かめ：ぜんぶ OK');
 process.exit(0);

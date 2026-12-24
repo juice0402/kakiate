@@ -1,4 +1,4 @@
-// ひとり練習：きまり（src/rules/match.js）をこの端末で動かす。相手の席は見本の絵（5秒ごとに少しずつ出る）
+// ひとり練習：きまり（src/rules/match.js）をこの端末で動かす。相手の席は見本の絵（2秒ごとに少しずつ出る）
 // 自分の絵は判定しない（回答の点だけ）。当てて、絵も描いていたら次のセットへ。最終審査はとばす
 import { RULE, shuffle, newMatch, startRound, finishRound, finalArt, tick, draw, answer, view } from '../rules/match.js';
 import { WORDS, SAMPLES } from '../data/words.js';
