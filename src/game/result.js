@@ -76,7 +76,7 @@ export function resultScene(el) {
     if (game.net === 'retry') text = t('netRetry');
     else if (v.phase === 'result') text = t('resNext', sec);
     else if (v.phase === 'judge') text = t(v.ready ? 'judgeWait' : 'judgeAsk', sec);
-    else if (v.phase === 'done' && !v.solo) text = v.peerGone ? t('peerGone') : v.again ? t('againWait') : v.peerAgain ? t('againPeer') : '';
+    else if (v.phase === 'done' && !v.solo) text = v.peerGone ? t('peerGone') : v.again ? t('againWait') : v.peerAgain ? t('againPeer') : v.gotStar ? t('resStar') : '';
     if (text !== s.note) { s.note = text; ui.note.textContent = text; }
     ui.note.classList.toggle('hurry', v.phase === 'judge' && sec <= HURRY_SEC);
   };

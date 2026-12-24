@@ -57,7 +57,7 @@ export function makeSolo(cb, { rand = Math.random, now = Date.now } = {}) {
       return !!r;
     },
     final(lines) { if (finalArt(M, 0, M.round, lines.map((l) => l.slice()), now())) cb.gallery(M.gallery); },
-    answer(w) { if (answer(M, 0, w, now())) emit(); },
+    answer(text) { if (answer(M, 0, text, now())) emit(); },
     vote() {},
     again() {},
     leave() {},

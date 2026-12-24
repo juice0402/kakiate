@@ -44,14 +44,15 @@
 | src/data/net.js | 通信の数字と版（NET.ver・サーバーの場所・絵を送る間） |
 | src/data/words.js | お題の表 WORDS（60・通信では番号）と、ひとり練習の見本の絵 SAMPLES |
 | src/data/lang/ja.js・index.js | 言葉の表（日本語がもと）と、言語のならび LANGS |
-| src/rules/match.js（約190） | **対戦のきまり**（通信も保存もしない）：RULE（数字）・newMatch・startRound・finishRound（点）・tick（時計・放置）・draw（絵）・finalArt・answer・vote・again・forfeit・view。サーバーとひとり練習が同じ物を使う |
+| src/rules/match.js（約215） | **対戦のきまり**（通信も保存もしない）：RULE（数字）・MATCH_V（試合の形の版）・newMatch・startRound・finishRound（点）・tick（時計・放置・ヒントの段）・draw（絵）・finalArt・answer（字で答える）・vote（星・点は変わらない）・again・forfeit・view。サーバーとひとり練習が同じ物を使う |
+| src/rules/answer.js | **字の答えの判定**：readAnswer（かなにそろえる・かなでなければ null）・soundKey（のばす音のゆれをそろえる）・wordOf（字 → お題の番号）・answerText・hintOf。正解の字は src/data/lang/ja.js の words と alt（別の言い方） |
 | src/rules/code.js | 招待コード（5字・makeCode・cleanCode・validCode） |
 | src/game/index.js | ホーム（部屋をつくる・参加・練習・遊び方）と setupGame（場面を足す）・shotSave |
 | src/game/flow.js | 試合の流れ：game（届いた物を1か所に）・startSolo・hostRoom・enterRoom・leaveGame・send〜・場面の切りかえ（route）・demo（?scene= の絵）・debugState |
 | src/game/solo.js | ひとり練習（きまりをこの端末で動かす・相手は見本の絵） |
 | src/game/link.js | 部屋とのつなぎ（WebSocket・つなぎ直し・apiBase・createRoom） |
 | src/game/pad.js | 描く所（makePad：指の追従・インク）と、絵を描く showArt・fitBox |
-| src/game/play.js | 対戦の場面（自分の絵・相手の絵・6択・約2秒ごとの送り） |
+| src/game/play.js | 対戦の場面（上＝相手の絵と答えの欄・下＝自分の絵・約2秒ごとの送り）。キーボードが出ている間は `.typing`＝見えている所（visualViewport）に相手の絵と欄だけ。`?kb=280` でキーボードのふり |
 | src/game/result.js | 結果の場面（途中結果・最終審査・終わり・作品のならび） |
 | src/game/wait.js・settings.js | 待合（招待コード・QR・送る）・設定 |
 | src/game/qr.js | QR コードを作る（計算だけ・qrSvg）。world-reroll の game/qr.js と同じ物 |
@@ -83,12 +84,12 @@ ready・bootMs（起動の時間）・kaki()（試合のようす）・cfg（{ i
 title（ホーム）・wait（待合）・play（対戦）・result（途中結果・最終審査・終わり）・settings
 - 試合のようすは flow.js の game に入り、場面は毎こま game.rev を見て描きなおす。場面の切りかえは flow.js の route（届いた phase で決まる）
 - `?scene=play` などで開くと、通信なしの見本の試合（flow.js の demo）を見せる
-- 道具との約束に足した物：`__hina.kaki()`（試合のようす。ひとり練習のときだけ answer＝見本のお題）
+- 道具との約束に足した物：`__hina.kaki()`（試合のようす。ひとり練習のときだけ answer＝見本のお題の字。myText＝自分のお題の字）
 
 ## 通信（WORLD REROLL と同じ形：Cloudflare Workers＋Durable Objects）
 - サーバーは server/（Worker「kakiate-api」）。main に入ると .github/workflows/server.yml が出す（秘密 CLOUDFLARE_API_TOKEN・CLOUDFLARE_ACCOUNT_ID）。2台でためすページ＝ https://kakiate-api.juice-juice-0402.workers.dev
 - 時計と採点はサーバー。ゲームは「見せる形」（match.js の view）を受けて描くだけ。残りの秒は届いた時刻からこの端末で数える
-- 便り（JSON）：受ける room・s・art（相手の絵：足した線だけ／入り直しは full と mine）・gal（作品）・err／送る hello（合鍵と版）・ping・draw（絵まるごと・約2秒ごと）・fin（セットの終わりの絵）・ans・vote・again・leave
+- 便り（JSON）：受ける room・s・art（相手の絵：足した線だけ／入り直しは full と mine）・gal（作品）・err／送る hello（合鍵と版）・ping・draw（絵まるごと・約2秒ごと）・fin（セットの終わりの絵）・ans（x＝打った字。かなにそろえて送る）・vote・again・leave
 - 招待：待合に QR（中身は link.js の inviteUrl＝`<遊ぶページ>?room=<コード>`）。その住所で開くと、1回だけそのまま部屋に入り、住所から ?room= を外す（index.js）
 - **通報とブロック**：対戦の画面の旗と、結果の「この相手を通報」→ 確かめの窓 → report の便り。サーバーは通報された人の絵だけを見張り番に残し、2人の合鍵のハッシュの組をブロックにして、試合を終える（match.js の walkout＝勝ち負けなし）。通報した人はホームへ・された人には「相手は部屋を出たよ」だけ。ブロックの2人は、どちらの部屋でもいっしょにならない（入ろうとすると「いっぱい」）。通報は90日で消す
 - **部屋を作る回数**：1つの IP から1分に30・1日に300まで（こえると 429 →「部屋をつくりすぎたみたい」）。wrangler.toml の vars ROOMS_PER_MIN・ROOMS_PER_DAY で変えられる
@@ -108,6 +109,7 @@ title（ホーム）・wait（待合）・play（対戦）・result（途中結�
 - 待っている間に片方が切れていたら、もどるまで始めない。ホストが待合で「やめる」と部屋は閉じる
 - 試合中に自分で出ると、20秒待たずにその人の負け。途中結果で、そのセットの2人の絵を見せる
 - 切れても同じ席にもどれる（まちがい・絵・点ももどる）
+- 12/24 答えは6択 → 字で打つ（かなだけ・answer.js）。まちがいの減点（15点）と5秒休みをやめて、3回目のまちがいから2秒待ち。相手のまちがいが描く人に見える（お題の表にある言葉だけ・ほかは「？？？」＝打った字は相手へ行かない）。ヒント（残り30秒で字の数・残り15秒で最初の字）。描いた人の基本点 60 → 100（当てた人と同じ）。星は点にしない（終わりに「星をもらったよ」と出るだけ）
 
 ## 確かめ
 - `npm test`（きまり・部屋・招待コード・ひな形の部品）・`node tools/build.mjs --check`

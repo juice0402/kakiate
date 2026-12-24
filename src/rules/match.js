@@ -1,14 +1,17 @@
 // 対戦のきまり（通信も保存もしない・時計 t と乱数 rand は外から渡す）
 // サーバー（server/src/room.js）とひとり練習（src/game/solo.js）が、同じこのファイルを使う
-// もとは GPT の試作の public/game.js。数字は RULE に集めた（6択・75秒・放置・星30点は仮）
+// もとは GPT の試作の public/game.js。数字は RULE に集めた（75秒・放置・ヒントの時刻は仮）
+// 答えは字で打つ（かな・判定は answer.js）。まちがえても点はへらない。星は気持ちだけ（点は変わらない）
 // お題は番号（src/data/words.js の WORDS の順）。線は [色 0〜5, x0, y0, x1, y1, …]（整数・480×300 の中）
+import { readAnswer, soundKey, wordOf, hintOf } from './answer.js';
+
+export const MATCH_V = 2;   // 試合の形の版（サーバーに残っている古い形の部屋は閉じる）
 export const RULE = {
   rounds: 5,          // セットの数
   playMs: 75000,      // 1セットの長さ
   leadMs: 3000,       // 1セット目だけ、始まる前の「よーい」
   resultMs: 7000,     // 途中結果を見せる長さ
   judgeMs: 30000,     // 最終審査の長さ
-  options: 6,         // 答えの択の数
   words: 60,          // お題の数（WORDS と同じ）
   W: 480, H: 300, colors: 6,   // 絵の大きさ・色の数（5 は消しゴム）
   inkMax: 3600, inkLine: 10,   // インクの上限・線1本ごとのインク
@@ -16,10 +19,14 @@ export const RULE = {
   maxLines: 360, maxNums: 8000,   // 1枚の絵の線の数と、数字の数の上限
   syncMs: 1800,       // 絵を受けとる間（遊ぶ人は約2秒ごとに送る）
   finMs: 2000,        // セットが終わったあと、さいごの絵（作品用）を受けとる間
-  lockMs: 5000,       // まちがえたあと答えられない間
+  freeMiss: 2,        // この回数までは、まちがえても待ちなし
+  lockMs: 2000,       // そのあとは、まちがえるたびに答えられない間（連打よけ）
+  hintLen: 45000,     // 始まってからこの時間で、字の数のヒント（残り30秒）
+  hintHead: 60000,    // 始まってからこの時間で、最初の字のヒント（残り15秒）
+  triesMax: 6, saidMax: 40,   // 相手に見せるまちがいの数・おぼえておく答えの数
   noDrawMs: 30000,    // この間に描かないと放置
   offMs: 20000,       // この間つながらないと放置
-  hit: 100, wrong: 15, art: 60, star: 30,   // 点
+  hit: 100, art: 100,   // 点：当たったら、当てた人にも描いた人にも同じ基本点（＋早さのボーナス）
 };
 
 const range = (n) => Array.from({ length: n }, (_, i) => i);
@@ -55,37 +62,34 @@ export function inkOf(lines) {
 
 // 試合。phase：wait（始まる前）→ play ⇄ result → judge（最終審査）→ done
 export function newMatch(rand) {
-  return { v: 1, phase: 'wait', round: 0, score: [0, 0], deck: shuffle(range(RULE.words), rand), begin: 0, end: 0,
+  return { v: MATCH_V, phase: 'wait', round: 0, hint: 0, score: [0, 0], deck: shuffle(range(RULE.words), rand), begin: 0, end: 0,
     players: [], art: [[], []], history: [], gallery: [], loser: null,
     ready: [false, false], voted: [false, false], again: [false, false], gone: [false, false], off: [0, 0], fin: [false, false], finAt: 0 };
 }
 
-// セットを始める。お題を2つ引き、それぞれに「相手のお題＋はずれ5つ」の択を作る
+// セットを始める。お題を2つ引く。miss＝まちがいの数・tries＝まちがい（お題の表にある言葉は番号・ない言葉は -1）・said＝打った答え（そろえた字）
 export function startRound(M, t, rand) {
   M.round++;
   M.phase = 'play';
   M.begin = t + (M.round === 1 ? RULE.leadMs : 0);
   M.end = M.begin + RULE.playMs;
   M.ready = [false, false];
-  const pair = M.deck.splice(0, 2);
-  const rest = range(RULE.words).filter((w) => !pair.includes(w));
-  M.players = pair.map((word, i) => ({ word,
-    options: shuffle([pair[1 - i], ...shuffle(rest, rand).slice(0, RULE.options - 1)], rand),
-    wrong: [], lock: 0, hit: 0, first: 0, sync: 0 }));
+  M.hint = 0;
+  M.players = M.deck.splice(0, 2).map((word) => ({ word, miss: 0, tries: [], said: [], lock: 0, hit: 0, first: 0, sync: 0 }));
   M.art = [[], []];
 }
 
 // セットを終える。loser：null＝ふつう・0 か 1＝その席の放置や退出・2＝2人とも放置
-// 点：当てた人＝100＋残りの秒−15×まちがい（当てられなければ0）／描いた人＝相手が当てたら60＋描きはじめの残りの秒の半分
+// 点：当てた人＝100＋残りの秒（当てられなければ0）／描いた人＝相手が当てたら100＋描きはじめの残りの秒の半分
 export function finishRound(M, t, loser = null) {
   const P = M.players, T = RULE.playMs;
   const gain = P.map((p, i) => {
     const q = P[1 - i];
-    return [p.hit ? RULE.hit + Math.floor((T - p.hit) / 1000) - RULE.wrong * p.wrong.length : 0,
+    return [p.hit ? RULE.hit + Math.floor((T - p.hit) / 1000) : 0,
       q.hit ? RULE.art + Math.floor((T - p.first) / 2000) : 0];
   });
   gain.forEach((g, i) => { M.score[i] += g[0] + g[1]; });
-  M.history.push({ gain, words: P.map((p) => p.word) });
+  M.history.push({ gain, words: P.map((p) => p.word), miss: P.map((p) => p.miss) });
   M.gallery.push(M.art);
   M.fin = [false, false]; M.finAt = t;
   M.loser = loser;
@@ -100,12 +104,17 @@ function idleAt(M, i) {
   return Math.min(M.off[i] ? M.off[i] + RULE.offMs : Infinity, p.first ? Infinity : M.begin + RULE.noDrawMs);
 }
 
+// ヒントの段：0＝なし・1＝字の数・2＝最初の字も
+function hintLv(M, t) { return t >= M.begin + RULE.hintHead ? 2 : t >= M.begin + RULE.hintLen ? 1 : 0; }
+
 // 時計を進める（何かの便りを見る前と、目ざましで呼ぶ）。変わったら true
 export function tick(M, t, rand) {
   if (M.phase === 'play') {
     const a = idleAt(M, 0), b = idleAt(M, 1);
     if (Math.min(a, b) <= Math.min(t, M.end)) { finishRound(M, t, a === b ? 2 : a < b ? 0 : 1); return true; }
     if (t >= M.end) { finishRound(M, t); return true; }
+    const lv = hintLv(M, t);
+    if (lv !== M.hint) { M.hint = lv; return true; }
     return false;
   }
   if (M.phase === 'result' && t >= M.end) { startRound(M, t, rand); return true; }
@@ -115,7 +124,7 @@ export function tick(M, t, rand) {
 
 // 次に時計を見る時刻（サーバーの目ざまし）
 export function nextWake(M) {
-  if (M.phase === 'play') return Math.min(M.end, idleAt(M, 0), idleAt(M, 1));
+  if (M.phase === 'play') return Math.min(M.end, idleAt(M, 0), idleAt(M, 1), M.hint < 1 ? M.begin + RULE.hintLen : M.hint < 2 ? M.begin + RULE.hintHead : Infinity);
   if (M.phase === 'result' || M.phase === 'judge') return M.end;
   return Infinity;
 }
@@ -149,26 +158,33 @@ export function finalArt(M, i, round, lines, t) {
   return true;
 }
 
-// 答える。'hit'・'miss'・受けとらなければ null。2人とも当てたらセットが終わる
-export function answer(M, i, w, t) {
+// 答える（打った字で）。'hit'・'miss'・受けとらなければ null（かなでない・もう答えた言葉・待ちの間）。2人とも当てたらセットが終わる
+export function answer(M, i, text, t) {
   const p = M.players[i], q = M.players[1 - i];
   if (M.phase !== 'play' || !p || t < M.begin || t >= M.end) return null;
-  if (p.hit || !q.first || t < p.lock || !p.options.includes(w) || p.wrong.includes(w)) return null;
+  if (p.hit || !q.first || t < p.lock) return null;
+  const kana = readAnswer(text);
+  if (!kana) return null;
+  const key = soundKey(kana);
+  if (p.said.some((x) => soundKey(x) === key)) return null;
+  const w = wordOf(kana);
   if (w === q.word) {
     p.hit = Math.max(1, t - M.begin);
     if (q.hit) finishRound(M, t);
     return 'hit';
   }
-  p.wrong.push(w);
-  p.lock = t + RULE.lockMs;
+  p.miss++;
+  p.said.push(kana); if (p.said.length > RULE.saidMax) p.said.shift();
+  p.tries.push(w); if (p.tries.length > RULE.triesMax) p.tries.shift();
+  if (p.miss > RULE.freeMiss) p.lock = t + RULE.lockMs;
   return 'miss';
 }
 
-// 最終審査：相手の作品に星（相手に30点）か見送り。1人1回。2人とも決めたら終わり
+// 最終審査：相手の作品に星をおくるか見送り（点は変わらない・気持ちだけ）。1人1回。2人とも決めたら終わり
 export function vote(M, i, star) {
   if (M.phase !== 'judge' || M.ready[i]) return false;
   M.ready[i] = true;
-  if (star && M.loser === null && !M.voted[i]) { M.score[1 - i] += RULE.star; M.voted[i] = true; }
+  if (star && M.loser === null) M.voted[i] = true;
   if (M.ready[0] && M.ready[1]) M.phase = 'done';
   return true;
 }
@@ -200,11 +216,12 @@ export function walkout(M, i, t) {
   if (M.phase !== 'done') { M.phase = 'done'; M.end = t; }
 }
 
-// 席 i の人に見せる形（相手のお題は、セットが終わるまで出さない）
+// 席 i の人に見せる形（相手のお題は、セットが終わるまで出さない。相手のまちがいは、お題の表にある言葉の番号だけ＝打った字は相手へ行かない）
 export function view(M, i, t) {
   const p = M.players[i] || {}, q = M.players[1 - i] || {};
   return { phase: M.phase, i, round: M.round, score: M.score, left: Math.max(0, M.end - t), lead: Math.max(0, M.begin - t),
-    word: p.word, options: p.options || [], wrong: p.wrong || [], lock: Math.max(0, (p.lock || 0) - t),
+    word: p.word, miss: p.miss || 0, said: p.said || [], peerTries: q.tries || [], lock: Math.max(0, (p.lock || 0) - t),
     hit: !!p.hit, sent: !!p.first, available: !!q.first, solved: !!q.hit,
+    hint: M.phase === 'play' && M.hint && !p.hit && q.first ? hintOf(q.word, M.hint) : null, gotStar: M.phase === 'done' && !!M.voted[1 - i],
     history: M.history, loser: M.loser, ready: !!M.ready[i], again: !!M.again[i], peerAgain: !!M.again[1 - i], peerGone: !!M.gone[1 - i] };
 }

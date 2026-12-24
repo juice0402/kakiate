@@ -6,6 +6,7 @@ import { data, opt, markDirty, flush, saveOpt } from '../core/save.js';
 import { NET } from '../data/net.js';
 import { makeSolo } from './solo.js';
 import { makeLink, createRoom } from './link.js';
+import { answerText } from '../rules/answer.js';
 
 export const game = { s: null, kind: '', code: '', view: null, at: 0, peer: [], peerRev: 0, mine: null, mineRound: 0, mineRev: 0, gallery: [], galRev: 0, room: null, net: 'ok', rev: 0, counted: false, demo: false };
 
@@ -113,7 +114,7 @@ export function demo(scene) {
   let t = 1000;
   startSolo({ rand: Math.random, now: () => t, demo: true });
   const s = game.s, M = s.match;
-  const guess = () => { s.draw([[0, 60, 60, 200, 180, 300, 90], [1, 320, 60, 380, 200]]); s.answer(M.players[1].word); t += 200; s.pump(); };
+  const guess = () => { s.draw([[0, 60, 60, 200, 180, 300, 90], [1, 320, 60, 380, 200]]); s.answer(answerText(M.players[1].word)); t += 200; s.pump(); };
   t = M.begin + 6000; s.pump();
   if (scene === 'result') { for (let n = 0; n < 5; n++) { guess(); t = M.end + 1; s.pump(); t = M.begin + 6000; s.pump(); } }
   game.at = now(); game.rev++;
@@ -130,15 +131,15 @@ export async function reportPeer() {
 
 export const sendDraw = (lines) => (game.s ? game.s.draw(lines) : false);
 export const sendFinal = (lines) => { if (game.s && !game.demo) game.s.final(lines); };
-export const sendAnswer = (w) => { if (game.s) game.s.answer(w); };
+export const sendAnswer = (text) => { if (game.s) game.s.answer(text); };
 export const sendVote = (star) => { if (game.s) game.s.vote(star); };
 export const sendAgain = () => { if (game.s && game.kind === 'solo') startSolo(); else if (game.s) game.s.again(); };
 
 onTick(() => { if (game.s && !game.demo) game.s.pump(); });
 
-// 確かめの道具（tools/*.py）用：window.__hina.kaki()。ひとり練習のときだけ、見本のお題（答え）も返す
+// 確かめの道具（tools/*.py）用：window.__hina.kaki()。ひとり練習のときだけ、見本のお題の答え（字）も返す。myText＝自分のお題の字
 export function debugState() {
   const v = game.view, m = game.s && game.s.match;
   return { kind: game.kind, code: game.code, net: game.net, phase: v ? v.phase : '', round: v ? v.round : 0, view: v, left: timeLeft(), lead: leadLeft(),
-    peer: game.peer.length, gallery: game.gallery.length, room: game.room, answer: m && m.players[1] ? m.players[1].word : null };
+    peer: game.peer.length, gallery: game.gallery.length, room: game.room, answer: m && m.players[1] ? answerText(m.players[1].word) : null, myText: v && v.word !== undefined ? answerText(v.word) : '' };
 }

@@ -40,20 +40,26 @@ async def main(webkit, out):
             if not (k['view']['available'] and k['peer'] > 0): bad.append(f'セット{n}：見本の絵が出ていない')
             if n == 1:
                 await pg.screenshot(path=str(out / 'solo-play.png'))
-                wrong = next(w for w in k['view']['options'] if w != k['answer'])
-                await pg.click(f'[data-choices] button[data-w="{wrong}"]')
-                await wait_for(pg, '() => __hina.kaki().view.wrong.length === 1', 2000)
-                await pg.wait_for_timeout(120)   # 次のこまで択が止まる
-                dis = await pg.evaluate("() => [...document.querySelectorAll('[data-choices] button')].every(b => b.disabled)")
-                if not dis: bad.append('まちがえたあと、択が止まっていない')
-                await pg.wait_for_timeout(5200)
-            await pg.click(f'[data-choices] button[data-w="{k["answer"]}"]')
+                # かなでない字は送らない（まちがいに数えない）・カタカナはひらがなにそろえて数える
+                await pg.fill('[data-ans]', '林檎'); await pg.click('[data-send]'); await pg.wait_for_timeout(150)
+                st = await pg.locator('[data-status]').inner_text()
+                if 'ひらがな' not in st or (await pg.evaluate(K))['view']['miss'] != 0: bad.append(f'かなでない字の知らせが出ない（{st}）')
+                await pg.fill('[data-ans]', 'バイオリン'); await pg.press('[data-ans]', 'Enter')
+                await wait_for(pg, '() => __hina.kaki().view.miss === 1', 2000)
+                await pg.wait_for_timeout(120)
+                said = await pg.locator('[data-said]').inner_text()
+                if 'ばいおりん' not in said: bad.append(f'自分のまちがいが出ない（{said}）')
+                if await pg.input_value('[data-ans]') != '': bad.append('送ったあと、欄が空になっていない')
+                await pg.screenshot(path=str(out / 'solo-miss.png'))
+            await pg.fill('[data-ans]', k['answer'])
+            if n % 2: await pg.click('[data-send]')
+            else: await pg.press('[data-ans]', 'Enter')
             await wait_for(pg, f"() => {{ const k = __hina.kaki(); return k.phase !== 'play' && k.view.history.length === {n}; }}", 3000)
             if n == 1: await pg.wait_for_timeout(300); await pg.screenshot(path=str(out / 'solo-result.png'))
         k = await pg.evaluate(K)
         if k['phase'] != 'done' or k['gallery'] != 5: bad.append(f'終わりにならない {k["phase"]} {k["gallery"]}')
         gain1 = k['view']['history'][0]['gain'][0][0]
-        if not 100 <= gain1 <= 160: bad.append(f'セット1の点がおかしい {gain1}')   # まちがい1回＝100＋残り−15
+        if not 100 <= gain1 <= 175: bad.append(f'セット1の点がおかしい {gain1}')   # 100＋残りの秒（まちがえてもへらない）
         figs = await pg.locator('.gallery figure').count()
         if figs != 10: bad.append(f'作品が10枚でない {figs}')
         await pg.wait_for_timeout(300); await pg.screenshot(path=str(out / 'solo-done.png'))

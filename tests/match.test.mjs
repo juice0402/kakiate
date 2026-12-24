@@ -2,12 +2,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RULE, inkOf, newMatch, startRound, finishRound, finalArt, tick, nextWake, setOnline, draw, answer, vote, again, forfeit, walkout, view } from '../src/rules/match.js';
+import { readAnswer, soundKey, wordOf, answerText, hintOf } from '../src/rules/answer.js';
 import { WORDS, SAMPLES } from '../src/data/words.js';
+import { LANGS } from '../src/data/lang/index.js';
 
 const seq = (s = 1) => () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x80000000; };
 const LINE = [[0, 0, 0, 120, 120]];   // インク 約180（描いたと数える）
 function init(t = 0) { const rand = seq(7), M = newMatch(rand); startRound(M, t, rand); return { M, rand, b: M.begin }; }
-const wrongOf = (M, i) => M.players[i].options.find((w) => w !== M.players[1 - i].word);
+const right = (M, i) => answerText(M.players[1 - i].word);   // 席 i の人が打つ正解（相手のお題の字）
+const wrongOf = (M, i) => answerText([0, 1, 2].find((w) => w !== M.players[1 - i].word));   // お題の表にある、はずれの言葉
 
 test('お題の数が合っている・見本の絵は正しい形', () => {
   assert.equal(WORDS.length, RULE.words);
@@ -19,16 +22,41 @@ test('お題の数が合っている・見本の絵は正しい形', () => {
   }
 });
 
-test('セットの始まり：択は6つ・相手のお題が入る・自分のお題は入らない', () => {
+test('セットの始まり：2人のお題はちがう・1セット目は「よーい」', () => {
   const { M, b } = init(1000);
   assert.equal(b, 1000 + RULE.leadMs);
-  for (const i of [0, 1]) {
-    const p = M.players[i], q = M.players[1 - i];
-    assert.equal(p.options.length, RULE.options);
-    assert.equal(new Set(p.options).size, RULE.options);
-    assert.ok(p.options.includes(q.word) && !p.options.includes(p.word));
-  }
+  assert.notEqual(M.players[0].word, M.players[1].word);
   assert.equal(view(M, 0, 1000).lead, RULE.leadMs);
+});
+
+test('答えの字：カタカナ・半角・空白はそろえる／漢字・英字・絵文字・長すぎは受けとらない', () => {
+  for (const x of ['りんご', 'リンゴ', 'ﾘﾝｺﾞ', ' り　ん・ご ']) assert.equal(readAnswer(x), 'りんご', x);
+  for (const x of ['林檎', 'ringo', 'りんご1', 'ねこ🐱', '', '   ', 'あ'.repeat(17), null, 12, 'あ'.repeat(65)]) assert.equal(readAnswer(x), null, String(x));
+  assert.equal(readAnswer('ギタ〜'), 'ぎたー');
+});
+
+test('答えの字：のばす音のゆれと別の言い方も正解・表にない言葉は -1', () => {
+  const at = (id) => WORDS.indexOf(id);
+  for (const [x, id] of [['けえき', 'cake'], ['ケーキ', 'cake'], ['たいよー', 'sun'], ['おひさま', 'sun'], ['とけー', 'clock'], ['ひこーき', 'airplane'], ['どうなつ', 'donut'], ['チャリ', 'bicycle'], ['ふーせん', 'balloon'], ['き', 'tree']]) assert.equal(wordOf(readAnswer(x)), at(id), x);
+  assert.equal(wordOf(readAnswer('ばいおりん')), -1);
+  assert.equal(soundKey('こーひー'), soundKey('こうひい'));
+});
+
+test('言葉の表：どのお題も かなで答えられる・別の言い方が ほかのお題とかぶらない', () => {
+  const seen = new Map();
+  WORDS.forEach((id, w) => {
+    const list = [LANGS.ja.words[id], ...((LANGS.ja.alt || {})[id] || [])];
+    for (const a of list) {
+      const k = readAnswer(a);
+      assert.ok(k, a);
+      assert.equal(wordOf(k), w, a);
+      const key = soundKey(k);
+      assert.ok(!seen.has(key) || seen.get(key) === w, a);
+      seen.set(key, w);
+    }
+    assert.equal(wordOf(readAnswer(answerText(w))), w);
+  });
+  for (const id of Object.keys(LANGS.ja.alt)) assert.ok(WORDS.includes(id), id);
 });
 
 test('インク：形がちがう絵・上限をこえる絵は受けとらない', () => {
@@ -40,7 +68,7 @@ test('インク：形がちがう絵・上限をこえる絵は受けとらな�
   assert.equal(draw(M, 0, Array(RULE.maxLines + 1).fill([0, 0, 0]), b + 10), null);
 });
 
-test('絵は約5秒ごと・「よーい」の間は受けとらない・相手へは足した線だけ', () => {
+test('絵は約2秒ごと・「よーい」の間は受けとらない・相手へは足した線だけ', () => {
   const { M, b } = init();
   assert.equal(draw(M, 0, LINE, b - 1), null);
   const r = draw(M, 0, LINE, b + 100);
@@ -80,42 +108,92 @@ test('切断：20秒つながらないと負け・もどれば続く', () => {
   assert.equal(tick(M, b + 40000, rand), false);
 });
 
-test('まちがえると5秒答えられない（試作の 5199 と 5200）', () => {
+test('字で答える：かなでない字・同じ言葉は数えない／まちがいは3回目から2秒待ち', () => {
   const { M, b } = init();
-  assert.equal(answer(M, 0, M.players[1].word, b + 50), null);   // 相手がまだ描いていない
+  assert.equal(answer(M, 0, right(M, 0), b + 50), null);   // 相手がまだ描いていない
   draw(M, 0, LINE, b + 100); draw(M, 1, LINE, b + 100);
-  const right = M.players[1].word, wrong = wrongOf(M, 0);
-  assert.equal(answer(M, 0, wrong, b + 200), 'miss');
-  assert.equal(answer(M, 0, right, b + 200 + RULE.lockMs - 1), null);
-  assert.equal(answer(M, 0, wrong, b + 200 + RULE.lockMs), null);   // 同じまちがいは選べない
-  assert.equal(answer(M, 0, right, b + 200 + RULE.lockMs), 'hit');
-  assert.equal(answer(M, 0, right, b + 9000), null);   // 2回は当てられない
-  assert.equal(answer(M, 0, 999, b + 9000), null);
+  for (const bad of ['漢字', 'abc', '', 999, null, undefined, ['ねこ']]) assert.equal(answer(M, 0, bad, b + 150), null);
+  assert.equal(M.players[0].miss, 0);
+  assert.equal(answer(M, 0, 'ばいおりん', b + 200), 'miss');
+  assert.equal(answer(M, 0, 'バイオリン', b + 210), null);   // 同じ言葉（カタカナでも）は数えない
+  assert.equal(answer(M, 0, wrongOf(M, 0), b + 220), 'miss');   // 2回目までは待ちなし
+  assert.equal(view(M, 0, b + 230).lock, 0);
+  assert.equal(answer(M, 0, 'ぴあの', b + 240), 'miss');   // 3回目から待ち
+  assert.equal(view(M, 0, b + 240).lock, RULE.lockMs);
+  assert.equal(answer(M, 0, right(M, 0), b + 240 + RULE.lockMs - 1), null);
+  assert.equal(answer(M, 0, right(M, 0), b + 240 + RULE.lockMs), 'hit');
+  assert.equal(answer(M, 0, right(M, 0), b + 9000), null);   // 2回は当てられない
+  assert.equal(M.players[0].miss, 3);
+});
+
+test('相手に見えるまちがいは、お題の表にある言葉の番号だけ（打った字は相手へ行かない）', () => {
+  const { M, b } = init();
+  draw(M, 0, LINE, b + 100); draw(M, 1, LINE, b + 100);
+  answer(M, 0, 'ひみつのことば', b + 200);
+  answer(M, 0, wrongOf(M, 0), b + 300);
+  const mine = view(M, 0, b + 400), peer = view(M, 1, b + 400);
+  assert.deepEqual(mine.said, ['ひみつのことば', wrongOf(M, 0)]);
+  assert.equal(mine.miss, 2);
+  assert.deepEqual(peer.peerTries, [-1, wordOf(wrongOf(M, 0))]);
+  assert.equal(JSON.stringify(peer).includes('ひみつ'), false);
+  assert.deepEqual(peer.said, []);
+});
+
+test('ヒント：残り30秒で字の数・残り15秒で最初の字（当てた人と、絵がまだの相手には出ない）', () => {
+  const { M, rand, b } = init();
+  draw(M, 1, LINE, b + 100);
+  assert.equal(nextWake(M), b + RULE.noDrawMs);
+  draw(M, 0, LINE, b + 200);
+  assert.equal(nextWake(M), b + RULE.hintLen);
+  assert.equal(tick(M, b + RULE.hintLen - 1, rand), false);
+  assert.equal(view(M, 0, b + RULE.hintLen - 1).hint, null);
+  assert.equal(tick(M, b + RULE.hintLen, rand), true);
+  assert.deepEqual(view(M, 0, b + RULE.hintLen).hint, hintOf(M.players[1].word, 1));
+  assert.equal(view(M, 0, b + RULE.hintLen).hint.head, '');
+  assert.equal(nextWake(M), b + RULE.hintHead);
+  assert.equal(tick(M, b + RULE.hintHead, rand), true);
+  const h = view(M, 0, b + RULE.hintHead).hint;
+  assert.equal(h.head, [...answerText(M.players[1].word)][0]);
+  assert.equal(h.n, [...answerText(M.players[1].word)].length);
+  assert.equal(nextWake(M), M.end);
+  answer(M, 0, right(M, 0), b + RULE.hintHead + 10);
+  assert.equal(view(M, 0, b + RULE.hintHead + 20).hint, null);
+  assert.ok(view(M, 1, b + RULE.hintHead + 20).hint);
 });
 
 test('残り1秒の入力は数える・時間ぴったりは数えない', () => {
   let { M, rand, b } = init();
   draw(M, 0, LINE, b + 100); draw(M, 1, LINE, b + 100);
-  assert.equal(answer(M, 0, M.players[1].word, M.end - 1), 'hit');
+  assert.equal(answer(M, 0, right(M, 0), M.end - 1), 'hit');
   assert.equal(tick(M, M.end, rand), true);
   assert.equal(M.phase, 'result');
   assert.equal(M.history[0].gain[0][0], RULE.hit);   // 残り0秒＝100点ちょうど
   ({ M, rand, b } = init());
   draw(M, 0, LINE, b + 100); draw(M, 1, LINE, b + 100);
-  assert.equal(answer(M, 0, M.players[1].word, M.end), null);
+  assert.equal(answer(M, 0, right(M, 0), M.end), null);
   assert.equal(draw(M, 0, [...LINE, [0, 1, 1]], M.end), null);
 });
 
-test('点：当てた人＝100＋残りの秒−15×まちがい／描いた人＝60＋描きはじめの残りの秒の半分', () => {
+test('点：当てた人＝100＋残りの秒（まちがえてもへらない）／描いた人＝100＋描きはじめの残りの秒の半分', () => {
   const { M, b } = init();
   draw(M, 0, LINE, b + 1000); draw(M, 1, LINE, b + 3000);
   answer(M, 0, wrongOf(M, 0), b + 4000);
-  answer(M, 0, M.players[1].word, b + 15000);   // 残り60秒・まちがい1
-  answer(M, 1, M.players[0].word, b + 25000);   // 残り50秒 → 2人とも当てたので終わり
+  answer(M, 0, right(M, 0), b + 15000);   // 残り60秒・まちがい1
+  answer(M, 1, right(M, 1), b + 25000);   // 残り50秒 → 2人とも当てたので終わり
   assert.equal(M.phase, 'result');
-  assert.deepEqual(M.history[0].gain, [[100 + 60 - 15, 60 + 37], [100 + 50, 60 + 36]]);
-  assert.deepEqual(M.score, [242, 246]);
+  assert.deepEqual(M.history[0].gain, [[100 + 60, 100 + 37], [100 + 50, 100 + 36]]);
+  assert.deepEqual(M.history[0].miss, [1, 0]);
+  assert.deepEqual(M.score, [297, 286]);
   assert.equal(M.gallery[0][0], LINE);
+});
+
+test('片方だけ当たった：当てた人と描いた人に同じ基本点（描かれた絵が当たらなかった人は0点）', () => {
+  const { M, rand, b } = init();
+  draw(M, 0, LINE, b + 1000); draw(M, 1, LINE, b + 1000);
+  answer(M, 0, right(M, 0), M.end - 500);   // 席0が、席1の絵を残り0秒で当てた
+  tick(M, M.end, rand);
+  assert.deepEqual(M.history[0].gain, [[RULE.hit, 0], [0, RULE.art + 37]]);
+  assert.equal(RULE.hit, RULE.art);
 });
 
 test('当てられなければ0点（まちがいの減点もなし＝試作のコードのとおり）', () => {
@@ -131,7 +209,7 @@ function playAll(M, rand) {
     assert.equal(M.round, n); assert.equal(M.phase, 'play');
     const b = M.begin;
     draw(M, 0, LINE, b + 100); draw(M, 1, LINE, b + 100);
-    answer(M, 0, M.players[1].word, b + 2000); answer(M, 1, M.players[0].word, b + 3000);
+    answer(M, 0, right(M, 0), b + 2000); answer(M, 1, right(M, 1), b + 3000);
     if (n < RULE.rounds) { assert.equal(M.phase, 'result'); assert.equal(tick(M, M.end - 1, rand), false); tick(M, M.end, rand); }
   }
 }
@@ -143,12 +221,15 @@ test('5セット → 最終審査 → 終わり → もう一度', () => {
   assert.equal(M.history.length, 5); assert.equal(M.gallery.length, 5);
   const before = M.score.slice();
   assert.equal(vote(M, 0, true), true);
-  assert.equal(vote(M, 0, true), false);   // 連打しても星は1つ
-  assert.deepEqual(M.score, [before[0], before[1] + RULE.star]);
+  assert.equal(vote(M, 0, true), false);   // 連打しても1回
+  assert.deepEqual(M.score, before);   // 星で点は変わらない
   assert.equal(view(M, 0, M.end - 5).ready, true);
+  assert.equal(view(M, 1, M.end - 5).gotStar, false);   // 終わるまでは見せない
   vote(M, 1, false);
   assert.equal(M.phase, 'done');
-  assert.deepEqual(M.score, [before[0], before[1] + RULE.star]);
+  assert.deepEqual(M.score, before);
+  assert.equal(view(M, 1, M.end).gotStar, true);
+  assert.equal(view(M, 0, M.end).gotStar, false);
   assert.equal(again(M, 0, M.end + 100, rand), 'wait');
   assert.equal(view(M, 1, M.end + 100).peerAgain, true);
   assert.equal(again(M, 1, M.end + 200, rand), 'start');
@@ -172,7 +253,7 @@ test('遊んでいる間に出ると その人の負け', () => {
   assert.equal(M.phase, 'done'); assert.equal(M.loser, 0);
   ({ M, b } = init());
   draw(M, 0, LINE, b + 100); draw(M, 1, LINE, b + 100);
-  answer(M, 0, M.players[1].word, b + 2000); answer(M, 1, M.players[0].word, b + 3000);
+  answer(M, 0, right(M, 0), b + 2000); answer(M, 1, right(M, 1), b + 3000);
   forfeit(M, 1, M.end - 1);   // 途中結果の間
   assert.equal(M.phase, 'done'); assert.equal(M.loser, 1);
 });
@@ -182,6 +263,7 @@ test('見せる形に 相手のお題は入らない・JSON にして もどし�
   const v = view(M, 0, b);
   assert.equal(v.word, M.players[0].word);
   assert.equal(Object.values(v).includes(M.players[1].word), false);
+  assert.equal(JSON.stringify(v).includes(answerText(M.players[1].word)), false);
   const copy = JSON.parse(JSON.stringify(M));   // サーバーの保存（off の Infinity などが まざらない）
   draw(copy, 0, LINE, b + 100);
   assert.equal(tick(copy, b + RULE.noDrawMs, rand), true);
@@ -193,7 +275,7 @@ test('さいごの絵：セットが終わって2秒までに1回だけ・点は
   const more = [...LINE, [2, 5, 5, 90, 90]];
   assert.equal(finalArt(M, 0, 1, more, b + 50), false);   // 遊んでいる間は だめ
   draw(M, 0, LINE, b + 100); draw(M, 1, LINE, b + 100);
-  answer(M, 0, M.players[1].word, b + 2000); answer(M, 1, M.players[0].word, b + 3000);
+  answer(M, 0, right(M, 0), b + 2000); answer(M, 1, right(M, 1), b + 3000);
   const score = M.score.slice();
   assert.equal(finalArt(M, 0, 2, more, b + 3100), false);   // セットの番号がちがう
   assert.equal(finalArt(M, 0, 1, Array(10).fill([0, 0, 0, 480, 300]), b + 3100), false);
@@ -207,7 +289,7 @@ test('さいごの絵：セットが終わって2秒までに1回だけ・点は
 test('通報して出る：その場で終わり・勝ち負けなし・とちゅうのセットの点は入らない・もう一度はできない', () => {
   const { M, rand, b } = init();
   draw(M, 0, LINE, b + 100); draw(M, 1, LINE, b + 100);
-  answer(M, 0, M.players[1].word, b + 2000);
+  answer(M, 0, right(M, 0), b + 2000);
   walkout(M, 0, b + 3000);
   assert.equal(M.phase, 'done'); assert.equal(M.loser, null); assert.deepEqual(M.score, [0, 0]); assert.equal(M.history.length, 0);
   assert.equal(view(M, 1, b + 3000).peerGone, true);
