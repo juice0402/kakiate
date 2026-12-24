@@ -1,5 +1,7 @@
-// 対戦の場面：上に自分の絵（描く）・下に相手の絵（6つから当てる）。試合のようすは flow.js の game から読む
+// 対戦の場面：上に相手の絵（かなで打って当てる）・下に自分の絵（描く）。試合のようすは flow.js の game から読む
+// キーボードが出ている間は、見えている所に相手の絵と答えの欄だけをならべる（自分の紙はかくれる）
 import { RULE } from '../rules/match.js';
+import { readAnswer, soundKey } from '../rules/answer.js';
 import { PEN, HURRY_SEC } from '../data/game.js';
 import { NET } from '../data/net.js';
 import { go } from '../core/scene.js';
@@ -15,8 +17,11 @@ import { game, timeLeft, lockLeft, leadLeft, sendDraw, sendFinal, sendAnswer, le
 export function playScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
   const ui = { set: q('set'), timer: q('timer'), score: q('score'), topic: q('topic'), ink: q('ink'), status: q('status'), hint: q('hint'),
-    ready: q('ready'), report: q('report'), tools: q('tools'), choices: q('choices'), other: q('other'), boxMine: el.querySelector('[data-box="mine"]'), boxOther: el.querySelector('[data-box="other"]') };
-  const s = { rev: -1, peerRev: -1, mineRev: -1, round: 0, dirty: false, sentAt: -1e9, sentOnce: false, ow: 80, oh: 50, picked: -1, txt: {}, full: false, asking: 0, began: 0, net: 'ok' };
+    ready: q('ready'), report: q('report'), tools: q('tools'), form: q('answer'), ans: q('ans'), send: q('send'), said: q('said'), other: q('other'), boxMine: el.querySelector('[data-box="mine"]'), boxOther: el.querySelector('[data-box="other"]') };
+  const s = { rev: -1, peerRev: -1, mineRev: -1, round: 0, dirty: false, sentAt: -1e9, sentOnce: false, ow: 80, oh: 50, txt: {}, full: false, asking: 0, began: 0, net: 'ok',
+    hit: false, miss: 0, flash: '', flashEnd: 0, focus: false, composing: false, baseH: 0, kbTimer: 0, blurTimer: 0 };
+  const vv = window.visualViewport;
+  const fakeKb = Number(new URLSearchParams(location.search).get('kb')) || 0;   // 確かめ用：キーボードの高さのふり（?kb=280）
   const pad = makePad(q('mine'), { onChange: () => { if (!s.began) s.began = performance.now(); s.dirty = true; s.full = false; gauge(); }, onFull: () => { s.full = true; } });
 
   // 字は、変わったときだけ書く（毎こま DOM をさわらない）
@@ -36,8 +41,28 @@ export function playScene(el) {
   act(q('undo'), () => pad.undo(), { gap: 0, anyTime: true });
   act(q('clear'), () => pad.clear(), { gap: 0, anyTime: true });
 
+  // キーボードが出ているか：答えの欄にいて、見えている高さが ふだんより 120px 以上せまい。出たらすぐ・ひっこんだら少し待ってから切りかえる
+  const kbShow = (on, h, top) => {
+    if (on) { el.style.setProperty('--kb-h', `${h}px`); el.style.setProperty('--kb-top', `${top}px`); }
+    if (el.classList.contains('typing') !== on) el.classList.toggle('typing', on);
+  };
+  const fitKb = () => {
+    if (!s.focus) s.baseH = innerHeight;
+    const h = fakeKb && s.focus ? innerHeight - fakeKb : vv ? vv.height : innerHeight;
+    const on = !el.hidden && s.focus && s.baseH - h > 120;
+    clearTimeout(s.kbTimer);
+    if (on) kbShow(true, h, vv && !fakeKb ? vv.offsetTop : 0);
+    else if (el.classList.contains('typing')) s.kbTimer = setTimeout(() => kbShow(false), 350);
+  };
+  if (vv) { vv.addEventListener('resize', fitKb); vv.addEventListener('scroll', fitKb); }
+  ui.ans.addEventListener('focus', () => { clearTimeout(s.blurTimer); s.focus = true; fitKb(); });
+  ui.ans.addEventListener('blur', () => { s.blurTimer = setTimeout(() => { s.focus = false; fitKb(); }, 200); });
+  ui.ans.addEventListener('compositionstart', () => { s.composing = true; });
+  ui.ans.addEventListener('compositionend', () => { s.composing = false; });
+
   const size = () => {
     if (el.hidden) return;
+    fitKb();
     const a = ui.boxMine.getBoundingClientRect(), b = ui.boxOther.getBoundingClientRect();
     pad.size(...fitBox(a.width, a.height));
     [s.ow, s.oh] = fitBox(b.width, b.height);
@@ -47,27 +72,40 @@ export function playScene(el) {
   // 択やひとことの行数で箱の高さが変わったら、絵の大きさを合わせなおす
   if (window.ResizeObserver) { const ro = new ResizeObserver(size); ro.observe(ui.boxMine); ro.observe(ui.boxOther); }
 
-  // 答えの択を作りなおす（セットが変わったとき）
-  const choices = (v) => {
-    ui.choices.replaceChildren();
-    for (const w of v.options) {
-      const b = document.createElement('button');
-      b.className = 'btn choice'; b.textContent = wordName(w); b.dataset.w = w;
-      act(b, () => { if (game.net !== 'ok') return; s.picked = w; b.disabled = true; sendAnswer(w); haptic('light'); }, { gap: 200, anyTime: true });
-      ui.choices.append(b);
-    }
+  // 答える：かなにそろえて送る（変換しないままでよい）。かなでない字・もう答えた言葉は送らずに知らせる
+  const flash = (key) => { s.flash = t(key); s.flashEnd = performance.now() + 1600; };
+  // 欄を空にする。変換のとちゅうなら、いちど欄から出て入りなおす（とちゅうの字がキーボードに残らないように）
+  const clearBox = () => { if (s.composing) { ui.ans.blur(); ui.ans.value = ''; ui.ans.focus(); } else ui.ans.value = ''; };
+  const submit = () => {
+    const v = game.view, raw = ui.ans.value;
+    if (!v || v.phase !== 'play' || !raw.trim() || v.hit || leadLeft() > 0 || game.net !== 'ok') return;
+    if (!v.available) { flash('stWait'); return; }
+    if (lockLeft() > 0) return;   // 待ちの間：字は残しておく
+    const kana = readAnswer(raw);
+    if (!kana) { flash('ansKana'); se('ng'); return; }
+    clearBox();
+    const key = soundKey(kana);
+    if (v.said.some((x) => soundKey(x) === key)) { flash('ansDup'); return; }
+    sendAnswer(kana); haptic('light');
   };
+  // ここだけ act を使わない（Enter でも送るので form の submit で受ける）。連打は、欄が空になることとサーバーの待ちで止まる
+  ui.form.addEventListener('submit', (ev) => { ev.preventDefault(); submit(); });
+  // 「答える」を押しても、欄から出ない（キーボードを閉じない）
+  for (const ev of ['pointerdown', 'mousedown']) ui.send.addEventListener(ev, (e) => e.preventDefault());
 
   const newRound = (v) => {
-    s.round = v.round; s.dirty = false; s.sentAt = -1e9; s.sentOnce = false; s.picked = -1; s.full = false; s.began = 0;
-    pad.set([]); gauge(); choices(v);
+    s.round = v.round; s.dirty = false; s.sentAt = -1e9; s.sentOnce = false; s.full = false; s.began = 0;
+    s.hit = v.hit; s.miss = v.miss; s.flashEnd = 0; ui.ans.value = '';
+    pad.set([]); gauge();
     put('topic', ui.topic, t('topic', wordName(v.word)));
     se('go');
   };
 
   const apply = (v) => {
     if (v.round !== s.round) newRound(v);
-    if (s.picked >= 0) { if (v.hit) se('ok'); else if (v.wrong.includes(s.picked)) se('ng'); if (v.hit || v.wrong.includes(s.picked)) s.picked = -1; }
+    if (v.hit && !s.hit) { se('ok'); ui.ans.value = ''; ui.ans.blur(); } else if (v.miss > s.miss) se('ng');
+    s.hit = v.hit; s.miss = v.miss;
+    put('said', ui.said, v.said.slice(-3).map((x) => t('saidMine', x)).join('　'));
     put('set', ui.set, t('setNo', v.round, RULE.rounds));
     put('score', ui.score, v.solo ? `${t('score')} ${v.score[0]}` : `${t('me')} ${v.score[v.i]}\n${t('peer')} ${v.score[1 - v.i]}`);
     ui.report.hidden = !!v.solo;
@@ -105,7 +143,7 @@ export function playScene(el) {
     enter(p) {
       if (!game.s && p.fixed) demo('play');
       if (!game.s) { go('title'); return; }
-      s.rev = -1; s.peerRev = -1; s.round = 0; s.txt = {};
+      s.rev = -1; s.peerRev = -1; s.round = 0; s.txt = {}; ui.ans.value = '';
       s.mineRev = -1;
       pens(); size(); keepAwake(true); bgm('play');
     },
@@ -113,6 +151,7 @@ export function playScene(el) {
       // セットが終わった：約2秒ごとの送りの間に描いた分を、作品用に1回だけ送る
       if (s.round && pad.lines().length) sendFinal(pad.lines());
       pad.enable(false); closeAsk(); s.asking++; keepAwake(false);
+      ui.ans.blur(); clearTimeout(s.kbTimer); clearTimeout(s.blurTimer); s.focus = false; kbShow(false);
     },
     tick() {
       const v = game.view;
@@ -129,12 +168,17 @@ export function playScene(el) {
       ui.timer.classList.toggle('hurry', sec <= HURRY_SEC && lead <= 0);
       ui.ready.hidden = lead <= 0;
       pad.enable(lead <= 0 && left > 0);
-      const can = lead <= 0 && !v.hit && v.available && lock <= 0;
-      for (const b of ui.choices.children) { const off = !can || v.wrong.includes(Number(b.dataset.w)); if (b.disabled !== off) b.disabled = off; b.classList.toggle('miss', v.wrong.includes(Number(b.dataset.w))); }
-      put('status', ui.status, v.hit ? t(v.solved || v.solo ? 'stHitBoth' : 'stHit') : lock > 0 ? t('stLock', Math.ceil(lock / 1000)) : !v.available ? t('stWait') : v.solved ? t('stSolved') : t('stGuess'));
+      const can = lead <= 0 && !v.hit && v.available && lock <= 0 && game.net === 'ok';
+      if (ui.send.disabled !== !can) ui.send.disabled = !can;
+      const shut = lead > 0 || v.hit;
+      if (ui.ans.disabled !== shut) ui.ans.disabled = shut;
+      const dot = t('hintDot'), hint = v.hint ? t('stHint', (v.hint.head || dot) + dot.repeat(Math.max(0, v.hint.n - 1))) : '';
+      put('status', ui.status, performance.now() < s.flashEnd ? s.flash : v.hit ? t(v.solved || v.solo ? 'stHitBoth' : 'stHit') : lock > 0 ? t('stLock', Math.ceil(lock / 1000)) : !v.available ? t('stWait') : hint || (v.solved ? t('stSolved') : t('stGuess')));
       const drawBy = left - (RULE.playMs - RULE.noDrawMs);
       const peerOff = game.kind === 'net' && game.room && game.room.on && game.room.on[1 - v.i] === false;
-      put('hint', ui.hint, game.net === 'retry' ? t('netRetry') : peerOff ? t('peerOff') : s.full ? t('hintInk') : !v.sent && lead <= 0 && drawBy > 0 ? t('hintDraw', Math.ceil(drawBy / 1000)) : '');
+      // 相手のまちがい（お題の表にある言葉だけ・ほかは「？？？」）：描いている人が見て、絵を足せる
+      const tries = v.solved ? '' : v.peerTries.slice(-3).map((w) => (w < 0 ? t('peerSaidOther') : t('peerSaidWord', wordName(w)))).join(' ');
+      put('hint', ui.hint, game.net === 'retry' ? t('netRetry') : peerOff ? t('peerOff') : s.full ? t('hintInk') : !v.sent && lead <= 0 && drawBy > 0 ? t('hintDraw', Math.ceil(drawBy / 1000)) : tries ? t('peerSaid', tries) : '');
       send();
     },
   };

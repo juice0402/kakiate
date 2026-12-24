@@ -57,6 +57,15 @@
     <span class="scores" data-score></span>
     <button class="tool" data-report data-t-label="report" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 5h11l-2.5 4L17 13H6"/></svg></button>
   </div>
+  <div class="sheet other">
+    <p class="status" data-status role="status"></p>
+    <div class="paper" data-box="other"><canvas data-other></canvas></div>
+    <form class="answer" data-answer>
+      <input class="ansbox" data-ans type="text" inputmode="text" enterkeyhint="send" maxlength="24" lang="ja" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-t-ph="ansPh" data-t-label="ansLabel">
+      <button class="btn" type="submit" data-send data-t="ansSend"></button>
+    </form>
+    <p class="said" data-said></p>
+  </div>
   <div class="sheet mine">
     <div class="toprow">
       <div class="topic"><b data-topic></b><span class="gauge" data-t-label="ink"><i data-ink></i></span></div>
@@ -65,11 +74,6 @@
     </div>
     <div class="paper" data-box="mine"><canvas data-mine></canvas><p class="over" data-ready data-t="ready" hidden></p></div>
     <div class="tools" data-tools></div>
-  </div>
-  <div class="sheet other">
-    <p class="status" data-status role="status"></p>
-    <div class="paper" data-box="other"><canvas data-other></canvas></div>
-    <div class="choices" data-choices></div>
   </div>
   <p class="hint" data-hint></p>
 </section>

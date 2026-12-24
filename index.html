@@ -138,8 +138,8 @@ h2 { font-size: 1.375rem; }
 .timer.hurry { background: var(--danger); }
 .scores { margin-left: auto; font-size: 0.8125rem; font-weight: 700; line-height: 1.25; text-align: right; white-space: pre-line; font-variant-numeric: tabular-nums; }
 .sheet { display: flex; flex-direction: column; gap: 0.375rem; min-height: 0; padding: 0.375rem; background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); }
-.sheet.mine { flex: 1.15 1 0; }   
 .sheet.other { flex: 1 1 0; }
+.sheet.mine { flex: 1.2 1 0; }   
 .toprow { display: flex; align-items: center; gap: 0.375rem; }
 .topic { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.25rem; }
 .topic b { font-size: 1.0625rem; line-height: 1.2; }
@@ -157,9 +157,14 @@ h2 { font-size: 1.375rem; }
 .pen { height: 2.75rem; min-width: 2.75rem; font: inherit; font-weight: 700; color: var(--text); background: var(--pen); border: 2px solid var(--line); border-radius: var(--radius); cursor: pointer; }
 .pen[aria-pressed="true"] { outline: 3px solid var(--yellow); outline-offset: 1px; box-shadow: 0 0 0 5px var(--line); }
 .status { min-height: 1.5rem; text-align: center; font-size: 0.9375rem; font-weight: 700; color: var(--rose); }
-.choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.375rem; padding-bottom: 3px; }
-.choice { min-height: 2.75rem; padding: 0.25rem; font-size: 0.9375rem; line-height: 1.15; background: var(--yellow); overflow-wrap: anywhere; }
-.choice.miss { background: #ebe5d4; text-decoration: line-through; }
+.answer { display: flex; gap: 0.375rem; padding-bottom: 3px; }
+.ansbox { flex: 1; min-width: 0; height: 2.75rem; padding: 0 0.625rem; font: inherit; font-size: 1.0625rem; font-weight: 700; color: var(--text); background: #fff; border: 2px solid var(--line); border-radius: var(--radius); -webkit-user-select: text; user-select: text; }
+.ansbox:disabled { background: #ebe5d4; }
+.answer .btn { flex: none; min-height: 2.75rem; padding: 0 1rem; background: var(--yellow); }
+.said:empty { display: none; }
+.said { overflow: hidden; font-size: 0.8125rem; line-height: 1.25rem; white-space: nowrap; text-overflow: ellipsis; text-align: center; color: var(--muted); }
+#sc-play.typing { position: fixed; z-index: 5; left: 50%; top: var(--kb-top, 0px); width: 100%; max-width: var(--maxw); height: var(--kb-h, 100%); transform: translateX(-50%); padding: calc(var(--sa-t) + 0.5rem) calc(var(--sa-r) + 1rem) 0.5rem calc(var(--sa-l) + 1rem); background: var(--bg); }
+#sc-play.typing .sheet.mine, #sc-play.typing .hint { display: none; }
 .hint { min-height: 1.25rem; text-align: center; font-size: 0.8125rem; color: var(--muted); }
 #sc-result { gap: 0.625rem; }
 #sc-result .card { display: flex; flex-direction: column; gap: 0.25rem; flex: none; }
@@ -229,6 +234,15 @@ h2 { font-size: 1.375rem; }
     <span class="scores" data-score></span>
     <button class="tool" data-report data-t-label="report" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 5h11l-2.5 4L17 13H6"/></svg></button>
   </div>
+  <div class="sheet other">
+    <p class="status" data-status role="status"></p>
+    <div class="paper" data-box="other"><canvas data-other></canvas></div>
+    <form class="answer" data-answer>
+      <input class="ansbox" data-ans type="text" inputmode="text" enterkeyhint="send" maxlength="24" lang="ja" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-t-ph="ansPh" data-t-label="ansLabel">
+      <button class="btn" type="submit" data-send data-t="ansSend"></button>
+    </form>
+    <p class="said" data-said></p>
+  </div>
   <div class="sheet mine">
     <div class="toprow">
       <div class="topic"><b data-topic></b><span class="gauge" data-t-label="ink"><i data-ink></i></span></div>
@@ -237,11 +251,6 @@ h2 { font-size: 1.375rem; }
     </div>
     <div class="paper" data-box="mine"><canvas data-mine></canvas><p class="over" data-ready data-t="ready" hidden></p></div>
     <div class="tools" data-tools></div>
-  </div>
-  <div class="sheet other">
-    <p class="status" data-status role="status"></p>
-    <div class="paper" data-box="other"><canvas data-other></canvas></div>
-    <div class="choices" data-choices></div>
   </div>
   <p class="hint" data-hint></p>
 </section>
@@ -1308,7 +1317,7 @@ const JA = {
   back: 'もどる',
   close: 'とじる',
   resume: '対戦にもどる（{0}）',
-  howtoText: '上に自分のお題を描いて、下の相手の絵を6つの中から当てよう。字と数字は書かないでね。\n\n絵は約2秒ごとに相手へ届くよ。1セット75秒・ぜんぶで5セット。当てたあとも描けるよ。\n\n当てると100点＋残りの秒数。まちがえると5秒お休み（当てたときに1回15点ひかれる）。相手が当てると、描いた人にも60点＋早く描きはじめたぶん。\n\nさいごに相手の作品へ星をおくると、相手に30点。\n\n30秒描かないと失格。通信が20秒とぎれても失格だよ。',
+  howtoText: '上の相手の絵が何か、ひらがなかカタカナで答えよう。下には自分のお題を描いてね。字と数字は書かないでね。\n\n絵は約2秒ごとに相手へ届くよ。1セット75秒・ぜんぶで5セット。当てたあとも描けるよ。\n\n当たると、当てた人にも描いた人にも100点。当てた人には残りの秒数、描いた人には早く描きはじめたぶんのボーナス。まちがえても点はへらないよ（3回目からは2秒お休み）。\n\n残り30秒で字の数、残り15秒で最初の字のヒントが出るよ。\n\nさいごに相手の作品へ星をおくれるよ（点は変わらないよ）。\n\n30秒描かないと失格。通信が20秒とぎれても失格だよ。',
   codeBad: '5文字のコードを入れてね',
   making: '部屋をつくっています…',
   joining: '部屋に入っています…',
@@ -1345,7 +1354,18 @@ const JA = {
   ready: 'よーい…',
   stWait: '相手の絵を待ってね',
   stGuess: '何を描いているかな？',
-  stLock: 'おしい！ あと{0}秒',
+  stLock: 'ちがうみたい… あと{0}秒',
+  stHint: 'ヒント：{0}',
+  hintDot: '○',
+  ansPh: 'ひらがなで答えてね',
+  ansLabel: '答え',
+  ansSend: '答える',
+  ansKana: 'ひらがなかカタカナで答えてね',
+  ansDup: 'それはもう答えたよ',
+  saidMine: '✕ {0}',
+  peerSaid: '相手の答え：{0}',
+  peerSaidWord: '{0}？',
+  peerSaidOther: '？？？',
   stHit: '正解！ 絵を仕上げよう',
   stHitBoth: '正解！',
   stSolved: '相手が正解！ つぎはあなたの番',
@@ -1366,7 +1386,8 @@ const JA = {
   resGain: '回答 +{0}　絵 +{1}',
   resGainSolo: '回答 +{0}',
   resNext: '次のセットまで {0}秒',
-  star: '★ 相手に30点',
+  star: '★ 星をおくる',
+  resStar: '★ 相手から星をもらったよ！',
   skip: '見送る',
   judgeWait: '相手の審査を待っています（あと{0}秒）',
   judgeAsk: '相手の作品に星をおくる？（あと{0}秒）',
@@ -1404,6 +1425,14 @@ const JA = {
     ship: 'ふね', airplane: 'ひこうき', rocket: 'ろけっと', bicycle: 'じてんしゃ', umbrella: 'かさ', scissors: 'はさみ', clock: 'とけい', glasses: 'めがね', pencil: 'えんぴつ', shoe: 'くつ',
     hat: 'ぼうし', bag: 'かばん', house: 'いえ', castle: 'おしろ', mountain: 'やま', sun: 'たいよう', moon: 'つき', star: 'ほし', rainbow: 'にじ', snowman: 'ゆきだるま',
     lightning: 'かみなり', ghost: 'おばけ', flower: 'はな', tree: 'き', cake: 'けーき', guitar: 'ぎたー', tv: 'てれび', balloon: 'ふうせん', letter: 'てがみ', key: 'かぎ',
+  },
+  alt: {
+    cat: ['にゃんこ', 'ねこちゃん'], dog: ['わんこ', 'わんちゃん'], rabbit: ['うさちゃん', 'うさぎさん'], elephant: ['ぞうさん'], giraffe: ['きりんさん'], pig: ['ぶたさん', 'こぶた'], fish: ['おさかな'],
+    octopus: ['たこさん'], crab: ['かにさん'], penguin: ['ぺんぎんさん'], turtle: ['かめさん'], butterfly: ['ちょう', 'ちょうちょう', 'ちょうちょさん'], chick: ['ひよこさん', 'ひよこちゃん'],
+    onigiri: ['おむすび'], icecream: ['あいすくりーむ', 'そふとくりーむ'], donut: ['どーなっつ'], pizza: ['ぴっつぁ'], cherry: ['ちぇりー'], car: ['じどうしゃ'], train: ['きしゃ', 'れっしゃ'],
+    ship: ['おふね'], bicycle: ['ちゃり', 'ちゃりんこ'], bag: ['ばっぐ'], house: ['おうち', 'うち'], castle: ['しろ'], mountain: ['おやま', 'ふじさん'], sun: ['おひさま'],
+    moon: ['おつきさま', 'みかづき'], star: ['おほしさま', 'すたー'], lightning: ['いなずま', 'いなづま'], ghost: ['ゆうれい', 'ごーすと'], flower: ['おはな'], tv: ['てれびじょん'],
+    balloon: ['ばるーん'], letter: ['おてがみ', 'れたー'], key: ['きー'],
   },
 };
 return { JA };
@@ -1482,7 +1511,7 @@ return { pickLang, initLang, lang, fill, t, wordName, applyText };
 // src/data/net.js
 __m["src/data/net.js"] = (function () {
 const NET = {
-  ver: 'k2',
+  ver: 'k3',
   api: 'https://kakiate-api.juice-juice-0402.workers.dev',   // 部屋のサーバー（server/）。このページ自体がそこから出ているときは、同じ所を使う
   sendMs: 2000,        // 絵を送る間（約2秒ごと＝12/24 しょーくん「反映が少し遅い気がするから2秒くらいに」。はじめは5秒）
   firstMs: 1000,       // 描きはじめてから、はじめの絵を送るまで（点のような絵が届かないように）
@@ -1493,15 +1522,73 @@ const NET = {
 };
 return { NET };
 })();
+// src/rules/answer.js
+__m["src/rules/answer.js"] = (function () {
+const { WORDS } = __m["src/data/words.js"];
+const { LANGS, BASE_LANG } = __m["src/data/lang/index.js"];
+const ANS_MAX = 16;   // 答えの字の数の上限（そろえたあと）
+function readAnswer(text) {
+  if (typeof text !== 'string' || text.length > 64) return null;
+  const s = text.normalize('NFKC').replace(/[\s・]/g, '').replace(/[-‐−–—~〜]/g, 'ー');
+  let out = '';
+  for (const ch of s) {
+    let c = ch.codePointAt(0);
+    if (c >= 0x30a1 && c <= 0x30f6) c -= 0x60;
+    if (!((c >= 0x3041 && c <= 0x3096) || c === 0x30fc)) return null;
+    out += String.fromCodePoint(c);
+  }
+  return out.length >= 1 && out.length <= ANS_MAX ? out : null;
+}
+const ROWS = ['あかさたなはまやらわがざだばぱぁゃゎ', 'いきしちにひみりぎじぢびぴぃ', 'うくすつぬふむゆるぐずづぶぷぅゅゔ', 'えけせてねへめれげぜでべぺぇ', 'おこそとのほもよろをごぞどぼぽぉょ'];
+function vowelOf(ch) {
+  for (let i = 0; i < ROWS.length; i++) if (ROWS[i].includes(ch)) return 'あいうえお'[i];
+  return '';
+}
+function soundKey(kana) {
+  let out = '';
+  for (const ch of kana) {
+    const v = out ? vowelOf(out[out.length - 1]) : '';
+    if (ch === 'ー') out += v;
+    else if (ch === 'う' && v === 'お') out += 'お';
+    else if (ch === 'い' && v === 'え') out += 'え';
+    else out += ch;
+  }
+  return out;
+}
+const tables = {};
+function tableOf(lang) {
+  const key = LANGS[lang] ? lang : BASE_LANG;
+  if (tables[key]) return tables[key];
+  const L = LANGS[key], map = new Map(), main = [];
+  WORDS.forEach((id, w) => {
+    const list = [L.words[id], ...((L.alt || {})[id] || [])];
+    main.push(readAnswer(list[0]) || '');
+    for (const a of list) { const k = readAnswer(a); if (k && !map.has(soundKey(k))) map.set(soundKey(k), w); }
+  });
+  tables[key] = { map, main };
+  return tables[key];
+}
+function wordOf(kana, lang = BASE_LANG) {
+  const w = tableOf(lang).map.get(soundKey(kana));
+  return w === undefined ? -1 : w;
+}
+function answerText(w, lang = BASE_LANG) { return tableOf(lang).main[w] || ''; }
+function hintOf(w, lv, lang = BASE_LANG) {
+  const chars = [...answerText(w, lang)];
+  return { n: chars.length, head: lv >= 2 ? chars[0] || '' : '' };
+}
+return { ANS_MAX, readAnswer, soundKey, wordOf, answerText, hintOf };
+})();
 // src/rules/match.js
 __m["src/rules/match.js"] = (function () {
+const { readAnswer, soundKey, wordOf, hintOf } = __m["src/rules/answer.js"];
+const MATCH_V = 2;   // 試合の形の版（サーバーに残っている古い形の部屋は閉じる）
 const RULE = {
   rounds: 5,          // セットの数
   playMs: 75000,      // 1セットの長さ
   leadMs: 3000,       // 1セット目だけ、始まる前の「よーい」
   resultMs: 7000,     // 途中結果を見せる長さ
   judgeMs: 30000,     // 最終審査の長さ
-  options: 6,         // 答えの択の数
   words: 60,          // お題の数（WORDS と同じ）
   W: 480, H: 300, colors: 6,   // 絵の大きさ・色の数（5 は消しゴム）
   inkMax: 3600, inkLine: 10,   // インクの上限・線1本ごとのインク
@@ -1509,10 +1596,14 @@ const RULE = {
   maxLines: 360, maxNums: 8000,   // 1枚の絵の線の数と、数字の数の上限
   syncMs: 1800,       // 絵を受けとる間（遊ぶ人は約2秒ごとに送る）
   finMs: 2000,        // セットが終わったあと、さいごの絵（作品用）を受けとる間
-  lockMs: 5000,       // まちがえたあと答えられない間
+  freeMiss: 2,        // この回数までは、まちがえても待ちなし
+  lockMs: 2000,       // そのあとは、まちがえるたびに答えられない間（連打よけ）
+  hintLen: 45000,     // 始まってからこの時間で、字の数のヒント（残り30秒）
+  hintHead: 60000,    // 始まってからこの時間で、最初の字のヒント（残り15秒）
+  triesMax: 6, saidMax: 40,   // 相手に見せるまちがいの数・おぼえておく答えの数
   noDrawMs: 30000,    // この間に描かないと放置
   offMs: 20000,       // この間つながらないと放置
-  hit: 100, wrong: 15, art: 60, star: 30,   // 点
+  hit: 100, art: 100,   // 点：当たったら、当てた人にも描いた人にも同じ基本点（＋早さのボーナス）
 };
 const range = (n) => Array.from({ length: n }, (_, i) => i);
 const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
@@ -1542,7 +1633,7 @@ function inkOf(lines) {
   return n;
 }
 function newMatch(rand) {
-  return { v: 1, phase: 'wait', round: 0, score: [0, 0], deck: shuffle(range(RULE.words), rand), begin: 0, end: 0,
+  return { v: MATCH_V, phase: 'wait', round: 0, hint: 0, score: [0, 0], deck: shuffle(range(RULE.words), rand), begin: 0, end: 0,
     players: [], art: [[], []], history: [], gallery: [], loser: null,
     ready: [false, false], voted: [false, false], again: [false, false], gone: [false, false], off: [0, 0], fin: [false, false], finAt: 0 };
 }
@@ -1552,22 +1643,19 @@ function startRound(M, t, rand) {
   M.begin = t + (M.round === 1 ? RULE.leadMs : 0);
   M.end = M.begin + RULE.playMs;
   M.ready = [false, false];
-  const pair = M.deck.splice(0, 2);
-  const rest = range(RULE.words).filter((w) => !pair.includes(w));
-  M.players = pair.map((word, i) => ({ word,
-    options: shuffle([pair[1 - i], ...shuffle(rest, rand).slice(0, RULE.options - 1)], rand),
-    wrong: [], lock: 0, hit: 0, first: 0, sync: 0 }));
+  M.hint = 0;
+  M.players = M.deck.splice(0, 2).map((word) => ({ word, miss: 0, tries: [], said: [], lock: 0, hit: 0, first: 0, sync: 0 }));
   M.art = [[], []];
 }
 function finishRound(M, t, loser = null) {
   const P = M.players, T = RULE.playMs;
   const gain = P.map((p, i) => {
     const q = P[1 - i];
-    return [p.hit ? RULE.hit + Math.floor((T - p.hit) / 1000) - RULE.wrong * p.wrong.length : 0,
+    return [p.hit ? RULE.hit + Math.floor((T - p.hit) / 1000) : 0,
       q.hit ? RULE.art + Math.floor((T - p.first) / 2000) : 0];
   });
   gain.forEach((g, i) => { M.score[i] += g[0] + g[1]; });
-  M.history.push({ gain, words: P.map((p) => p.word) });
+  M.history.push({ gain, words: P.map((p) => p.word), miss: P.map((p) => p.miss) });
   M.gallery.push(M.art);
   M.fin = [false, false]; M.finAt = t;
   M.loser = loser;
@@ -1579,11 +1667,14 @@ function idleAt(M, i) {
   const p = M.players[i];
   return Math.min(M.off[i] ? M.off[i] + RULE.offMs : Infinity, p.first ? Infinity : M.begin + RULE.noDrawMs);
 }
+function hintLv(M, t) { return t >= M.begin + RULE.hintHead ? 2 : t >= M.begin + RULE.hintLen ? 1 : 0; }
 function tick(M, t, rand) {
   if (M.phase === 'play') {
     const a = idleAt(M, 0), b = idleAt(M, 1);
     if (Math.min(a, b) <= Math.min(t, M.end)) { finishRound(M, t, a === b ? 2 : a < b ? 0 : 1); return true; }
     if (t >= M.end) { finishRound(M, t); return true; }
+    const lv = hintLv(M, t);
+    if (lv !== M.hint) { M.hint = lv; return true; }
     return false;
   }
   if (M.phase === 'result' && t >= M.end) { startRound(M, t, rand); return true; }
@@ -1591,7 +1682,7 @@ function tick(M, t, rand) {
   return false;
 }
 function nextWake(M) {
-  if (M.phase === 'play') return Math.min(M.end, idleAt(M, 0), idleAt(M, 1));
+  if (M.phase === 'play') return Math.min(M.end, idleAt(M, 0), idleAt(M, 1), M.hint < 1 ? M.begin + RULE.hintLen : M.hint < 2 ? M.begin + RULE.hintHead : Infinity);
   if (M.phase === 'result' || M.phase === 'judge') return M.end;
   return Infinity;
 }
@@ -1618,23 +1709,30 @@ function finalArt(M, i, round, lines, t) {
   M.gallery[M.gallery.length - 1][i] = lines;
   return true;
 }
-function answer(M, i, w, t) {
+function answer(M, i, text, t) {
   const p = M.players[i], q = M.players[1 - i];
   if (M.phase !== 'play' || !p || t < M.begin || t >= M.end) return null;
-  if (p.hit || !q.first || t < p.lock || !p.options.includes(w) || p.wrong.includes(w)) return null;
+  if (p.hit || !q.first || t < p.lock) return null;
+  const kana = readAnswer(text);
+  if (!kana) return null;
+  const key = soundKey(kana);
+  if (p.said.some((x) => soundKey(x) === key)) return null;
+  const w = wordOf(kana);
   if (w === q.word) {
     p.hit = Math.max(1, t - M.begin);
     if (q.hit) finishRound(M, t);
     return 'hit';
   }
-  p.wrong.push(w);
-  p.lock = t + RULE.lockMs;
+  p.miss++;
+  p.said.push(kana); if (p.said.length > RULE.saidMax) p.said.shift();
+  p.tries.push(w); if (p.tries.length > RULE.triesMax) p.tries.shift();
+  if (p.miss > RULE.freeMiss) p.lock = t + RULE.lockMs;
   return 'miss';
 }
 function vote(M, i, star) {
   if (M.phase !== 'judge' || M.ready[i]) return false;
   M.ready[i] = true;
-  if (star && M.loser === null && !M.voted[i]) { M.score[1 - i] += RULE.star; M.voted[i] = true; }
+  if (star && M.loser === null) M.voted[i] = true;
   if (M.ready[0] && M.ready[1]) M.phase = 'done';
   return true;
 }
@@ -1662,11 +1760,12 @@ function walkout(M, i, t) {
 function view(M, i, t) {
   const p = M.players[i] || {}, q = M.players[1 - i] || {};
   return { phase: M.phase, i, round: M.round, score: M.score, left: Math.max(0, M.end - t), lead: Math.max(0, M.begin - t),
-    word: p.word, options: p.options || [], wrong: p.wrong || [], lock: Math.max(0, (p.lock || 0) - t),
+    word: p.word, miss: p.miss || 0, said: p.said || [], peerTries: q.tries || [], lock: Math.max(0, (p.lock || 0) - t),
     hit: !!p.hit, sent: !!p.first, available: !!q.first, solved: !!q.hit,
+    hint: M.phase === 'play' && M.hint && !p.hit && q.first ? hintOf(q.word, M.hint) : null, gotStar: M.phase === 'done' && !!M.voted[1 - i],
     history: M.history, loser: M.loser, ready: !!M.ready[i], again: !!M.again[i], peerAgain: !!M.again[1 - i], peerGone: !!M.gone[1 - i] };
 }
-return { RULE, shuffle, inkOf, newMatch, startRound, finishRound, tick, nextWake, setOnline, draw, finalArt, answer, vote, again, forfeit, walkout, view };
+return { MATCH_V, RULE, shuffle, inkOf, newMatch, startRound, finishRound, tick, nextWake, setOnline, draw, finalArt, answer, vote, again, forfeit, walkout, view };
 })();
 // src/data/game.js
 __m["src/data/game.js"] = (function () {
@@ -1730,7 +1829,7 @@ function makeSolo(cb, { rand = Math.random, now = Date.now } = {}) {
       return !!r;
     },
     final(lines) { if (finalArt(M, 0, M.round, lines.map((l) => l.slice()), now())) cb.gallery(M.gallery); },
-    answer(w) { if (answer(M, 0, w, now())) emit(); },
+    answer(text) { if (answer(M, 0, text, now())) emit(); },
     vote() {},
     again() {},
     leave() {},
@@ -1863,7 +1962,7 @@ function makeLink(code, key, cb) {
     pump() {},
     draw: (lines) => tx({ t: 'draw', r: st.round, lines }),
     final: (lines) => tx({ t: 'fin', r: st.round, lines }),
-    answer: (w) => tx({ t: 'ans', r: st.round, w }),
+    answer: (x) => tx({ t: 'ans', r: st.round, x }),
     vote: (star) => tx({ t: 'vote', r: st.round, star: !!star }),
     again: () => tx({ t: 'again' }),
     leave() { tx({ t: 'leave' }); close(); },
@@ -1886,6 +1985,7 @@ const { data, opt, markDirty, flush, saveOpt } = __m["src/core/save.js"];
 const { NET } = __m["src/data/net.js"];
 const { makeSolo } = __m["src/game/solo.js"];
 const { makeLink, createRoom } = __m["src/game/link.js"];
+const { answerText } = __m["src/rules/answer.js"];
 const game = { s: null, kind: '', code: '', view: null, at: 0, peer: [], peerRev: 0, mine: null, mineRound: 0, mineRev: 0, gallery: [], galRev: 0, room: null, net: 'ok', rev: 0, counted: false, demo: false };
 const now = () => performance.now();
 const since = () => (game.view ? now() - game.at : 0);
@@ -1975,7 +2075,7 @@ function demo(scene) {
   let t = 1000;
   startSolo({ rand: Math.random, now: () => t, demo: true });
   const s = game.s, M = s.match;
-  const guess = () => { s.draw([[0, 60, 60, 200, 180, 300, 90], [1, 320, 60, 380, 200]]); s.answer(M.players[1].word); t += 200; s.pump(); };
+  const guess = () => { s.draw([[0, 60, 60, 200, 180, 300, 90], [1, 320, 60, 380, 200]]); s.answer(answerText(M.players[1].word)); t += 200; s.pump(); };
   t = M.begin + 6000; s.pump();
   if (scene === 'result') { for (let n = 0; n < 5; n++) { guess(); t = M.end + 1; s.pump(); t = M.begin + 6000; s.pump(); } }
   game.at = now(); game.rev++;
@@ -1989,14 +2089,14 @@ async function reportPeer() {
 }
 const sendDraw = (lines) => (game.s ? game.s.draw(lines) : false);
 const sendFinal = (lines) => { if (game.s && !game.demo) game.s.final(lines); };
-const sendAnswer = (w) => { if (game.s) game.s.answer(w); };
+const sendAnswer = (text) => { if (game.s) game.s.answer(text); };
 const sendVote = (star) => { if (game.s) game.s.vote(star); };
 const sendAgain = () => { if (game.s && game.kind === 'solo') startSolo(); else if (game.s) game.s.again(); };
 onTick(() => { if (game.s && !game.demo) game.s.pump(); });
 function debugState() {
   const v = game.view, m = game.s && game.s.match;
   return { kind: game.kind, code: game.code, net: game.net, phase: v ? v.phase : '', round: v ? v.round : 0, view: v, left: timeLeft(), lead: leadLeft(),
-    peer: game.peer.length, gallery: game.gallery.length, room: game.room, answer: m && m.players[1] ? m.players[1].word : null };
+    peer: game.peer.length, gallery: game.gallery.length, room: game.room, answer: m && m.players[1] ? answerText(m.players[1].word) : null, myText: v && v.word !== undefined ? answerText(v.word) : '' };
 }
 return { game, timeLeft, lockLeft, leadLeft, startSolo, enterRoom, hostRoom, savedRoom, leaveGame, demo, reportPeer, sendDraw, sendFinal, sendAnswer, sendVote, sendAgain, debugState };
 })();
@@ -2206,6 +2306,7 @@ return { showArt, fitBox, makePad };
 // src/game/play.js
 __m["src/game/play.js"] = (function () {
 const { RULE } = __m["src/rules/match.js"];
+const { readAnswer, soundKey } = __m["src/rules/answer.js"];
 const { PEN, HURRY_SEC } = __m["src/data/game.js"];
 const { NET } = __m["src/data/net.js"];
 const { go } = __m["src/core/scene.js"];
@@ -2220,8 +2321,11 @@ const { game, timeLeft, lockLeft, leadLeft, sendDraw, sendFinal, sendAnswer, lea
 function playScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
   const ui = { set: q('set'), timer: q('timer'), score: q('score'), topic: q('topic'), ink: q('ink'), status: q('status'), hint: q('hint'),
-    ready: q('ready'), report: q('report'), tools: q('tools'), choices: q('choices'), other: q('other'), boxMine: el.querySelector('[data-box="mine"]'), boxOther: el.querySelector('[data-box="other"]') };
-  const s = { rev: -1, peerRev: -1, mineRev: -1, round: 0, dirty: false, sentAt: -1e9, sentOnce: false, ow: 80, oh: 50, picked: -1, txt: {}, full: false, asking: 0, began: 0, net: 'ok' };
+    ready: q('ready'), report: q('report'), tools: q('tools'), form: q('answer'), ans: q('ans'), send: q('send'), said: q('said'), other: q('other'), boxMine: el.querySelector('[data-box="mine"]'), boxOther: el.querySelector('[data-box="other"]') };
+  const s = { rev: -1, peerRev: -1, mineRev: -1, round: 0, dirty: false, sentAt: -1e9, sentOnce: false, ow: 80, oh: 50, txt: {}, full: false, asking: 0, began: 0, net: 'ok',
+    hit: false, miss: 0, flash: '', flashEnd: 0, focus: false, composing: false, baseH: 0, kbTimer: 0, blurTimer: 0 };
+  const vv = window.visualViewport;
+  const fakeKb = Number(new URLSearchParams(location.search).get('kb')) || 0;   // 確かめ用：キーボードの高さのふり（?kb=280）
   const pad = makePad(q('mine'), { onChange: () => { if (!s.began) s.began = performance.now(); s.dirty = true; s.full = false; gauge(); }, onFull: () => { s.full = true; } });
   const put = (name, node, text) => { if (s.txt[name] !== text) { s.txt[name] = text; node.textContent = text; } };
   const gauge = () => { ui.ink.style.width = `${Math.round(pad.left() * 100)}%`; ui.ink.classList.toggle('low', pad.left() < 0.15); };
@@ -2236,8 +2340,26 @@ function playScene(el) {
   const pens = () => { [...ui.tools.children].forEach((b, c) => b.setAttribute('aria-pressed', String(c === pad.color()))); };
   act(q('undo'), () => pad.undo(), { gap: 0, anyTime: true });
   act(q('clear'), () => pad.clear(), { gap: 0, anyTime: true });
+  const kbShow = (on, h, top) => {
+    if (on) { el.style.setProperty('--kb-h', `${h}px`); el.style.setProperty('--kb-top', `${top}px`); }
+    if (el.classList.contains('typing') !== on) el.classList.toggle('typing', on);
+  };
+  const fitKb = () => {
+    if (!s.focus) s.baseH = innerHeight;
+    const h = fakeKb && s.focus ? innerHeight - fakeKb : vv ? vv.height : innerHeight;
+    const on = !el.hidden && s.focus && s.baseH - h > 120;
+    clearTimeout(s.kbTimer);
+    if (on) kbShow(true, h, vv && !fakeKb ? vv.offsetTop : 0);
+    else if (el.classList.contains('typing')) s.kbTimer = setTimeout(() => kbShow(false), 350);
+  };
+  if (vv) { vv.addEventListener('resize', fitKb); vv.addEventListener('scroll', fitKb); }
+  ui.ans.addEventListener('focus', () => { clearTimeout(s.blurTimer); s.focus = true; fitKb(); });
+  ui.ans.addEventListener('blur', () => { s.blurTimer = setTimeout(() => { s.focus = false; fitKb(); }, 200); });
+  ui.ans.addEventListener('compositionstart', () => { s.composing = true; });
+  ui.ans.addEventListener('compositionend', () => { s.composing = false; });
   const size = () => {
     if (el.hidden) return;
+    fitKb();
     const a = ui.boxMine.getBoundingClientRect(), b = ui.boxOther.getBoundingClientRect();
     pad.size(...fitBox(a.width, a.height));
     [s.ow, s.oh] = fitBox(b.width, b.height);
@@ -2245,24 +2367,34 @@ function playScene(el) {
   };
   onResize(size);
   if (window.ResizeObserver) { const ro = new ResizeObserver(size); ro.observe(ui.boxMine); ro.observe(ui.boxOther); }
-  const choices = (v) => {
-    ui.choices.replaceChildren();
-    for (const w of v.options) {
-      const b = document.createElement('button');
-      b.className = 'btn choice'; b.textContent = wordName(w); b.dataset.w = w;
-      act(b, () => { if (game.net !== 'ok') return; s.picked = w; b.disabled = true; sendAnswer(w); haptic('light'); }, { gap: 200, anyTime: true });
-      ui.choices.append(b);
-    }
+  const flash = (key) => { s.flash = t(key); s.flashEnd = performance.now() + 1600; };
+  const clearBox = () => { if (s.composing) { ui.ans.blur(); ui.ans.value = ''; ui.ans.focus(); } else ui.ans.value = ''; };
+  const submit = () => {
+    const v = game.view, raw = ui.ans.value;
+    if (!v || v.phase !== 'play' || !raw.trim() || v.hit || leadLeft() > 0 || game.net !== 'ok') return;
+    if (!v.available) { flash('stWait'); return; }
+    if (lockLeft() > 0) return;   // 待ちの間：字は残しておく
+    const kana = readAnswer(raw);
+    if (!kana) { flash('ansKana'); se('ng'); return; }
+    clearBox();
+    const key = soundKey(kana);
+    if (v.said.some((x) => soundKey(x) === key)) { flash('ansDup'); return; }
+    sendAnswer(kana); haptic('light');
   };
+  ui.form.addEventListener('submit', (ev) => { ev.preventDefault(); submit(); });
+  for (const ev of ['pointerdown', 'mousedown']) ui.send.addEventListener(ev, (e) => e.preventDefault());
   const newRound = (v) => {
-    s.round = v.round; s.dirty = false; s.sentAt = -1e9; s.sentOnce = false; s.picked = -1; s.full = false; s.began = 0;
-    pad.set([]); gauge(); choices(v);
+    s.round = v.round; s.dirty = false; s.sentAt = -1e9; s.sentOnce = false; s.full = false; s.began = 0;
+    s.hit = v.hit; s.miss = v.miss; s.flashEnd = 0; ui.ans.value = '';
+    pad.set([]); gauge();
     put('topic', ui.topic, t('topic', wordName(v.word)));
     se('go');
   };
   const apply = (v) => {
     if (v.round !== s.round) newRound(v);
-    if (s.picked >= 0) { if (v.hit) se('ok'); else if (v.wrong.includes(s.picked)) se('ng'); if (v.hit || v.wrong.includes(s.picked)) s.picked = -1; }
+    if (v.hit && !s.hit) { se('ok'); ui.ans.value = ''; ui.ans.blur(); } else if (v.miss > s.miss) se('ng');
+    s.hit = v.hit; s.miss = v.miss;
+    put('said', ui.said, v.said.slice(-3).map((x) => t('saidMine', x)).join('　'));
     put('set', ui.set, t('setNo', v.round, RULE.rounds));
     put('score', ui.score, v.solo ? `${t('score')} ${v.score[0]}` : `${t('me')} ${v.score[v.i]}\n${t('peer')} ${v.score[1 - v.i]}`);
     ui.report.hidden = !!v.solo;
@@ -2294,13 +2426,14 @@ function playScene(el) {
     enter(p) {
       if (!game.s && p.fixed) demo('play');
       if (!game.s) { go('title'); return; }
-      s.rev = -1; s.peerRev = -1; s.round = 0; s.txt = {};
+      s.rev = -1; s.peerRev = -1; s.round = 0; s.txt = {}; ui.ans.value = '';
       s.mineRev = -1;
       pens(); size(); keepAwake(true); bgm('play');
     },
     leave() {
       if (s.round && pad.lines().length) sendFinal(pad.lines());
       pad.enable(false); closeAsk(); s.asking++; keepAwake(false);
+      ui.ans.blur(); clearTimeout(s.kbTimer); clearTimeout(s.blurTimer); s.focus = false; kbShow(false);
     },
     tick() {
       const v = game.view;
@@ -2315,12 +2448,16 @@ function playScene(el) {
       ui.timer.classList.toggle('hurry', sec <= HURRY_SEC && lead <= 0);
       ui.ready.hidden = lead <= 0;
       pad.enable(lead <= 0 && left > 0);
-      const can = lead <= 0 && !v.hit && v.available && lock <= 0;
-      for (const b of ui.choices.children) { const off = !can || v.wrong.includes(Number(b.dataset.w)); if (b.disabled !== off) b.disabled = off; b.classList.toggle('miss', v.wrong.includes(Number(b.dataset.w))); }
-      put('status', ui.status, v.hit ? t(v.solved || v.solo ? 'stHitBoth' : 'stHit') : lock > 0 ? t('stLock', Math.ceil(lock / 1000)) : !v.available ? t('stWait') : v.solved ? t('stSolved') : t('stGuess'));
+      const can = lead <= 0 && !v.hit && v.available && lock <= 0 && game.net === 'ok';
+      if (ui.send.disabled !== !can) ui.send.disabled = !can;
+      const shut = lead > 0 || v.hit;
+      if (ui.ans.disabled !== shut) ui.ans.disabled = shut;
+      const dot = t('hintDot'), hint = v.hint ? t('stHint', (v.hint.head || dot) + dot.repeat(Math.max(0, v.hint.n - 1))) : '';
+      put('status', ui.status, performance.now() < s.flashEnd ? s.flash : v.hit ? t(v.solved || v.solo ? 'stHitBoth' : 'stHit') : lock > 0 ? t('stLock', Math.ceil(lock / 1000)) : !v.available ? t('stWait') : hint || (v.solved ? t('stSolved') : t('stGuess')));
       const drawBy = left - (RULE.playMs - RULE.noDrawMs);
       const peerOff = game.kind === 'net' && game.room && game.room.on && game.room.on[1 - v.i] === false;
-      put('hint', ui.hint, game.net === 'retry' ? t('netRetry') : peerOff ? t('peerOff') : s.full ? t('hintInk') : !v.sent && lead <= 0 && drawBy > 0 ? t('hintDraw', Math.ceil(drawBy / 1000)) : '');
+      const tries = v.solved ? '' : v.peerTries.slice(-3).map((w) => (w < 0 ? t('peerSaidOther') : t('peerSaidWord', wordName(w)))).join(' ');
+      put('hint', ui.hint, game.net === 'retry' ? t('netRetry') : peerOff ? t('peerOff') : s.full ? t('hintInk') : !v.sent && lead <= 0 && drawBy > 0 ? t('hintDraw', Math.ceil(drawBy / 1000)) : tries ? t('peerSaid', tries) : '');
       send();
     },
   };
@@ -2397,7 +2534,7 @@ function resultScene(el) {
     if (game.net === 'retry') text = t('netRetry');
     else if (v.phase === 'result') text = t('resNext', sec);
     else if (v.phase === 'judge') text = t(v.ready ? 'judgeWait' : 'judgeAsk', sec);
-    else if (v.phase === 'done' && !v.solo) text = v.peerGone ? t('peerGone') : v.again ? t('againWait') : v.peerAgain ? t('againPeer') : '';
+    else if (v.phase === 'done' && !v.solo) text = v.peerGone ? t('peerGone') : v.again ? t('againWait') : v.peerAgain ? t('againPeer') : v.gotStar ? t('resStar') : '';
     if (text !== s.note) { s.note = text; ui.note.textContent = text; }
     ui.note.classList.toggle('hurry', v.phase === 'judge' && sec <= HURRY_SEC);
   };

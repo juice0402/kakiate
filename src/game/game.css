@@ -56,8 +56,8 @@ h2 { font-size: 1.375rem; }
 .timer.hurry { background: var(--danger); }
 .scores { margin-left: auto; font-size: 0.8125rem; font-weight: 700; line-height: 1.25; text-align: right; white-space: pre-line; font-variant-numeric: tabular-nums; }
 .sheet { display: flex; flex-direction: column; gap: 0.375rem; min-height: 0; padding: 0.375rem; background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); }
-.sheet.mine { flex: 1.15 1 0; }   /* 下の札は択のぶん中身が多い。小さいスマホで相手の絵が小さくなりすぎない割合 */
 .sheet.other { flex: 1 1 0; }
+.sheet.mine { flex: 1.2 1 0; }   /* 描くほうを少し大きく */
 .toprow { display: flex; align-items: center; gap: 0.375rem; }
 .topic { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.25rem; }
 .topic b { font-size: 1.0625rem; line-height: 1.2; }
@@ -75,9 +75,15 @@ h2 { font-size: 1.375rem; }
 .pen { height: 2.75rem; min-width: 2.75rem; font: inherit; font-weight: 700; color: var(--text); background: var(--pen); border: 2px solid var(--line); border-radius: var(--radius); cursor: pointer; }
 .pen[aria-pressed="true"] { outline: 3px solid var(--yellow); outline-offset: 1px; box-shadow: 0 0 0 5px var(--line); }
 .status { min-height: 1.5rem; text-align: center; font-size: 0.9375rem; font-weight: 700; color: var(--rose); }
-.choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.375rem; padding-bottom: 3px; }
-.choice { min-height: 2.75rem; padding: 0.25rem; font-size: 0.9375rem; line-height: 1.15; background: var(--yellow); overflow-wrap: anywhere; }
-.choice.miss { background: #ebe5d4; text-decoration: line-through; }
+.answer { display: flex; gap: 0.375rem; padding-bottom: 3px; }
+.ansbox { flex: 1; min-width: 0; height: 2.75rem; padding: 0 0.625rem; font: inherit; font-size: 1.0625rem; font-weight: 700; color: var(--text); background: #fff; border: 2px solid var(--line); border-radius: var(--radius); -webkit-user-select: text; user-select: text; }
+.ansbox:disabled { background: #ebe5d4; }
+.answer .btn { flex: none; min-height: 2.75rem; padding: 0 1rem; background: var(--yellow); }
+.said:empty { display: none; }
+.said { overflow: hidden; font-size: 0.8125rem; line-height: 1.25rem; white-space: nowrap; text-overflow: ellipsis; text-align: center; color: var(--muted); }
+/* キーボードが出ている間：見えている所（--kb-h）に合わせて、相手の絵と答えの欄だけにする（自分の紙はかくれる） */
+#sc-play.typing { position: fixed; z-index: 5; left: 50%; top: var(--kb-top, 0px); width: 100%; max-width: var(--maxw); height: var(--kb-h, 100%); transform: translateX(-50%); padding: calc(var(--sa-t) + 0.5rem) calc(var(--sa-r) + 1rem) 0.5rem calc(var(--sa-l) + 1rem); background: var(--bg); }
+#sc-play.typing .sheet.mine, #sc-play.typing .hint { display: none; }
 .hint { min-height: 1.25rem; text-align: center; font-size: 0.8125rem; color: var(--muted); }
 
 /* 結果 */

@@ -2,6 +2,7 @@
 // 先に：cd server && npm i && npm run public && npx wrangler dev --port 8799   →   node tools/roomtest.mjs [http://127.0.0.1:8799]
 // 約50秒（途中結果の7秒×4を待つ）
 import assert from 'node:assert/strict';
+import { answerText } from '../src/rules/answer.js';
 
 const BASE = process.argv.slice(2).find((x) => x.startsWith("http")) || "http://127.0.0.1:8799", WS = BASE.replace(/^http/, 'ws');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -50,16 +51,16 @@ async function pair() {
 }
 const afterLead = async (c) => { await sleep(Math.max(0, c.s.lead) + 150); };
 // 確かめでは2人ぶんの見せる形が手元にあるので、相手のお題（＝自分が当てる答え）を相手の側から読む
-const rightFor = (me, peer) => peer.s.word;   // 自分が当てるのは相手のお題
+const rightFor = (me, peer) => answerText(peer.s.word);   // 自分が当てるのは相手のお題（かなで打つ）
 
 async function playRound(a, b, n) {
   await a.until((c) => c.s.phase === 'play' && c.s.round === n, 9000, `セット${n}`); await b.until((c) => c.s.round === n && c.s.phase === 'play');
   await afterLead(a);
   a.tx({ t: 'draw', r: n, lines: LINE }); b.tx({ t: 'draw', r: n, lines: LINE });
   await a.until((c) => c.s.sent && c.s.available, 3000, '描いた印'); await b.until((c) => c.s.sent && c.s.available);
-  a.tx({ t: 'ans', r: n, w: rightFor(a, b) });
+  a.tx({ t: 'ans', r: n, x: rightFor(a, b) });
   await a.until((c) => c.s.hit, 3000, '正解');
-  b.tx({ t: 'ans', r: n, w: rightFor(b, a) });
+  b.tx({ t: 'ans', r: n, x: rightFor(b, a) });
   await a.until((c) => c.s.phase !== 'play' && c.s.history.length === n, 3000, 'セットの終わり'); await b.until((c) => c.s.history.length === n);
 }
 
@@ -77,7 +78,7 @@ ok('ない部屋は「見つからない」');
 
 // ---- 3 1試合の通し
 let { code, a, b } = await pair();
-assert.equal(a.s.i, 0); assert.equal(b.s.i, 1); assert.ok(a.s.lead > 2000 && a.s.lead <= 3000); assert.equal(a.s.options.length, 6);
+assert.equal(a.s.i, 0); assert.equal(b.s.i, 1); assert.ok(a.s.lead > 2000 && a.s.lead <= 3000); assert.deepEqual(a.s.said, []); assert.equal(a.s.hint, null);
 const c3 = await new Client(code, key('c')).open(); await c3.until((c) => c.err === 'full', 3000, '3人目');
 const old = await new Client(code, key('d'), 'k0').open(); await old.until((c) => c.err, 3000); assert.equal(old.err, 'full');
 ok('2人で始まる・3人目は入れない');
@@ -96,26 +97,34 @@ await b.until((c) => c.art.length === 2, 3000, '約2秒あとの絵');
 assert.deepEqual(b.art, MORE);
 ok('絵は足した線だけ届く・約2秒ごと');
 
-const wrong = b.s.options.find((w) => w !== a.s.word);
-for (let i = 0; i < 15; i++) b.tx({ t: 'ans', r: 1, w: wrong });   // 連打
-await b.until((c) => c.s.wrong.length === 1 && c.s.lock > 4000, 3000, 'まちがい');
-b.tx({ t: 'ans', r: 1, w: a.s.word }); await sleep(300);
+const wrongW = [0, 1, 2].find((w) => w !== a.s.word), wrong = answerText(wrongW);
+for (let i = 0; i < 15; i++) b.tx({ t: 'ans', r: 1, x: wrong });   // 連打
+for (const bad of ['漢字', 'abc', '', 5, null]) b.tx({ t: 'ans', r: 1, x: bad });   // かなでない字は数えない
+await b.until((c) => c.s.miss === 1, 3000, 'まちがい');
+await a.until((c) => c.s.peerTries.length === 1, 3000, '相手のまちがいが見える');
+assert.deepEqual(a.s.peerTries, [wrongW]); assert.deepEqual(b.s.said, [wrong]);
+await sleep(1100);   // 1秒に20通までの守りをまたぐ
+b.tx({ t: 'ans', r: 1, x: 'ひみつのことば' }); b.tx({ t: 'ans', r: 1, x: 'ヒミツノコトバ' }); b.tx({ t: 'ans', r: 1, x: 'ぴあの' });
+await b.until((c) => c.s.miss === 3 && c.s.lock > 1000, 3000, '3回目のまちがいで待ち');
+await a.until((c) => c.s.peerTries.length === 3, 3000);
+assert.deepEqual(a.s.peerTries, [wrongW, -1, -1]); assert.equal(JSON.stringify(a.s).includes('ひみつ'), false);
+b.tx({ t: 'ans', r: 1, x: answerText(a.s.word) }); await sleep(300);
 assert.equal(b.s.hit, false);
-ok('まちがいの連打は1回だけ数える・5秒休み');
+ok('字の答え：同じ言葉の連打は1回・かなでない字は数えない・3回目から2秒待ち・打った字は相手へ行かない');
 
 b.close(); await a.until((c) => c.room.on[1] === false, 3000, '相手が切れた');
 const b2 = await new Client(code, key('b')).open();
 await b2.until((c) => c.s && c.art && c.room, 3000, '入り直し');
-assert.equal(b2.s.round, 1); assert.deepEqual(b2.s.wrong, [wrong]); assert.deepEqual(b2.art, MORE); assert.deepEqual(b2.mine, []);
+assert.equal(b2.s.round, 1); assert.equal(b2.s.miss, 3); assert.deepEqual(b2.s.said, [wrong, 'ひみつのことば', 'ぴあの']); assert.deepEqual(b2.art, MORE); assert.deepEqual(b2.mine, []);
 await a.until((c) => c.room.on[1] === true);
 b = b2;
 ok('切れても同じ席にもどれる（絵とまちがいも もどる）');
 
-await sleep(4700);   // まちがいの休みがあける
+await sleep(1800);   // まちがいの待ちがあける
 b.tx({ t: 'draw', r: 1, lines: LINE });
 await a.until((c) => c.art && c.art.length === 1 && c.s.available, 3000, '相手の絵');
-b.tx({ t: 'ans', r: 1, w: a.s.word }); await b.until((c) => c.s.hit, 3000, '正解');
-a.tx({ t: 'ans', r: 1, w: b.s.word });
+b.tx({ t: 'ans', r: 1, x: answerText(a.s.word).replace(/[ぁ-ゖ]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) + 0x60)) }); await b.until((c) => c.s.hit, 3000, '正解（カタカナで）');
+a.tx({ t: 'ans', r: 1, x: answerText(b.s.word) });
 await a.until((c) => c.s.phase === 'result' && c.gal[0], 3000, '途中結果');
 assert.deepEqual(a.gal[0], [MORE, LINE]);
 const FIN = [...LINE, [3, 5, 5, 60, 60]];
@@ -128,10 +137,10 @@ for (let n = 2; n <= 5; n++) await playRound(a, b, n);
 assert.equal(a.s.phase, 'judge'); assert.equal(a.gal.length, 5);
 const before = a.s.score.slice();
 for (let i = 0; i < 10; i++) a.tx({ t: 'vote', r: 5, star: true });   // 連打
-await b.until((c) => c.s.score[1] === before[1] + 30, 3000, '星');
+await a.until((c) => c.s.ready, 3000, '星');
 b.tx({ t: 'vote', r: 5, star: false });
 await a.until((c) => c.s.phase === 'done', 3000, '終わり');
-assert.deepEqual(a.s.score, [before[0], before[1] + 30]);
+assert.deepEqual(a.s.score, before); assert.equal(b.s.gotStar, true); assert.equal(a.s.gotStar, false);   // 星で点は変わらない
 ok('5セット → 最終審査（星の連打は1つ）→ 終わり');
 
 a.tx({ t: 'again' }); await b.until((c) => c.s.peerAgain, 3000, 'もう一度の知らせ');
@@ -167,7 +176,7 @@ ok('待っている間にホストが出たら、部屋は閉じる');
 // ---- 6 乱暴な便り
 ({ code, a, b } = await pair());
 await afterLead(a);
-for (const bad of ['x', '{"t":1}', '[]', JSON.stringify({ t: 'draw', r: 1, lines: 'x' }), JSON.stringify({ t: 'draw', r: 1, lines: [[9, 0, 0]] }), JSON.stringify({ t: 'ans', r: 1, w: 'cat' }), JSON.stringify({ t: 'ans', r: 9, w: 1 }), JSON.stringify({ t: 'fin', r: 1, lines: LINE }), JSON.stringify({ t: 'vote', r: 1, star: true }), JSON.stringify({ t: 'again' }), JSON.stringify({ t: 'hello', key: key('z'), ver: 'k1' })]) a.ws.send(bad);
+for (const bad of ['x', '{"t":1}', '[]', JSON.stringify({ t: 'draw', r: 1, lines: 'x' }), JSON.stringify({ t: 'draw', r: 1, lines: [[9, 0, 0]] }), JSON.stringify({ t: 'ans', r: 1, w: 'cat' }), JSON.stringify({ t: 'ans', r: 1, x: { a: 1 } }), JSON.stringify({ t: 'ans', r: 1, x: 'あ'.repeat(500) }), JSON.stringify({ t: 'ans', r: 9, x: 'ねこ' }), JSON.stringify({ t: 'fin', r: 1, lines: LINE }), JSON.stringify({ t: 'vote', r: 1, star: true }), JSON.stringify({ t: 'again' }), JSON.stringify({ t: 'hello', key: key('z'), ver: 'k1' })]) a.ws.send(bad);
 a.ws.send('y'.repeat(60000));
 for (let i = 0; i < 200; i++) a.tx({ t: 'ping' });
 await sleep(1200);
@@ -198,7 +207,7 @@ for (let n = 0; n < 12; n++) {
 await a.until((c) => c.room.on[0] && c.room.on[1], 3000); await b.until((c) => c.room.on[0] && c.room.on[1], 3000);
 assert.equal(a.s.phase, 'play'); assert.equal(b.s.phase, 'play'); assert.deepEqual(a.s.score, b.s.score);
 assert.deepEqual(a.art, MORE); assert.deepEqual(b.mine, MORE); assert.deepEqual(b.art, LINE); assert.deepEqual(a.mine, LINE);
-a.tx({ t: 'ans', r: 1, w: b.s.word }); b.tx({ t: 'ans', r: 1, w: a.s.word });
+a.tx({ t: 'ans', r: 1, x: answerText(b.s.word) }); b.tx({ t: 'ans', r: 1, x: answerText(a.s.word) });
 await a.until((c) => c.s.phase === 'result', 3000, 'つなぎ直しのあとの途中結果'); await b.until((c) => c.s.phase === 'result');
 assert.deepEqual(a.s.score, b.s.score); assert.deepEqual(a.gal[0], b.gal[0]);
 ok('12回 切ってつなぎ直しても、2人の試合と絵が同じ');
@@ -265,7 +274,8 @@ if (process.argv.includes('--slow')) {
   await b.until((c) => c.art && c.art.length === big.length, 3000, '大きい絵');
   console.log(`インクいっぱいの絵：送り ${((a.up - t0.up) / 1024).toFixed(1)}KB・相手の受け ${((b.down - t0.down) / 1024).toFixed(1)}KB（1回ぶん）`);
   while (a.s.left - (Date.now() - a.sAt) > 900) await sleep(50);   // 届いた残りの時間から、手元で数える
-  a.tx({ t: 'ans', r: 1, w: b.s.word });   // 残り1秒をきってから答える
+  assert.equal(a.s.hint.head, [...answerText(b.s.word)][0], '残り15秒からは最初の字のヒント');
+  a.tx({ t: 'ans', r: 1, x: answerText(b.s.word) });   // 残り1秒をきってから答える
   await a.until((c) => c.s.hit || c.s.phase !== 'play', 4000, '残り1秒の答え');
   await a.until((c) => c.s.phase === 'result', 4000, '時間切れ');
   assert.equal(a.s.history[0].gain[0][0], 100, '残り0秒で当てた＝100点');
