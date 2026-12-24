@@ -59,7 +59,7 @@
 | src/game/i18n.js | 言葉：t・wordName・applyText（data-t）・?lang= |
 | src/game/game.css | 見た目（スケッチブックと文具・色は :root の変数） |
 | server/src/index.js | サーバーの入口（/v1/health・POST /v1/rooms・/v1/rooms/<コード>/ws・ほかはゲームのページ） |
-| server/src/room.js | 部屋（Durable Object）：通信と保存だけ。便りの前にかならず時計を進める・目ざまし（alarm） |
+| server/src/room.js | 部屋（Durable Object）：通信と保存だけ。便りの前にかならず時計を進める・目ざまし（alarm・arm）・保存（save・saveArt＝変わった行だけ） |
 | server/src/logic.js | 部屋のきまり（席・入る・切れる・出る・通報・片づけ） |
 | server/src/guard.js | 見張り番（Durable Object・全体で1つ・SQLite）：通報の記録・ブロック・部屋を作る回数の上限 |
 | server/src/hash.js | 合鍵や IP を、もとにもどせない短い字にする |
@@ -69,6 +69,7 @@
 | tools/mash.py | 連打：でたらめにさわる → 動いているか・セーブの数・最初の場面にもどれるか（`python3 tools/mash.py 20`） |
 | tools/savecheck.py | セーブ：開きなおし・前の版（tests/fixtures）・こわれたセーブ |
 | tools/perf.py | 重さ：場面ごとの起動・fps・長い処理・DOM の数・出口の大きさ |
+| tools/servercost.mjs | サーバーの使用を数える：1試合・放置・電波が切れたふり・眠ったあとの入り直し（リクエストと書きこみ） |
 | tools/new-game.mjs | 新しいゲームの名前の入れかえ |
 | tools/release/tag_releases.py | RELEASES.md の版にタグ |
 | tests/*.test.mjs | npm test（shape・save・wallet・guard・input・build・78こ）。tests/helpers.mjs はにせの localStorage とボタン |
@@ -95,8 +96,13 @@ title（ホーム）・wait（待合）・play（対戦）・result（途中結�
 - **部屋を作る回数**：1つの IP から1分に30・1日に300まで（こえると 429 →「部屋をつくりすぎたみたい」）。wrangler.toml の vars ROOMS_PER_MIN・ROOMS_PER_DAY で変えられる
 - 管理の入口：GET /v1/admin/reports（?id= で1件と絵）。ヘッダー Authorization: Bearer <Worker の秘密 ADMIN_KEY>。秘密を入れるまで閉じている（管理ページはまだない）
 - 席の合鍵は設定（opt.seat。「最初から」でも変わらない）。部屋のコードもセーブ（room・15分）→ リロードしても「対戦にもどる」
-- 保存は3つ（room・art・gal）に分ける。絵のたびに書くのは art だけ
-- つながっているかは ping（5秒ごと・サーバーは部屋を起こさずに自動で返事）。12秒来なければ「切れた」にしてつなぎを閉じる（4008・生きていればつなぎ直してくる）。電波が切れても閉じる知らせは来ないことがあるため（room.js の silent）
+- 保存は3つ（room・art・gal）に分ける。変わった行だけ書く：絵のたびに書くのは art だけ（room の「さいごの動き」の時刻は30秒に1回＝LIMIT.actSaveMs）・gal はセットの終わりと fin だけ・次のセットに進むときは空の art も書く
+- **サーバーの使用（12/24・しょーくん「できるだけ、サーバーの使用を最小に」）**：数えるのは `node tools/servercost.mjs`（にせの時計で部屋をそのまま動かす・眠ったあとの入り直しも見る）。直したら前とあとをくらべる。Cloudflare の数え方＝リクエスト（つなぐ＋便り÷20＋目ざまし1回ごと・月100万まで込み）と書きこみ（保存の行＋目ざましをかける1回ごと・月5,000万行まで込み）。足りなくなるのはリクエストが先
+  - 目ざまし（room.js の arm）：試合の区切り（ヒント・切れた席の20秒）・部屋の期限・**試合中だけ30秒ごとの見回り**（LIMIT.pollMs）。待合と終わったあとは見回らない（便りが来たついでに silent を見る）。かかっている目ざましが同じか60秒までの早さなら、かけなおさない（this.alarmAt はメモリ・消したら wipe で忘れる）
+  - ボタンの「動いている」の知らせ（button）は、端末が30秒に1回だけ送る（NET.actMs）。サーバーも、時刻だけならすぐには書かない
+  - 絵の保存をまとめる（10秒に1回など）のは**しない**：部屋が眠ると さいごの数秒の絵がサーバーから消えて、通報の証拠の絵が欠ける。やるなら、端末が描きおわりを知らせる便りを足してから
+  - 数（12/24・ふつうの1試合 約7分）：リクエスト 48 → 37・書きこみ 864行 → 414行。待合に1人で放置（閉じるまで）：リクエスト 21 → 2。対戦中に2人とも放置：22 → 8
+- つながっているかは ping（5秒ごと・サーバーは部屋を起こさずに自動で返事）。12秒来ていない席は「切れた」にしてつなぎを閉じる（4008・生きていればつなぎ直してくる）。電波が切れても閉じる知らせは来ないことがあるため（room.js の silent）。見るのは、便りが来たときと、試合中の30秒ごとの見回り＝電波がぷつっと切れたときは「切れた」まで12〜42秒（さいごの便りから20秒をこえていたら、その場で終了）。アプリやタブを閉じたときは、閉じる知らせですぐ
 - 同じ席にほかの画面が入ると、古いつなぎは 4009 で切られ、古い画面はつなぎ直さずにホームへ（席の取り合いをしない・部屋のコードは消さない）
 - 点検の道具のページ（localhost＋webdriver）はサーバーにつなぎに行かない。手元でためすときは `?api=http://127.0.0.1:8799`。同じブラウザの2つのタブでためすときは `?p=2`
 
@@ -110,11 +116,11 @@ title（ホーム）・wait（待合）・play（対戦）・result（途中結�
 - 試合中に自分で出ると、20秒待たずに終了。途中結果で、そのセットの2人の絵を見せる
 - 切れても同じ席にもどれる（まちがい・絵ももどる）
 - 通信k6。全5セット。得点・勝敗・時間切れ・未描画の失格・インク消費上限は廃止。描画データは通信保護のため360本・8000数値以内。かな入力、誤答3回目以降の2秒待ち、45秒・60秒のヒントは継続。
-- 全部屋で作成から60分（LIMIT.lifetimeMs）。再戦・再接続でも延長しない。最後の操作から3分（RULE.idleAskMs）で「まだいる？」、さらに30秒（RULE.idleGraceMs）で閉鎖。どちらかの有効操作で無操作の時計だけをリセット。自動ヒント・接続確認は対象外。練習には適用しない。
+- 1試合は始まってから60分まで（LIMIT.lifetimeMs・room.from。待合は部屋を作ってから）。「もう一度」で数えなおす（友だちと何試合も遊ぶのは止めない）・再接続や直前の操作では延びない。最後の操作から3分（RULE.idleAskMs）で「まだいる？」、さらに30秒（RULE.idleGraceMs）で閉鎖。どちらかの有効操作で無操作の時計だけをリセット。自動ヒント・接続確認は対象外。練習には適用しない。
 - 双方が正解するか、双方が「答えを見る」に同意すると作品を表示。次セットは双方のOKを待つ。両操作は成立前に取り消せる。切断で同意を解除。20秒の切断や退出で終了。練習は自分だけで進める。最後に星を贈るか見送り、双方の再戦希望で新しい試合。
 
 ## 確かめ
 - `npm test`（きまり・部屋・招待コード・ひな形の部品）・`node tools/build.mjs --check`
 - `python3 tools/shot.py --sizes all`・`python3 tools/mash.py 20`・`python3 tools/savecheck.py`・`python3 tools/perf.py`
 - `python3 tools/solocheck.py`：ひとり練習の通し（約1分）
-- 通信：`cd server && npm i && npm run public && npx wrangler dev --port 8799`（run_in_background で・ゲームを直したら npm run public をもう一度）→ `node tools/roomtest.mjs`（約1分。手元のサーバーを `--var ADMIN_KEY:devkey` つきで動かすと管理の入口も見る。`--slow` をつけると、75秒経過後の答え・大きな絵の通信の量・電波が切れたふり・部屋を作る回数の上限も＝約2分半。そのあと1分は部屋を作れない）・`python3 tools/paircheck.py`（2つの画面）
+- 通信：`cd server && npm i && npm run public && npx wrangler dev --port 8799`（run_in_background で・ゲームを直したら npm run public をもう一度）→ `node tools/roomtest.mjs`（約1分。手元のサーバーを `--var ADMIN_KEY:devkey` つきで動かすと管理の入口も見る。`--slow` をつけると、75秒経過後の答え・大きな絵の通信の量・電波が切れたふり・部屋を作る回数の上限も＝約3分。そのあと1分は部屋を作れない）・`python3 tools/paircheck.py`（2つの画面）

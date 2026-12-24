@@ -12,12 +12,18 @@ export const game = { s: null, kind: '', code: '', view: null, at: 0, peer: [], 
 
 // 無操作の判定はサーバーのみ。通常の通信がないボタンだけ、操作を補足する。
 const idleCheck = document.getElementById('idle-check');
+let actAt = -1e9;
 document.addEventListener('click', (e) => {
   if (game.kind !== 'net' || !game.s || !e.isTrusted) return;
   const b = e.target.closest('button');
   if (!b || b.disabled) return;
   if (b.hasAttribute('data-here')) game.s.activity(true);
-  else if (b.matches('.pen,[data-share],[data-undo],[data-clear],[data-quit],[data-report],[data-exit],#dialog [data-cancel]')) game.s.activity(false);
+  else if (b.matches('.pen,[data-share],[data-undo],[data-clear],[data-quit],[data-report],[data-exit],#dialog [data-cancel]')) {
+    // 「動いている」の知らせは NET.actMs に1回でたりる（放置の判定は3分・ペンをかえるたびに送らない）
+    const t = performance.now();
+    if (t - actAt < NET.actMs && !(game.room && game.room.warned)) return;
+    actAt = t; game.s.activity(false);
+  }
 }, true);
 
 const now = () => performance.now();

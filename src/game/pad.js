@@ -50,7 +50,8 @@ export function makePad(cv, { onChange = () => {}, onFull = () => {} } = {}) {
     if (!s.on || s.active !== null || e.button > 0) return;
     if (s.nums + 3 > RULE.maxNums || s.lines.length >= RULE.maxLines) { onFull(); return; }
     e.preventDefault();
-    const [x, y] = at(e, cv.getBoundingClientRect());
+    s.rect = cv.getBoundingClientRect();   // 紙の位置は、線1本の間おぼえておく（動くたびに はからない。大きさが変わったら はかりなおす）
+    const [x, y] = at(e, s.rect);
     s.active = e.pointerId;
     try { cv.setPointerCapture(e.pointerId); } catch (err) { /* 指がもう はなれた */ }
     s.lines.push([s.color, x, y]);
@@ -62,7 +63,7 @@ export function makePad(cv, { onChange = () => {}, onFull = () => {} } = {}) {
     if (s.active !== e.pointerId) return;
     const l = s.lines[s.lines.length - 1];
     if (!l) return;
-    const r = cv.getBoundingClientRect();
+    const r = s.rect || (s.rect = cv.getBoundingClientRect());
     const evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
     let moved = false;
     for (const ev of (evs.length ? evs : [e])) {
@@ -87,6 +88,6 @@ export function makePad(cv, { onChange = () => {}, onFull = () => {} } = {}) {
     undo() { stop(); if (s.lines.pop()) { s.nums = s.lines.reduce((n, l) => n + l.length, 0); s.ink = Math.max(0, inkOf(s.lines)); redraw(); onChange(); } },
     clear() { stop(); if (s.lines.length) { s.lines = []; s.nums = 0; s.ink = 0; redraw(); onChange(); } },
     set(lines) { stop(); s.lines = lines.map((l) => l.slice()); s.nums = s.lines.reduce((n, l) => n + l.length, 0); s.ink = Math.max(0, inkOf(s.lines)); redraw(); },
-    size(w, h) { s.w = w; s.h = h; redraw(); },
+    size(w, h) { s.w = w; s.h = h; s.rect = null; redraw(); },
   };
 }

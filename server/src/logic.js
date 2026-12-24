@@ -4,11 +4,14 @@
 import { RULE, newMatch, startRound, setOnline, forfeit, walkout } from '../../src/rules/match.js';
 
 export const LIMIT = {
-  lifetimeMs: 60 * 60e3, // 作成からの上限。再戦や入り直しでも変わらない
+  lifetimeMs: 60 * 60e3, // 1試合の上限：試合が始まってから（待合は部屋を作ってから）。「もう一度」で数えなおす・入り直しでは変わらない
   idleMs: 15 * 60e3,    // だれもいないまま この間たったら部屋を消す
   msgBytes: 48000,      // 便り1通の大きさ（絵まるごとが入る）
   perSec: 20,           // つなぎごとに1秒に受ける便りの数
   silentMs: 12000,      // この間 便り（5秒ごとの ping）が来ないつなぎは、切れたとみなす（電波が切れても、閉じる知らせは来ないことがある）
+  pollMs: 30000,        // 試合中だけ、この間ごとに起きて「便りが来ない席」を見る（ほかの時は、便りが来たついでに見る＝サーバーを起こさない）
+  actSaveMs: 30000,     // 「さいごの動き」の時刻だけが変わったときは、この間に1回だけ保存する（絵のたびに部屋の行を書かない）
+  alarmSlackMs: 60000,  // かかっている目ざましが、これより早く鳴りすぎるときだけ かけなおす（同じ時刻なら かけなおさない）
 };
 
 export function newRoom(code, now) {
@@ -16,13 +19,14 @@ export function newRoom(code, now) {
 }
 
 // 部屋全体で共有する時計。接続確認・再入室・自動ヒントは操作に含めない。
+const born = (R) => R.from ?? R.made;
 export function roomDeadline(R) {
   const askAt = (R.activeAt ?? R.made) + RULE.idleAskMs;
-  return Math.min(R.made + LIMIT.lifetimeMs, askAt + (R.warned ? RULE.idleGraceMs : 0));
+  return Math.min(born(R) + LIMIT.lifetimeMs, askAt + (R.warned ? RULE.idleGraceMs : 0));
 }
 
 export function roomEvent(R, now) {
-  if (now >= R.made + LIMIT.lifetimeMs) return 'lifetime';
+  if (now >= born(R) + LIMIT.lifetimeMs) return 'lifetime';
   const elapsed = now - (R.activeAt ?? R.made);
   if (elapsed >= RULE.idleAskMs + RULE.idleGraceMs) return 'idle';
   return !R.warned && elapsed >= RULE.idleAskMs ? 'warn' : null;
@@ -43,6 +47,7 @@ export function setReady(room, seat, ready, lobby, now, rand) {
   if (!room.seats.every((s) => s.ready)) return true;
   room.M = newMatch(rand);
   startRound(room.M, now, rand);
+  room.from = now;
   return true;
 }
 
@@ -99,6 +104,8 @@ export function report(room, seat, now) {
 }
 
 export const empty = (room) => room.seats.every((s) => !s || !s.on);
+// 試合のとちゅう（見回りがいる間）
+export const midMatch = (room) => !!room.M && ['play', 'result', 'judge'].includes(room.M.phase);
 export const stale = (room, now) => empty(room) && now - room.seen > LIMIT.idleMs;
 
 // 部屋のようす（合鍵は出さない）
