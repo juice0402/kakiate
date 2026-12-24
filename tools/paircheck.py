@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """2つの画面で対戦を確かめる（本当のブラウザ2つ＋手元の部屋のサーバー）
-部屋をつくる → コードで参加 → 描く → 相手に届く → リロードして「対戦にもどる」→ 当てる → 途中結果 → 出る → 相手の勝ち
+部屋をつくる → コードで参加 → 描く → 相手に届く → リロードして「対戦にもどる」→ 当てる → 途中結果 → 出る → 終了
 先に:  cd server && npm i && npm run public && npx wrangler dev --port 8799   （ゲームを直したら npm run public をもう一度）
 使い方:  python3 tools/paircheck.py [--webkit] [--out フォルダ] [--base http://127.0.0.1:8799]
 """
@@ -71,10 +71,12 @@ async def main(webkit, out, base):
         await B.click('#b-resume')
         await wait_for(B, "() => { const k = __hina.kaki(); return k.phase === 'play' && k.peer > 0; }", 6000)
         await B.wait_for_timeout(300)
-        ink = await B.evaluate("() => parseFloat(document.querySelector('[data-ink]').style.width)")
-        if not ink < 100: bad.append(f'もどったあと自分の絵がもどっていない（インク {ink}）')
+        painted = await B.evaluate('''() => {
+            const cv = document.querySelector('[data-mine]');
+            return cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data.some((v,i,a) => i%4===0 && v<220 && a[i+3]>0);
+        }''')
+        if not painted: bad.append('復帰した自分の紙に線がない')
 
-        # 当てる：A はまちがえてから・B はすぐ。A のまちがいは、B には「？？？」と出る（打った字は相手へ行かない）
         ka, kb = await A.evaluate(K), await B.evaluate(K)
         await A.fill('[data-ans]', 'ばいおりん'); await A.press('[data-ans]', 'Enter')
         await wait_for(A, '() => __hina.kaki().view.miss === 1', 3000)
@@ -93,11 +95,37 @@ async def main(webkit, out, base):
         if figs != 2: bad.append(f'途中結果の絵が2枚でない {figs}')
         await A.screenshot(path=str(out / 'pair-result.png'))
         ka = await A.evaluate(K)
-        if not (ka['view']['score'][0] > 100 and ka['view']['score'][1] > 100): bad.append(f'点がおかしい {ka["view"]["score"]}')
 
-        # 次のセットで A が出る → B の勝ち
+        await A.wait_for_timeout(350)
+        await A.click('[data-advance]')
+        await wait_for(B, "() => __hina.kaki().view.peerReady")
+        await A.wait_for_timeout(7500)
+        assert (await B.evaluate(K))['phase'] == 'result'
+        await A.click('[data-advance]')
+        await wait_for(B, "() => !__hina.kaki().view.peerReady")
+        await B.click('[data-advance]')
+        await wait_for(A, "() => __hina.kaki().view.peerReady")
+        await A.wait_for_timeout(350)
+        await A.click('[data-advance]')
+        # 次のセットで A が出る → B も終了
         for pg in (A, B):
             await wait_for(pg, "() => { const k = __hina.kaki(); return k.phase === 'play' && k.round === 2; }", 10000)
+        await A.wait_for_timeout(400)
+        # 白紙での相談。1人では答えは出ず、取り消しもできる。
+        await A.click('[data-reveal]'); await A.click('#dialog [data-ok]')
+        await wait_for(B, "() => __hina.kaki().view.peerReveal")
+        assert (await B.evaluate(K))['phase'] == 'play'
+        await A.wait_for_timeout(400); await A.click('[data-reveal]')
+        await wait_for(B, "() => !__hina.kaki().view.peerReveal")
+        await wait_for(A, "() => !__hina.kaki().view.reveal")
+        await A.wait_for_timeout(450)  # 同じボタンの連打防止（350ms）が解けてから再申請
+        for pg in (B,A):
+            await pg.click('[data-reveal]'); await pg.click('#dialog [data-ok]')
+        for pg in (A,B):
+            await wait_for(pg, "() => __hina.kaki().phase === 'result' && __hina.kaki().gallery === 2")
+        await A.wait_for_timeout(400)
+        for pg in (A,B): await pg.click('[data-advance]')
+        await wait_for(A, "() => __hina.kaki().round === 3")
         await A.wait_for_timeout(400)
         await A.click('[data-quit]'); await A.click('#dialog [data-ok]')
         await wait_for(A, "() => __hina.scene() === 'title'", 3000)
@@ -126,7 +154,7 @@ async def main(webkit, out, base):
         await C2.wait_for_timeout(1500)
         k2 = await C2.evaluate(K)
         if not (k2['phase'] == 'play' and k2['net'] == 'ok'): bad.append(f'新しいタブが落ちついていない {k2["phase"]} {k2["net"]}')
-        # 途中結果の間にリロード →「対戦にもどる」で、点と作品がもどる
+        # 途中結果の間にリロード →「対戦にもどる」で、作品がもどる
         for pg in (A, C2): await wait_for(pg, '() => __hina.kaki().lead <= 0', 6000)   # 「よーい」の間は描けない
         await A.wait_for_timeout(100)
         ka2 = await A.evaluate(K)
@@ -140,7 +168,7 @@ async def main(webkit, out, base):
         await wait_for(C2, "() => __hina.kaki().phase === 'result'", 4000)
         await C2.reload(); await wait_for(C2, '() => window.__hina && __hina.ready'); await C2.wait_for_timeout(350)
         await C2.click('#b-resume')
-        await wait_for(C2, "() => { const k = __hina.kaki(); return (k.phase === 'result' || k.phase === 'play') && k.view.history.length === 1 && k.gallery === 1 && k.view.score[1] > 100; }", 6000)
+        await wait_for(C2, "() => { const k = __hina.kaki(); return (k.phase === 'result' || k.phase === 'play') && k.view.history.length === 1 && k.gallery === 1; }", 6000)
         bad += await page_errors(C, 'C'); bad += await page_errors(C2, 'C2')
         # 通報：対戦の画面の旗 → 確かめの窓 → 通報した人はホームへ・された人には「相手は部屋を出たよ」だけ → そのあと同じ部屋に入れない
         await A.evaluate("() => __hina.go('title')"); await wait_for(A, "() => __hina.scene() === 'title' && __hina.kaki().kind === ''", 3000)   # ホームに行くと試合を出る

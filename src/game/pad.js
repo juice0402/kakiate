@@ -34,7 +34,7 @@ export function fitBox(bw, bh) {
 }
 
 export function makePad(cv, { onChange = () => {}, onFull = () => {} } = {}) {
-  const s = { lines: [], color: 0, active: null, ink: 0, on: false, w: 80, h: 50, k: 1 };
+  const s = { lines: [], color: 0, active: null, ink: 0, nums: 0, on: false, w: 80, h: 50, k: 1 };
   const cx = cv.getContext('2d');
   const redraw = () => { s.k = showArt(cv, s.lines, s.w, s.h); };
   const clamp = (v, max) => Math.max(0, Math.min(max, Math.round(v)));
@@ -48,13 +48,14 @@ export function makePad(cv, { onChange = () => {}, onFull = () => {} } = {}) {
 
   cv.addEventListener('pointerdown', (e) => {
     if (!s.on || s.active !== null || e.button > 0) return;
-    if (s.ink + RULE.inkLine > RULE.inkMax || s.lines.length >= RULE.maxLines) { onFull(); return; }
+    if (s.nums + 3 > RULE.maxNums || s.lines.length >= RULE.maxLines) { onFull(); return; }
     e.preventDefault();
-    const [x, y] = at(e, cv.getBoundingClientRect());
+    s.rect = cv.getBoundingClientRect();   // 紙の位置は、線1本の間おぼえておく（動くたびに はからない。大きさが変わったら はかりなおす）
+    const [x, y] = at(e, s.rect);
     s.active = e.pointerId;
     try { cv.setPointerCapture(e.pointerId); } catch (err) { /* 指がもう はなれた */ }
     s.lines.push([s.color, x, y]);
-    s.ink += RULE.inkLine;
+    s.nums += 3; s.ink += RULE.inkLine;
     seg(s.color, x, y, x, y);
     onChange();
   });
@@ -62,15 +63,15 @@ export function makePad(cv, { onChange = () => {}, onFull = () => {} } = {}) {
     if (s.active !== e.pointerId) return;
     const l = s.lines[s.lines.length - 1];
     if (!l) return;
-    const r = cv.getBoundingClientRect();
+    const r = s.rect || (s.rect = cv.getBoundingClientRect());
     const evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
     let moved = false;
     for (const ev of (evs.length ? evs : [e])) {
       const [x, y] = at(ev, r), px = l[l.length - 2], py = l[l.length - 1];
       const d = Math.hypot(x - px, y - py);
       if (d < PEN.minMove) continue;
-      if (s.ink + d > RULE.inkMax) { onFull(); stop(); break; }
-      l.push(x, y); s.ink += d; moved = true;
+      if (s.nums + 2 > RULE.maxNums) { onFull(); stop(); break; }
+      l.push(x, y); s.nums += 2; s.ink += d; moved = true;
       seg(l[0], px, py, x, y);
     }
     if (moved) onChange();
@@ -80,14 +81,13 @@ export function makePad(cv, { onChange = () => {}, onFull = () => {} } = {}) {
   return {
     lines: () => s.lines,
     ink: () => s.ink,
-    left: () => Math.max(0, 1 - s.ink / RULE.inkMax),
     color: () => s.color,
     setColor(c) { s.color = c; },
     enable(on) { s.on = !!on; if (!on) stop(); },
     release: stop,
-    undo() { stop(); if (s.lines.pop()) { s.ink = Math.max(0, inkOf(s.lines)); redraw(); onChange(); } },
-    clear() { stop(); if (s.lines.length) { s.lines = []; s.ink = 0; redraw(); onChange(); } },
-    set(lines) { stop(); s.lines = lines.map((l) => l.slice()); s.ink = Math.max(0, inkOf(s.lines)); redraw(); },
-    size(w, h) { s.w = w; s.h = h; redraw(); },
+    undo() { stop(); if (s.lines.pop()) { s.nums = s.lines.reduce((n, l) => n + l.length, 0); s.ink = Math.max(0, inkOf(s.lines)); redraw(); onChange(); } },
+    clear() { stop(); if (s.lines.length) { s.lines = []; s.nums = 0; s.ink = 0; redraw(); onChange(); } },
+    set(lines) { stop(); s.lines = lines.map((l) => l.slice()); s.nums = s.lines.reduce((n, l) => n + l.length, 0); s.ink = Math.max(0, inkOf(s.lines)); redraw(); },
+    size(w, h) { s.w = w; s.h = h; s.rect = null; redraw(); },
   };
 }

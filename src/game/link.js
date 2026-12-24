@@ -4,7 +4,7 @@
 import { NET } from '../data/net.js';
 import { note } from '../core/log.js';
 
-const FATAL = { none: 'errNone', full: 'errFull', ver: 'errVer', key: 'errNet', moved: 'errMoved', closed: 'errNone' };
+const FATAL = { idle: 'errIdle', lifetime: 'errLifetime', none: 'errNone', full: 'errFull', ver: 'errVer', key: 'errNet', moved: 'errMoved', closed: 'errNone' };
 
 // 部屋のサーバーの場所。このページがサーバー（workers.dev）や手元（localhost）から出ているときは同じ所
 export function apiBase() {
@@ -83,7 +83,7 @@ export function makeLink(code, key, cb) {
       try { on(m); } catch (err) { note('error', `便り：${err && err.message}`); }
     };
     // 4009＝同じ席にほかの画面が入った：つなぎ直さない（2つの画面で席の取り合いになる）
-    ws.onclose = (e) => { if (ws !== st.ws) return; if (e && e.code === 4009) fail('moved'); else lost(); };
+    ws.onclose = (e) => { if (ws !== st.ws) return; if (e.code === 4010) fail('idle'); else if (e.code === 4011) fail('lifetime'); else if (e.code === 4009) fail('moved'); else lost(); };
     ws.onerror = () => {};
   }
   function setPeer(lines, round) { st.peer = lines; st.artRound = round; cb.peer(lines); }
@@ -134,10 +134,13 @@ export function makeLink(code, key, cb) {
     kind: 'net',
     code,
     pump() {},
+    activity: (here) => tx({ t: here ? 'here' : 'button' }),
     draw: (lines) => tx({ t: 'draw', r: st.round, lines }),
     final: (lines) => tx({ t: 'fin', r: st.round, lines }),
     answer: (x) => tx({ t: 'ans', r: st.round, x }),
     ready: (ok, lobby) => tx({ t: 'ready', ok, lobby }),
+    reveal: (ok) => tx({ t: 'reveal', r: st.round, ok }),
+    next: (ok) => tx({ t: 'next', r: st.round, ok }),
     vote: (star) => tx({ t: 'vote', r: st.round, star: !!star }),
     again: () => tx({ t: 'again' }),
     leave() { tx({ t: 'leave' }); close(); },

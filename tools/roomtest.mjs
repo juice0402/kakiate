@@ -1,6 +1,6 @@
 // 部屋のサーバーを本当に動かして確かめる（2つのつなぎで1試合・切断と復帰・出る・連打・通信の量）
 // 先に：cd server && npm i && npm run public && npx wrangler dev --port 8799   →   node tools/roomtest.mjs [http://127.0.0.1:8799]
-// 約50秒（途中結果の7秒×4を待つ）
+// 途中結果で双方が次へ進む
 import { NET } from '../src/data/net.js';
 import assert from 'node:assert/strict';
 import { answerText } from '../src/rules/answer.js';
@@ -64,8 +64,19 @@ const afterLead = async (c) => { await sleep(Math.max(0, c.s.lead) + 150); };
 const rightFor = (me, peer) => answerText(peer.s.word);   // 自分が当てるのは相手のお題（かなで打つ）
 
 async function playRound(a, b, n) {
+  a.tx({ t: 'next', r: n-1, ok: true });
+  await b.until(c => c.s.peerReady && c.s.phase === 'result',3000,'次へは片方だけでは進まない');
+  b.tx({ t: 'next', r: n-1, ok: true });
   await a.until((c) => c.s.phase === 'play' && c.s.round === n, 9000, `セット${n}`); await b.until((c) => c.s.round === n && c.s.phase === 'play');
   await afterLead(a);
+  if (n === 3) {
+    a.tx({t:'reveal',r:n,ok:true});
+    await b.until(c=>c.s.peerReveal && c.s.phase === 'play');
+    b.tx({t:'reveal',r:n,ok:true});
+    await a.until(c=>c.s.phase === 'result' && c.s.history.length === n);
+    await b.until(c=>c.s.phase === 'result' && c.s.history.length === n);
+    return;
+  }
   a.tx({ t: 'draw', r: n, lines: LINE }); b.tx({ t: 'draw', r: n, lines: LINE });
   await a.until((c) => c.s.sent && c.s.available, 3000, '描いた印'); await b.until((c) => c.s.sent && c.s.available);
   a.tx({ t: 'ans', r: n, x: rightFor(a, b) });
@@ -140,22 +151,24 @@ assert.deepEqual(a.gal[0], [MORE, LINE]);
 const FIN = [...LINE, [3, 5, 5, 60, 60]];
 b.tx({ t: 'fin', r: 1, lines: FIN });
 await a.until((c) => c.gal[0][1].length === 2, 3000, 'さいごの絵');
-assert.ok(a.s.score[0] > 100 && a.s.score[1] > 100 && a.s.left <= 7000);
+assert.ok(!('score' in a.s) && !('gain' in a.s.history[0]));
 ok('2人とも当てると途中結果・さいごの絵が作品に入る');
 
 for (let n = 2; n <= 5; n++) await playRound(a, b, n);
 assert.equal(a.s.phase, 'judge'); assert.equal(a.gal.length, 5);
-const before = a.s.score.slice();
+const before = a.s.history.slice();
+await sleep(1100);   // 自動進行待ちの廃止で4セットが1秒に集中しうる。星10連打は別の通信枠で検証。
 for (let i = 0; i < 10; i++) a.tx({ t: 'vote', r: 5, star: true });   // 連打
 await a.until((c) => c.s.ready, 3000, '星');
 b.tx({ t: 'vote', r: 5, star: false });
 await a.until((c) => c.s.phase === 'done', 3000, '終わり');
-assert.deepEqual(a.s.score, before); assert.equal(b.s.gotStar, true); assert.equal(a.s.gotStar, false);   // 星で点は変わらない
+await b.until((c) => c.s.phase === 'done', 3000, '相手も終わり');
+assert.deepEqual(a.s.history, before); assert.equal(b.s.gotStar, true); assert.equal(a.s.gotStar, false);   // 星で点は変わらない
 ok('5セット → 最終審査（星の連打は1つ）→ 終わり');
 
 a.tx({ t: 'again' }); await b.until((c) => c.s.peerAgain, 3000, 'もう一度の知らせ');
 b.tx({ t: 'again' });
-await a.until((c) => c.s.phase === 'play' && c.s.round === 1 && c.s.score[0] === 0, 3000, '再戦');
+await a.until((c) => c.s.phase === 'play' && c.s.round === 1 && c.s.history.length === 0, 3000, '再戦');
 ok('もう一度（再戦）');
 const match1 = { up: a.up, down: a.down };
 
@@ -166,7 +179,7 @@ b.tx({ t: 'again' }); await sleep(300); assert.equal(b.s.again, false);
 const back = await new Client(code, key('a')).open(); await back.until((c) => c.err === 'none', 3000);
 b.tx({ t: 'leave' }); await sleep(300);
 const after = await new Client(code, key('e')).open(); await after.until((c) => c.err === 'none', 3000);
-ok('試合中に出ると負け・出た席にはもどれない・2人とも出たら部屋は閉じる');
+ok('試合中に出ると終了・出た席にはもどれない・2人とも出たら部屋は閉じる');
 
 // ---- 5 待っている間
 code = await newRoom();
@@ -216,11 +229,11 @@ for (let n = 0; n < 12; n++) {
   if (n === 5) { await sleep(1900); b.tx({ t: 'draw', r: 1, lines: MORE }); await a.until((c) => c.art.length === 2, 3000, 'つなぎ直しのあとの絵'); }
 }
 await a.until((c) => c.room.on[0] && c.room.on[1], 3000); await b.until((c) => c.room.on[0] && c.room.on[1], 3000);
-assert.equal(a.s.phase, 'play'); assert.equal(b.s.phase, 'play'); assert.deepEqual(a.s.score, b.s.score);
+assert.equal(a.s.phase, 'play'); assert.equal(b.s.phase, 'play'); assert.deepEqual(a.s.history, b.s.history);
 assert.deepEqual(a.art, MORE); assert.deepEqual(b.mine, MORE); assert.deepEqual(b.art, LINE); assert.deepEqual(a.mine, LINE);
 a.tx({ t: 'ans', r: 1, x: answerText(b.s.word) }); b.tx({ t: 'ans', r: 1, x: answerText(a.s.word) });
 await a.until((c) => c.s.phase === 'result', 3000, 'つなぎ直しのあとの途中結果'); await b.until((c) => c.s.phase === 'result');
-assert.deepEqual(a.s.score, b.s.score); assert.deepEqual(a.gal[0], b.gal[0]);
+assert.deepEqual(a.s.history, b.s.history); assert.deepEqual(a.gal[0], b.gal[0]);
 ok('12回 切ってつなぎ直しても、2人の試合と絵が同じ');
 
 // ---- 6d 通報とブロック（管理の入口は、手元のサーバーを --var ADMIN_KEY:devkey で動かしたときだけ見る）
@@ -275,41 +288,39 @@ if (adm.status === 200) {
 console.log(`通信の量：1試合と再戦の始まりまでで 送り ${(match1.up / 1024).toFixed(1)}KB・受け ${(match1.down / 1024).toFixed(1)}KB（この確かめは絵が小さい）`);
 a.tx({ t: 'leave' }); b.tx({ t: 'leave' }); await sleep(200);
 
-// ---- 8 （--slow のときだけ・約80秒）残り1秒の入力と、インクいっぱいの絵の通信の量
+// ---- 8 （--slow のときだけ・約80秒）75秒を過ぎた回答と、大きな絵の通信の量
 if (process.argv.includes('--slow')) {
   ({ code, a, b } = await pair());
   await afterLead(a);
-  // インクの上限いっぱいの絵（3px きざみのジグザグ・約1,150点）
+  // 旧上限を超える絵（3px きざみのジグザグ・約1,150点）
   const big = []; let ink = 0;
-  for (let row = 0; ink < 3400; row++) { const l = [row % 5]; for (let x = 0; x <= 480 && ink < 3400; x += 3) { l.push(x, (row * 23) % 290 + (x / 3) % 2 * 2); if (l.length > 3) ink += 3.6; } ink += 10; big.push(l); }
+  for (let row = 0; ink < 6400; row++) { const l = [row % 5]; for (let x = 0; x <= 480 && ink < 6400; x += 3) { l.push(x, (row * 23) % 290 + (x / 3) % 2 * 2); if (l.length > 3) ink += 3.6; } ink += 10; big.push(l); }
   const t0 = { up: a.up, down: b.down };
   a.tx({ t: 'draw', r: 1, lines: big }); b.tx({ t: 'draw', r: 1, lines: LINE });
   await b.until((c) => c.art && c.art.length === big.length, 3000, '大きい絵');
-  console.log(`インクいっぱいの絵：送り ${((a.up - t0.up) / 1024).toFixed(1)}KB・相手の受け ${((b.down - t0.down) / 1024).toFixed(1)}KB（1回ぶん）`);
-  while (a.s.left - (Date.now() - a.sAt) > 900) await sleep(50);   // 届いた残りの時間から、手元で数える
-  assert.equal(a.s.hint.head, [...answerText(b.s.word)][0], '残り15秒からは最初の字のヒント');
-  a.tx({ t: 'ans', r: 1, x: answerText(b.s.word) });   // 残り1秒をきってから答える
-  await a.until((c) => c.s.hit || c.s.phase !== 'play', 4000, '残り1秒の答え');
-  await a.until((c) => c.s.phase === 'result', 4000, '時間切れ');
-  assert.equal(a.s.history[0].gain[0][0], 100, '残り0秒で当てた＝100点');
-  assert.equal(a.s.history[0].gain[1][0], 0);
-  ok('残り1秒の答えは数える（サーバーの時計）');
+  console.log(`大きな絵：送り ${((a.up - t0.up) / 1024).toFixed(1)}KB・相手の受け ${((b.down - t0.down) / 1024).toFixed(1)}KB（1回ぶん）`);
+  await sleep(76000);
+  assert.equal(a.s.phase, 'play');
+  assert.equal(a.s.hint.head, [...answerText(b.s.word)][0]);
+  a.tx({ t: 'ans', r: 1, x: answerText(b.s.word) });
+  await a.until(c => c.s.hit, 4000, '75秒後も答えられる');
+  ok('75秒を過ぎても答えられる');
   a.tx({ t: 'leave' }); b.tx({ t: 'leave' }); await sleep(200);
 
-  // 電波が切れたふり（閉じる知らせなしで ping が止まる）→ 約12秒で「切れた」・さいごの便りから約20秒で負け
+  // 電波が切れたふり（閉じる知らせなしで ping が止まる）→ 試合中の見回り（30秒ごと・LIMIT.pollMs）で「切れた」。さいごの便りから20秒をこえていたら、その場で終了
   ({ code, a, b } = await pair());
   await afterLead(a);
   a.tx({ t: 'draw', r: 1, lines: LINE }); b.tx({ t: 'draw', r: 1, lines: LINE });
   await a.until((c) => c.s.sent && c.s.available, 3000);
   await sleep(4200);   // ping が1回は届く
   const cut = Date.now(); b.mute = true;
-  await a.until((c) => c.room.on[1] === false, 17000, '便りが来ない席を「切れた」に');
+  await a.until((c) => c.room.on[1] === false, 47000, '便りが来ない席を「切れた」に');
   const noticed = Date.now() - cut;
   await b.until((c) => c.closed, 3000, '静かなつなぎは閉じられる'); assert.equal(b.closeCode, 4008);
-  await a.until((c) => c.s.phase === 'done' && c.s.loser === 1, 14000, '切れたままなら負け');
+  await a.until((c) => c.s.phase === 'done' && c.s.loser === 1, 22000, '切れたままなら終了');
   const lost = Date.now() - cut;
-  console.log(`電波が切れたふり：${(noticed / 1000).toFixed(1)}秒で「切れた」・${(lost / 1000).toFixed(1)}秒で負け`);
-  assert.ok(noticed > 7000 && noticed < 17000 && lost > 15000 && lost < 26000);
+  console.log(`電波が切れたふり：${(noticed / 1000).toFixed(1)}秒で「切れた」・${(lost / 1000).toFixed(1)}秒で終了`);
+  assert.ok(noticed > 7000 && noticed < 47000 && lost > 15000 && lost < 50000);
   ok('閉じる知らせがなくても、便りが止まれば切れたとみなす');
   a.tx({ t: 'leave' }); await sleep(200);
 
