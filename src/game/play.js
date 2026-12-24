@@ -2,7 +2,7 @@
 // キーボードが出ている間は、画面の位置を固定（自分の紙に重なる）
 import { RULE } from '../rules/match.js';
 import { readAnswer, soundKey } from '../rules/answer.js';
-import { PEN, STAGE } from '../data/game.js';
+import { PEN, STAGE, FUDA_MINE } from '../data/game.js';
 import { NET } from '../data/net.js';
 import { go } from '../core/scene.js';
 import { act } from '../core/guard.js';
@@ -62,6 +62,8 @@ export function playScene(el) {
 
   // 札：打った答えを相手の絵にたたきつけ、返事が来たら ○ か ✕ をかぶせる。音とひとこと（miss）は、印がのった瞬間に
   const fuda = makeFuda(ui.boxOther, q('fuda'), { onMark: (ok) => { if (ok) se('ok'); else miss(); } });
+  // 相手の答えの札：自分の紙（四すみのどこか・小さめ）にたたきつけられる。字は、お題の表にある言葉だけ（ほかは「？？？」＝打った字そのものは届かない）
+  const fudaMine = makeFuda(ui.boxMine, q('fuda-mine'), { conf: FUDA_MINE });
   const size = () => {
     if (el.hidden) return;
     fitKb();
@@ -69,7 +71,7 @@ export function playScene(el) {
     pad.size(...fitBox(a.width, a.height));
     [s.ow, s.oh] = fitBox(b.width, b.height);
     showArt(ui.other, game.peer, s.ow, s.oh);
-    fuda.place();
+    fuda.place(); fudaMine.place();
   };
   onResize(size);
   // 択やひとことの行数で箱の高さが変わったら、絵の大きさを合わせなおす
@@ -103,6 +105,11 @@ export function playScene(el) {
   const judge = (v) => {
     if (v.hit && !s.hit) { ui.ans.value = ''; ui.ans.blur(); holdScene(fuda.judge(true)); } else if (v.miss > s.miss) holdScene(fuda.judge(false));
     s.hit = v.hit; s.miss = v.miss;
+    // 相手が答えた：自分の紙に札 → ✕（まちがい）か ○（当てられた）
+    const pm = v.peerMiss || 0;
+    if (v.solved && !s.solved) { holdScene(fudaMine.slam(wordName(v.word))); holdScene(fudaMine.judge(true)); }
+    else if (pm > s.peerMiss) { const w = v.peerTries[v.peerTries.length - 1]; holdScene(fudaMine.slam(w >= 0 ? wordName(w) : t('peerSaidOther'))); holdScene(fudaMine.judge(false)); }
+    s.solved = v.solved; s.peerMiss = pm;
   };
   // セットが終わった（結果へ進む前）：描く所と欄を止め、約2秒ごとの送りの間に描いた分を、作品用に1回だけ送る
   const finish = () => {
@@ -113,7 +120,8 @@ export function playScene(el) {
   };
   const newRound = (v) => {
     s.retryRev = game.retryRev; s.round = v.round; s.dirty = false; s.sentAt = -1e9; s.sentOnce = false; s.full = false; s.began = 0;
-    s.hit = v.hit; s.miss = v.miss; s.flashEnd = 0; ui.ans.value = ''; s.ended = false; fuda.clear();
+    s.hit = v.hit; s.miss = v.miss; s.flashEnd = 0; ui.ans.value = ''; s.ended = false; fuda.clear(); fudaMine.clear();
+    s.solved = v.solved; s.peerMiss = v.peerMiss || 0;
     // 幕：セットのはじめだけ（入り直しで、もう絵が届いている・答えたあとなら出さない）
     s.veilEnd = v.available || v.hit || v.miss ? 0 : performance.now() + leadLeft() + STAGE.curtainMs;
     pad.set([]);
@@ -168,12 +176,12 @@ export function playScene(el) {
     enter(p) {
       if (!game.s && p.fixed) demo('play');
       if (!game.s) { go('title'); return; }
-      s.rev = -1; s.peerRev = -1; s.round = 0; s.txt = {}; ui.ans.value = ''; s.veil = null; s.veilEnd = 0; ui.form.classList.remove('ng'); s.ended = false; fuda.clear();
+      s.rev = -1; s.peerRev = -1; s.round = 0; s.txt = {}; ui.ans.value = ''; s.veil = null; s.veilEnd = 0; ui.form.classList.remove('ng'); s.ended = false; fuda.clear(); fudaMine.clear();
       s.mineRev = -1;
       pens(); size(); keepAwake(true); bgm('play');
     },
     leave() {
-      finish(); fuda.clear();
+      finish(); fuda.clear(); fudaMine.clear();
       closeAsk(); s.asking++; keepAwake(false);
       ui.curtain.classList.add('open'); ui.ans.blur(); clearTimeout(s.kbTimer); clearTimeout(s.blurTimer); s.focus = false; kbShow(false);
     },
