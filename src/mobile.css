@@ -57,7 +57,7 @@ button:focus-visible,input:focus {outline:3px solid #006a84;outline-offset:2px;}
 #sc-title:has(#b-resume:not([hidden])) .mascot {width:min(75%,31vh);}
 #sc-title:has(.msg:not(:empty)) .mascot {width:min(69%,28vh);}
 @media (prefers-reduced-motion:no-preference) {
-  .drawing-arm{transform-origin:171px 126px;animation:sketch 3.4s ease-in-out infinite;}
+  .drawing-arm{transform-origin:182px 142px;animation:sketch 3.4s ease-in-out infinite;}
   @keyframes sketch {0%,40%,100%{transform:rotate(0)}10%,30%{transform:rotate(6deg)}20%{transform:rotate(-3deg)}}
 }
 /* 対戦：上はミント、下はあんず色。紙の外側をはっきり分ける */
