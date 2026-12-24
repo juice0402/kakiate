@@ -2,7 +2,7 @@
 // キーボードが出ている間は、画面の位置を固定（自分の紙に重なる）
 import { RULE } from '../rules/match.js';
 import { readAnswer, soundKey } from '../rules/answer.js';
-import { PEN } from '../data/game.js';
+import { PEN, STAGE } from '../data/game.js';
 import { NET } from '../data/net.js';
 import { go } from '../core/scene.js';
 import { act } from '../core/guard.js';
@@ -17,9 +17,9 @@ import { game, lockLeft, leadLeft, sendDraw, sendFinal, sendAnswer, sendReveal, 
 export function playScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
   const ui = { set: q('set'), reveal: q('reveal'), topic: q('topic'), status: q('status'), hint: q('hint'),
-    ready: q('ready'), report: q('report'), tools: q('tools'), form: q('answer'), ans: q('ans'), send: q('send'), said: q('said'), other: q('other'), boxMine: el.querySelector('[data-box="mine"]'), boxOther: el.querySelector('[data-box="other"]') };
+    ready: q('ready'), report: q('report'), tools: q('tools'), form: q('answer'), ans: q('ans'), send: q('send'), curtain: q('curtain'), count: q('count'), other: q('other'), boxMine: el.querySelector('[data-box="mine"]'), boxOther: el.querySelector('[data-box="other"]') };
   const s = { rev: -1, peerRev: -1, mineRev: -1, round: 0, dirty: false, sentAt: -1e9, sentOnce: false, ow: 80, oh: 50, txt: {}, full: false, asking: 0, began: 0, net: 'ok',
-    hit: false, miss: 0, flash: '', flashEnd: 0, focus: false, composing: false, baseH: 0, kbTimer: 0, blurTimer: 0 };
+    hit: false, miss: 0, veilEnd: 0, veil: null, flash: '', flashEnd: 0, focus: false, composing: false, baseH: 0, kbTimer: 0, blurTimer: 0 };
   const vv = window.visualViewport;
   const fakeKb = Number(new URLSearchParams(location.search).get('kb')) || 0;   // 確かめ用：キーボードの高さのふり（?kb=280）
   const pad = makePad(q('mine'), { onChange: () => { if (!s.began) s.began = performance.now(); s.dirty = true; s.full = false; }, onFull: () => { s.full = true; } });
@@ -92,9 +92,13 @@ export function playScene(el) {
   // 「答える」を押しても、欄から出ない（キーボードを閉じない）
   for (const ev of ['pointerdown', 'mousedown']) ui.send.addEventListener(ev, (e) => e.preventDefault());
 
+  // まちがい：音と、絵の上のひとことと、欄のひとゆれ（答えた言葉はならべない＝高さが変わらない）
+  const miss = () => { se('ng'); flash('stLock'); ui.form.classList.remove('ng'); void ui.form.offsetWidth; ui.form.classList.add('ng'); };
   const newRound = (v) => {
     s.retryRev = game.retryRev; s.round = v.round; s.dirty = false; s.sentAt = -1e9; s.sentOnce = false; s.full = false; s.began = 0;
     s.hit = v.hit; s.miss = v.miss; s.flashEnd = 0; ui.ans.value = '';
+    // 幕：セットのはじめだけ（入り直しで、もう絵が届いている・答えたあとなら出さない）
+    s.veilEnd = v.available || v.hit || v.miss ? 0 : performance.now() + leadLeft() + STAGE.curtainMs;
     pad.set([]);
     put('topic', ui.topic, t('topic', wordName(v.word)));
     se('go');
@@ -102,9 +106,8 @@ export function playScene(el) {
 
   const apply = (v) => {
     if (v.round !== s.round) newRound(v);
-    if (v.hit && !s.hit) { se('ok'); ui.ans.value = ''; ui.ans.blur(); } else if (v.miss > s.miss) se('ng');
+    if (v.hit && !s.hit) { se('ok'); ui.ans.value = ''; ui.ans.blur(); } else if (v.miss > s.miss) miss();
     s.hit = v.hit; s.miss = v.miss;
-    put('said', ui.said, v.said.slice(-3).map((x) => t('saidMine', x)).join('　'));
     put('set', ui.set, t('setNo', v.round, RULE.rounds));
     put('reveal', ui.reveal, t(v.reveal ? 'cancelReveal' : v.peerReveal ? 'agreeReveal' : 'reveal'));
     ui.report.hidden = !!v.solo;
@@ -149,7 +152,7 @@ export function playScene(el) {
     enter(p) {
       if (!game.s && p.fixed) demo('play');
       if (!game.s) { go('title'); return; }
-      s.rev = -1; s.peerRev = -1; s.round = 0; s.txt = {}; ui.ans.value = '';
+      s.rev = -1; s.peerRev = -1; s.round = 0; s.txt = {}; ui.ans.value = ''; s.veil = null; s.veilEnd = 0; ui.form.classList.remove('ng');
       s.mineRev = -1;
       pens(); size(); keepAwake(true); bgm('play');
     },
@@ -157,7 +160,7 @@ export function playScene(el) {
       // セットが終わった：約2秒ごとの送りの間に描いた分を、作品用に1回だけ送る
       if (s.round && (s.sentOnce || pad.lines().length)) sendFinal(pad.lines());
       pad.enable(false); closeAsk(); s.asking++; keepAwake(false);
-      ui.ans.blur(); clearTimeout(s.kbTimer); clearTimeout(s.blurTimer); s.focus = false; kbShow(false);
+      ui.curtain.classList.add('open'); ui.ans.blur(); clearTimeout(s.kbTimer); clearTimeout(s.blurTimer); s.focus = false; kbShow(false);
     },
     tick() {
       const v = game.view;
@@ -178,9 +181,12 @@ export function playScene(el) {
       const lead = leadLeft(), lock = lockLeft();
       if (ui.ready.hidden !== (lead <= 0)) ui.ready.hidden = lead <= 0;
       pad.enable(lead <= 0);
-      const can = lead <= 0 && !v.hit && v.available && lock <= 0 && game.net === 'ok';
+      const left = s.veilEnd - performance.now(), veil = left > 0;
+      if (s.veil !== veil) { s.veil = veil; ui.curtain.classList.toggle('open', !veil); }
+      if (veil) put('count', ui.count, t('curtainCount', Math.ceil(Math.min(left, STAGE.curtainMs) / 1000)));
+      const can = lead <= 0 && !veil && !v.hit && v.available && lock <= 0 && game.net === 'ok';
       if (ui.send.disabled !== !can) ui.send.disabled = !can;
-      const shut = lead > 0 || v.hit;
+      const shut = lead > 0 || veil || v.hit;
       if (ui.ans.disabled !== shut) ui.ans.disabled = shut;
       const dot = t('hintDot'), hint = v.hint ? t('stHint', (v.hint.head || dot) + dot.repeat(Math.max(0, v.hint.n - 1))) : '';
       put('status', ui.status, performance.now() < s.flashEnd ? s.flash : v.hit ? t(v.solved || v.solo ? 'stHitBoth' : 'stHit') : lock > 0 ? t('stLock') : !v.available ? t('stWait') : hint || (v.solved ? t('stSolved') : t('stGuess')));

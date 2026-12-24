@@ -224,5 +224,4 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
   #sc-play:not([hidden]) {display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr) auto;gap:.5rem .75rem;}
   #sc-play > .bar,#sc-play > .hint {grid-column:1/-1;}
   #sc-play .sheet.other .answer {order:-2;}
-  #sc-play .sheet.other .said {order:-1;}
 }

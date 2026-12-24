@@ -156,8 +156,24 @@ h2 { font-size: 1.375rem; }
 .ansbox { flex: 1; min-width: 0; height: 2.75rem; padding: 0 0.625rem; font: inherit; font-size: 1.0625rem; font-weight: 700; color: var(--text); background: #fff; border: 2px solid var(--line); border-radius: var(--radius); -webkit-user-select: text; user-select: text; }
 .ansbox:disabled { background: #ebe5d4; }
 .answer .btn { flex: none; min-height: 2.75rem; padding: 0 1rem; background: var(--yellow); }
-.said:empty { display: none; }
-.said { overflow: hidden; font-size: 0.8125rem; line-height: 1.25rem; white-space: nowrap; text-overflow: ellipsis; text-align: center; color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) { .answer.ng { animation: ng 0.32s; } }
+@keyframes ng { 20% { transform: translateX(-6px); } 50% { transform: translateX(5px); } 80% { transform: translateX(-3px); } }
+.sheet.other { position: relative; }
+.curtain { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: calc(var(--radius) - 2px); }
+.curtain i { position: absolute; top: 0; bottom: 0; width: 50.5%; background: repeating-linear-gradient(90deg, #8a1020 0, #d42a3a 10px, #f0495a 16px, #c21f31 23px, #8a1020 32px); box-shadow: inset 0 -9px 0 #f6c445, inset 0 -12px 0 #9a6c12; }
+.curtain i:first-of-type { left: 0; }
+.curtain i:last-of-type { right: 0; }
+.curtain::before { content: ''; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: 1.75rem; background: radial-gradient(ellipse at 50% 0, #a3152a 0 68%, #f6c445 69% 77%, transparent 78%) 50% 0 / 2.75rem 100% repeat-x; }
+.curtain p { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 0.375rem; padding: 0 0.75rem; text-align: center; color: #fff; }
+.curtain b { font-size: 1.375rem; line-height: 1.3; font-weight: 900; text-shadow: 0 2px 0 #5c0914, 0 0 6px #5c0914; }
+.curtain b::after { content: '▼'; display: block; font-size: 1.125rem; line-height: 1.1; color: #ffe07a; }
+.curtain span { min-width: 9.5rem; padding: 0.125rem 0.75rem; font-size: 0.875rem; font-weight: 800; color: #5c0914; background: #ffe07a; border-radius: 999px; }
+.curtain.open { visibility: hidden; transition: visibility 0s 0.7s; }
+.curtain.open i { transition: transform 0.7s cubic-bezier(0.6, 0, 0.3, 1); }
+.curtain.open i:first-of-type { transform: translateX(-101%); }
+.curtain.open i:last-of-type { transform: translateX(101%); }
+.curtain.open p, .curtain.open::before { opacity: 0; transition: opacity 0.2s; }
+@media (prefers-reduced-motion: reduce) { .curtain.open, .curtain.open i, .curtain.open p { transition: none; } }
 #sc-play.typing { position: fixed; z-index: 5; left: 50%; top: var(--kb-top, 0px); width: 100%; max-width: var(--maxw); height: var(--kb-h, 100%); transform: translateX(-50%); padding: calc(var(--sa-t) + 0.5rem) calc(var(--sa-r) + 1rem) 0.5rem calc(var(--sa-l) + 1rem); background: var(--bg); }
 #sc-play.typing .sheet.mine, #sc-play.typing .hint { display: none; }
 .hint { min-height: 1.25rem; text-align: center; font-size: 0.8125rem; color: var(--muted); }
@@ -385,7 +401,6 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
   #sc-play:not([hidden]) {display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr) auto;gap:.5rem .75rem;}
   #sc-play > .bar,#sc-play > .hint {grid-column:1/-1;}
   #sc-play .sheet.other .answer {order:-2;}
-  #sc-play .sheet.other .said {order:-1;}
 }
 </style>
 </head>
@@ -450,7 +465,7 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
       </g>
     </svg>
   </h1>
-  <p class="sub" data-t="sub">ふたりでお絵描きバトル＆ホッケー</p>
+  <p class="sub" data-t="sub">仲良く遊んでね！</p>
   <div class="menu">
     <button class="btn" id="b-resume" hidden></button>
     <button class="btn big" id="b-make" data-t="make">部屋をつくる</button>
@@ -527,7 +542,7 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
       <input class="ansbox" data-ans type="text" inputmode="text" enterkeyhint="send" maxlength="24" lang="ja" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-t-ph="ansPh" data-t-label="ansLabel">
       <button class="btn" type="submit" data-send data-t="ansSend"></button>
     </form>
-    <p class="said" data-said></p>
+    <div class="curtain open" data-curtain><i></i><i></i><p><b data-t="curtain"></b><span data-count></span></p></div>
   </div>
   <div class="sheet mine">
     <div class="toprow">
@@ -1622,7 +1637,7 @@ __m["src/data/lang/ja.js"] = (function () {
 const JA = {
   name: 'にほんご',
   title: 'ギスるバトル',
-  sub: 'ふたりでお絵描きバトル＆ホッケー',
+  sub: '仲良く遊んでね！',
   modeDraw: 'お絵描きバトル', modeIce: 'お絵描きホッケー',
   modePick: 'あそびをえらぼう',
   drawGuide: '絵を描いて、相手の絵を当てよう。全5セット！',
@@ -1680,7 +1695,9 @@ const JA = {
   setNo: '{0} / {1}',
   me: '自分',
   peer: '相手',
-  topic: '描こう：{0}',
+  topic: 'お題：{0}',
+  curtain: 'まずは下に描こう！',
+  curtainCount: 'あと{0}秒でオープン',
   eraser: '消',
   undo: '1つもどす',
   clear: '全部けす',
@@ -1696,7 +1713,6 @@ const JA = {
   ansSend: '答える',
   ansKana: 'ひらがなかカタカナで答えてね',
   ansDup: 'それはもう答えたよ',
-  saidMine: '✕ {0}',
   peerSaid: '相手の答え：{0}',
   peerSaidWord: '{0}？',
   peerSaidOther: '？？？',
@@ -2295,7 +2311,8 @@ return { MATCH_V, RULE, shuffle, inkOf, newMatch, beginGame, startRound, finishR
 __m["src/data/game.js"] = (function () {
 const PEN = { colors: ['#20264a', '#ff496c', '#3f7dff', '#14b78b', '#ffb522', '#ffffff'], width: 6, eraser: 24, minMove: 3 };
 const SOLO = { stepMs: 2000, steps: 6 };
-return { PEN, SOLO };
+const STAGE = { curtainMs: 10000 };
+return { PEN, SOLO, STAGE };
 })();
 // src/game/solo.js
 __m["src/game/solo.js"] = (function () {
@@ -3062,7 +3079,7 @@ return { showArt, fitBox, makePad };
 __m["src/game/play.js"] = (function () {
 const { RULE } = __m["src/rules/match.js"];
 const { readAnswer, soundKey } = __m["src/rules/answer.js"];
-const { PEN } = __m["src/data/game.js"];
+const { PEN, STAGE } = __m["src/data/game.js"];
 const { NET } = __m["src/data/net.js"];
 const { go } = __m["src/core/scene.js"];
 const { act } = __m["src/core/guard.js"];
@@ -3076,9 +3093,9 @@ const { game, lockLeft, leadLeft, sendDraw, sendFinal, sendAnswer, sendReveal, l
 function playScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
   const ui = { set: q('set'), reveal: q('reveal'), topic: q('topic'), status: q('status'), hint: q('hint'),
-    ready: q('ready'), report: q('report'), tools: q('tools'), form: q('answer'), ans: q('ans'), send: q('send'), said: q('said'), other: q('other'), boxMine: el.querySelector('[data-box="mine"]'), boxOther: el.querySelector('[data-box="other"]') };
+    ready: q('ready'), report: q('report'), tools: q('tools'), form: q('answer'), ans: q('ans'), send: q('send'), curtain: q('curtain'), count: q('count'), other: q('other'), boxMine: el.querySelector('[data-box="mine"]'), boxOther: el.querySelector('[data-box="other"]') };
   const s = { rev: -1, peerRev: -1, mineRev: -1, round: 0, dirty: false, sentAt: -1e9, sentOnce: false, ow: 80, oh: 50, txt: {}, full: false, asking: 0, began: 0, net: 'ok',
-    hit: false, miss: 0, flash: '', flashEnd: 0, focus: false, composing: false, baseH: 0, kbTimer: 0, blurTimer: 0 };
+    hit: false, miss: 0, veilEnd: 0, veil: null, flash: '', flashEnd: 0, focus: false, composing: false, baseH: 0, kbTimer: 0, blurTimer: 0 };
   const vv = window.visualViewport;
   const fakeKb = Number(new URLSearchParams(location.search).get('kb')) || 0;   // 確かめ用：キーボードの高さのふり（?kb=280）
   const pad = makePad(q('mine'), { onChange: () => { if (!s.began) s.began = performance.now(); s.dirty = true; s.full = false; }, onFull: () => { s.full = true; } });
@@ -3137,18 +3154,19 @@ function playScene(el) {
   };
   ui.form.addEventListener('submit', (ev) => { ev.preventDefault(); submit(); });
   for (const ev of ['pointerdown', 'mousedown']) ui.send.addEventListener(ev, (e) => e.preventDefault());
+  const miss = () => { se('ng'); flash('stLock'); ui.form.classList.remove('ng'); void ui.form.offsetWidth; ui.form.classList.add('ng'); };
   const newRound = (v) => {
     s.retryRev = game.retryRev; s.round = v.round; s.dirty = false; s.sentAt = -1e9; s.sentOnce = false; s.full = false; s.began = 0;
     s.hit = v.hit; s.miss = v.miss; s.flashEnd = 0; ui.ans.value = '';
+    s.veilEnd = v.available || v.hit || v.miss ? 0 : performance.now() + leadLeft() + STAGE.curtainMs;
     pad.set([]);
     put('topic', ui.topic, t('topic', wordName(v.word)));
     se('go');
   };
   const apply = (v) => {
     if (v.round !== s.round) newRound(v);
-    if (v.hit && !s.hit) { se('ok'); ui.ans.value = ''; ui.ans.blur(); } else if (v.miss > s.miss) se('ng');
+    if (v.hit && !s.hit) { se('ok'); ui.ans.value = ''; ui.ans.blur(); } else if (v.miss > s.miss) miss();
     s.hit = v.hit; s.miss = v.miss;
-    put('said', ui.said, v.said.slice(-3).map((x) => t('saidMine', x)).join('　'));
     put('set', ui.set, t('setNo', v.round, RULE.rounds));
     put('reveal', ui.reveal, t(v.reveal ? 'cancelReveal' : v.peerReveal ? 'agreeReveal' : 'reveal'));
     ui.report.hidden = !!v.solo;
@@ -3187,14 +3205,14 @@ function playScene(el) {
     enter(p) {
       if (!game.s && p.fixed) demo('play');
       if (!game.s) { go('title'); return; }
-      s.rev = -1; s.peerRev = -1; s.round = 0; s.txt = {}; ui.ans.value = '';
+      s.rev = -1; s.peerRev = -1; s.round = 0; s.txt = {}; ui.ans.value = ''; s.veil = null; s.veilEnd = 0; ui.form.classList.remove('ng');
       s.mineRev = -1;
       pens(); size(); keepAwake(true); bgm('play');
     },
     leave() {
       if (s.round && (s.sentOnce || pad.lines().length)) sendFinal(pad.lines());
       pad.enable(false); closeAsk(); s.asking++; keepAwake(false);
-      ui.ans.blur(); clearTimeout(s.kbTimer); clearTimeout(s.blurTimer); s.focus = false; kbShow(false);
+      ui.curtain.classList.add('open'); ui.ans.blur(); clearTimeout(s.kbTimer); clearTimeout(s.blurTimer); s.focus = false; kbShow(false);
     },
     tick() {
       const v = game.view;
@@ -3213,9 +3231,12 @@ function playScene(el) {
       const lead = leadLeft(), lock = lockLeft();
       if (ui.ready.hidden !== (lead <= 0)) ui.ready.hidden = lead <= 0;
       pad.enable(lead <= 0);
-      const can = lead <= 0 && !v.hit && v.available && lock <= 0 && game.net === 'ok';
+      const left = s.veilEnd - performance.now(), veil = left > 0;
+      if (s.veil !== veil) { s.veil = veil; ui.curtain.classList.toggle('open', !veil); }
+      if (veil) put('count', ui.count, t('curtainCount', Math.ceil(Math.min(left, STAGE.curtainMs) / 1000)));
+      const can = lead <= 0 && !veil && !v.hit && v.available && lock <= 0 && game.net === 'ok';
       if (ui.send.disabled !== !can) ui.send.disabled = !can;
-      const shut = lead > 0 || v.hit;
+      const shut = lead > 0 || veil || v.hit;
       if (ui.ans.disabled !== shut) ui.ans.disabled = shut;
       const dot = t('hintDot'), hint = v.hint ? t('stHint', (v.hint.head || dot) + dot.repeat(Math.max(0, v.hint.n - 1))) : '';
       put('status', ui.status, performance.now() < s.flashEnd ? s.flash : v.hit ? t(v.solved || v.solo ? 'stHitBoth' : 'stHit') : lock > 0 ? t('stLock') : !v.available ? t('stWait') : hint || (v.solved ? t('stSolved') : t('stGuess')));
