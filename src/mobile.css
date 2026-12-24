@@ -21,15 +21,11 @@ body { background:var(--grid),linear-gradient(#b6efe6,#e4f8e8 42%,#fff5d9 76%); 
 button:focus-visible,input:focus {outline:3px solid #006a84;outline-offset:2px;}
 /* タイトル */
 #sc-title {gap:clamp(6px,1.35vh,16px);padding:0 .25rem;}
-.mascot {width:min(100%,22rem,47vh);margin:0 auto -1.25rem;overflow:visible;}
-.logo {
-  z-index:1; flex:none; font-size:clamp(2.5rem,14vw,4rem); font-weight:1000;
-  letter-spacing:.015em; line-height:1.25; padding-left:.2em;
-  color:var(--line); -webkit-text-stroke:.035em var(--line);
-  text-shadow:-3px -3px white,0 -4px white,4px -2px white,4px 3px white,
-    -4px 3px white,0 5px white,2px 9px #ff8153,2px 11px #c95339;
-  transform:rotate(-3deg);
-}
+.mascot {width:min(100%,22rem,44vh);margin:0 auto -.5rem;overflow:visible;}
+/* ロゴ：コードで描いた線の形（字のファイルなし）。「ギス」は赤でぷんぷん・「る」は小さく・「バトル」はななめ */
+.logo {z-index:1;width:min(80%,19rem,33vh);}
+.lg-gisu {transform-box:fill-box;transform-origin:50% 60%;transform:rotate(-4deg);}
+.lg-anger,.lg-puff {transform-box:fill-box;transform-origin:center;}
 #sc-title>.sub {
   align-self:center; margin:.55rem 0 .75rem; padding:.1rem .85rem;
   font-weight:800; font-size:clamp(.8rem,3.85vw,1rem); color:var(--text);
@@ -58,6 +54,12 @@ button:focus-visible,input:focus {outline:3px solid #006a84;outline-offset:2px;}
 #sc-title:has(.msg:not(:empty)) .mascot {width:min(69%,28vh);}
 @media (prefers-reduced-motion:no-preference) {
   .drawing-arm{transform-origin:171px 126px;animation:sketch 3.4s ease-in-out 2;}
+  .lg-gisu{animation:gisu .42s ease-in-out .6s 3;}
+  .lg-anger{animation:anger .42s ease-in-out .6s 3;}
+  .lg-puff{animation:puff 1.26s ease-out .6s 1;}
+  @keyframes gisu {0%,100%{transform:rotate(-4deg)}25%{transform:rotate(-7deg) translateY(-2px)}75%{transform:rotate(-1.5deg) translateY(1px)}}
+  @keyframes anger {0%,100%{transform:scale(1)}50%{transform:scale(1.3)}}
+  @keyframes puff {0%{transform:translateY(6px) scale(.6);opacity:0}30%{opacity:1}100%{transform:none;opacity:1}}
   @keyframes sketch {0%,40%,100%{transform:rotate(0)}10%,30%{transform:rotate(6deg)}20%{transform:rotate(-3deg)}}
 }
 /* 対戦：上はミント、下はあんず色。紙の外側をはっきり分ける */
@@ -110,7 +112,7 @@ button:focus-visible,input:focus {outline:3px solid #006a84;outline-offset:2px;}
   #sc-title {gap:.4rem;}
   .mascot {width:min(79%,37vh);}
   #sc-title .menu {gap:.625rem;padding:.9rem .75rem .75rem;}
-  .logo {font-size:min(13vw,2.9rem);}
+  .logo {width:min(72%,30vh);}
   #sc-title>.sub {margin:.55rem 0 .6rem;}
   #b-make {min-height:3.25rem;}
   #sc-wait .card {gap:.5rem;}
@@ -170,7 +172,7 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
 .gallery.stack .galhead:nth-child(2) {grid-row:3;}
 
 #idle-check {
-  position:fixed;z-index:1100;top:calc(var(--sa-t) + .5rem);left:50%;transform:translateX(-50%);
+  position:fixed;z-index:1100;top:calc(var(--sa-t) + 3.75rem);left:50%;transform:translateX(-50%);
   width:max-content;max-width:94%;display:flex;align-items:center;gap:1rem;
   background:#fff3c7;border:2px solid var(--line);border-radius:var(--radius);
   padding:.4rem .5rem .4rem 1rem;box-shadow:var(--paper-shadow);font-weight:800;
@@ -198,11 +200,29 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
   box-shadow:0 0 0 3px var(--line),0 6px var(--line);}
 [data-ice-banner],.ice-end {position:absolute;text-align:center;}
 [data-ice-banner] {pointer-events:none;top:29%;background:#ffe174;border:2px solid var(--line);padding:.3rem 1rem;box-shadow:0 3px var(--line);border-radius:6px;}
-.ice-foot {font-size:.9rem;text-align:center;padding-top:.25rem;}
+/* 案内は点のすぐ下（盤はまん中のまま＝画面の下のふちは、ホームにもどる操作とぶつかる） */
+.ice-foot {order:1;font-size:.9rem;text-align:center;min-height:1.35rem;line-height:1.35;}
+.ice-space {order:2;}
+.ice-top .tool {box-shadow:0 2px var(--line);}
 .ice-end {display:grid;gap:.65rem;width:min(90%,19rem);max-height:100%;overflow-y:auto;}
 .ice-end p {font-size:1.35rem;font-weight:900;}
 @media(max-height:630px) {
   #sc-hockey {gap:7px;}
   #sc-wait:has([data-modes]:not([hidden])) .card {padding:.75rem .65rem;gap:.4rem;}
   #sc-wait:has([data-modes]:not([hidden])) .qr {width:min(39%,19vh);}
+}
+
+/* 使いやすさの直し（12/24）：えらぶ所に見出し・たしかめの窓は「はい」を目立たせる・とちゅうで出るボタンは小さめ */
+.mode-label {font-size:.8125rem;font-weight:800;color:var(--muted);margin-bottom:-.3rem;}
+.mode-label:has(+ [data-modes][hidden]) {display:none;}
+#dialog [data-ok]:not(.danger) {background:linear-gradient(#ffe078,#ffba39);font-weight:900;}
+#dialog [data-cancel] {background:#f7f5ff;}
+#sc-result [data-continue] [data-exit],#sc-result [data-judge] [data-skip] {flex:0 0 34%;background:#f7f5ff;}
+/* 横にひろい画面（iPad の横）：相手の絵と自分の紙を左右にならべて、紙を大きく。答えの欄は絵の上（キーボードにかくれない） */
+@media (min-width:900px) and (min-aspect-ratio:5/4) {
+  #app:has(#sc-play:not([hidden])) {max-width:min(96vw,calc(var(--vh,100vh) * 1.7));}
+  #sc-play:not([hidden]) {display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr) auto;gap:.5rem .75rem;}
+  #sc-play > .bar,#sc-play > .hint {grid-column:1/-1;}
+  #sc-play .sheet.other .answer {order:-2;}
+  #sc-play .sheet.other .said {order:-1;}
 }

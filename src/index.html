@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#b6efe6">
-<title>かきあて！お絵描きバトル</title>
+<title>ギスるバトル</title>
 <!-- @style -->
 </head>
 <body>
@@ -49,8 +49,26 @@
     </g>
     <use href="#spark" x="53" y="165"/><path d="M89 177q31 10 61-2" stroke="#ff7956" fill="none" stroke-width="5"/>
   </svg>
-  <h1 class="logo" data-t="title">かきあて！</h1>
-  <p class="sub" data-t="sub">ふたりで同時に、お絵描きバトル</p>
+  <h1 class="logo" aria-label="ギスるバトル">
+    <svg class="logo-art" viewBox="0 0 330 204" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <g class="lg-gisu">
+        <g stroke="#203356" stroke-width="27" stroke-linejoin="miter" stroke-linecap="square"><path d="M34 42L102 34M30 70L108 60M62 16L77 100M148 30H218L194 64Q174 88 146 98M193 68L224 98"/></g>
+        <g stroke="#203356" stroke-width="17"><path d="M112 14L120 26M128 8L136 20"/></g>
+        <g stroke="#ff4b3a" stroke-width="15" stroke-linejoin="miter" stroke-linecap="square"><path d="M34 42L102 34M30 70L108 60M62 16L77 100M148 30H218L194 64Q174 88 146 98M193 68L224 98"/></g>
+        <g stroke="#ff4b3a" stroke-width="8"><path d="M112 14L120 26M128 8L136 20"/></g>
+        <g stroke="#ffd0c4" stroke-width="4"><path d="M38 38L72 34M154 26H194"/></g>
+      </g>
+      <g class="lg-anger" stroke="#ff4b3a" stroke-width="6"><path d="M264 14Q273 14 273 5M295 14Q286 14 286 5M264 28Q273 28 273 37M295 28Q286 28 286 37"/></g>
+      <g class="lg-puff" fill="#fff" stroke="#203356" stroke-width="3"><circle cx="14" cy="30" r="8"/><circle cx="6" cy="50" r="5"/><circle cx="318" cy="52" r="6"/></g>
+      <g transform="rotate(8 280 80)"><path d="M254 56H294L266 80Q294 64 303 84Q308 106 284 108Q264 108 268 95Q272 86 284 93" stroke="#203356" stroke-width="10"/></g>
+      <g transform="skewX(-10) translate(4 16)">
+        <g stroke="#ffc93c" stroke-width="16" transform="translate(5 5)"><path d="M126 132Q124 156 108 178M150 130Q156 156 174 178M170 118L176 128M184 114L190 124M214 122V180M214 144L246 158M274 130V152Q274 170 260 180M300 124V178Q322 172 330 150"/></g>
+        <g stroke="#203356" stroke-width="16"><path d="M126 132Q124 156 108 178M150 130Q156 156 174 178M214 122V180M214 144L246 158M274 130V152Q274 170 260 180M300 124V178Q322 172 330 150"/></g>
+        <g stroke="#203356" stroke-width="9"><path d="M170 118L176 128M184 114L190 124"/></g>
+      </g>
+    </svg>
+  </h1>
+  <p class="sub" data-t="sub">ふたりでお絵描きバトル＆ホッケー</p>
   <div class="menu">
     <button class="btn" id="b-resume" hidden></button>
     <button class="btn big" id="b-make" data-t="make">部屋をつくる</button>
@@ -70,11 +88,13 @@
 <section class="scene" id="sc-wait" hidden>
   <div class="card">
     <h2 data-lobby-title data-t="waitTitle"></h2>
+    <p class="mode-label" data-t="modePick"></p>
     <div class="mode-pick" data-modes hidden>
       <button class="btn small" data-mode="draw" data-t="modeDraw"></button>
       <button class="btn small" data-mode="hockey" data-t="modeIce"></button>
     </div>
     <p class="sub small" data-ice-guide data-t="iceGuide" hidden></p>
+    <p class="sub small" data-draw-guide data-t="drawGuide"></p>
     <p class="code" data-code></p>
     <div class="qr" data-qr hidden></div>
     <p class="sub small" data-qrnote data-t="qrNote" hidden></p>
@@ -86,7 +106,7 @@
     <div class="menu">
       <button class="btn big" data-lobby-ready hidden></button>
       <button class="btn big" data-share data-t="share"></button>
-      <button class="btn" data-cancel data-t="cancel"></button>
+      <button class="btn" data-cancel data-t="leaveRoom"></button>
     </div>
   </div>
 </section>
@@ -95,7 +115,7 @@
   <div class="ice-top">
     <button class="btn small" data-ice-home data-t="home"></button>
     <b data-t="modeIce"></b>
-    <button class="btn small" data-ice-report data-t="report"></button>
+    <button class="tool" data-ice-report data-t-label="report"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 5h11l-2.5 4L17 13H6"/></svg></button>
   </div>
   <div class="ice-score"><span data-t="peer"></span><strong data-away></strong><b data-t="iceTarget"></b><strong data-own></strong><span data-t="me"></span></div>
   <div class="ice-space">
