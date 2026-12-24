@@ -1,7 +1,7 @@
 // 部屋のきまり（通信も保存もしない・ここだけでテストできる）。試合のきまりは src/rules/match.js
 // 部屋：{ v, code, made, seen, closed, seats:[席, 席], M（試合。2人とも準備OKまで null） }
 // 席：null か { key（合鍵）, h（合鍵のハッシュ。通報とブロック用）, ver, on（つながっている）, gone（試合のあとで出た）, told（通報した） }。席0は部屋を作った人
-import { RULE, newMatch, startRound, setOnline, forfeit, walkout } from '../../src/rules/match.js';
+import { RULE, newMatch, beginGame, setOnline, forfeit, walkout } from '../../src/rules/match.js';
 
 export const LIMIT = {
   lifetimeMs: 60 * 60e3, // 1試合の上限：試合が始まってから（待合は部屋を作ってから）。「もう一度」で数えなおす・入り直しでは変わらない
@@ -38,6 +38,25 @@ function resetLobby(room) {
   for (const s of room.seats) if (s) s.ready = false;
 }
 
+// 変更前の「準備OK」は持ち越さない。試合後はふたりが希望した時だけ待合に戻す。
+export function chooseMode(R, seat, m) {
+  if (R.closed || R.M || !R.seats[seat]?.on || m.lobby !== R.lobby ||
+      !['draw', 'hockey'].includes(m.mode) || m.mode === (R.mode || 'draw')) return false;
+  R.mode = m.mode; resetLobby(R);
+  return true;
+}
+
+export function swapGame(R, seat, lobby) {
+  const M = R.M;
+  if (!M || M.phase !== 'done' || R.lobby !== lobby || !R.seats.every(s => s?.on && !s.gone) || M.swap?.[seat]) return false;
+  M.swap ||= [false, false]; M.swap[seat] = true; M.again[seat] = false;
+  if (M.swap.every(Boolean)) {
+    R.mode = M.ice ? 'draw' : 'hockey';
+    R.M = null; resetLobby(R);
+  }
+  return true;
+}
+
 // true は待合か試合が変わった印。両方の同意がそろった瞬間だけ開始。
 export function setReady(room, seat, ready, lobby, now, rand) {
   if (room.closed || room.M || typeof ready !== 'boolean' || lobby !== room.lobby ||
@@ -46,7 +65,7 @@ export function setReady(room, seat, ready, lobby, now, rand) {
   room.seen = now;
   if (!room.seats.every((s) => s.ready)) return true;
   room.M = newMatch(rand);
-  startRound(room.M, now, rand);
+  beginGame(room.M, now, rand, room.mode);
   room.from = now;
   return true;
 }
@@ -105,10 +124,10 @@ export function report(room, seat, now) {
 
 export const empty = (room) => room.seats.every((s) => !s || !s.on);
 // 試合のとちゅう（見回りがいる間）
-export const midMatch = (room) => !!room.M && ['play', 'result', 'judge'].includes(room.M.phase);
+export const midMatch = (room) => !!room.M && ['play', 'result', 'judge', 'hockey'].includes(room.M.phase);
 export const stale = (room, now) => empty(room) && now - room.seen > LIMIT.idleMs;
 
 // 部屋のようす（合鍵は出さない）
 export function roomView(room, you) {
-  return { ...(room.warned ? { warned: true } : {}), lobby: room.lobby, ready: room.seats.map((s) => !!s?.ready), t: 'room', code: room.code, you, n: room.seats.filter(Boolean).length, on: room.seats.map((s) => !!(s && s.on)) };
+  return { ...(room.mode ? { mode: room.mode, waiting: !room.M } : {}), ...(room.warned ? { warned: true } : {}), lobby: room.lobby, ready: room.seats.map((s) => !!s?.ready), t: 'room', code: room.code, you, n: room.seats.filter(Boolean).length, on: room.seats.map((s) => !!(s && s.on)) };
 }

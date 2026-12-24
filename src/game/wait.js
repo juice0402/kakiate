@@ -19,6 +19,12 @@ export function waitScene(el) {
     codeEl.textContent = code;
     if (qrCode !== code) { qrCode = code; qrEl.innerHTML = qrSvg(inviteUrl(code)); qrEl.hidden = !qrEl.firstChild; qrNote.hidden = qrEl.hidden; }
     const r = game.room;
+    const hockey = r?.mode === 'hockey';
+    q('modes').hidden = !r;
+    for (const b of el.querySelectorAll('[data-mode]')) {
+      b.setAttribute('aria-pressed', String(b.dataset.mode === (hockey ? 'hockey' : 'draw')));
+      b.dataset.lobby = String(r?.lobby);
+    }
     const paired = !!(r && r.on.every(Boolean) && game.net === 'ok');
     const mine = paired && r.ready[r.you];
     qrEl.hidden = paired || !qrEl.firstChild;
@@ -28,6 +34,7 @@ export function waitScene(el) {
     q('lobby-title').textContent = t(paired ? 'lobbyTitle' : 'waitTitle');
     stateEl.textContent = t(paired ? (mine ? 'lobbyWaiting' : 'lobbyGuide')
       : game.net === 'retry' ? 'netRetry' : r && r.n >= 2 ? 'waitPeer' : 'waitText');
+    q('ice-guide').hidden = !paired || !hockey;
     if (!paired) return;
     for (const [el, ok] of [[q('self-state'), mine], [q('peer-state'), r.ready[1 - r.you]]]) {
       el.textContent = t(ok ? 'lobbyReady' : 'lobbyBusy');
@@ -38,6 +45,10 @@ export function waitScene(el) {
     ready.dataset.lobby = String(r.lobby);
     ready.dataset.next = mine ? 'off' : 'on';
   };
+  for (const b of el.querySelectorAll('[data-mode]')) act(b, () => {
+    const r = game.room;
+    if (r && game.net === 'ok' && String(r.lobby) === b.dataset.lobby) game.s.mode(b.dataset.mode, r.lobby);
+  });
   act(ready, () => {
     const r = game.room;
     if (game.kind === 'net' && game.net === 'ok' && r && r.on.every(Boolean) && String(r.lobby) === ready.dataset.lobby)

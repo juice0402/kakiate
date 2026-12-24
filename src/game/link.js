@@ -1,6 +1,7 @@
 // 部屋とのつなぎ（WebSocket）。切れたらつなぎ直す（同じ合鍵で同じ席にもどる）。便りの形は server/src/room.js と同じ
 // 受ける：room（部屋のようす）・s（試合の見せる形）・art（相手の絵：足した線だけ。入り直したときは full と自分の mine）・gal（作品）・err
 // 送る：hello・ping・draw（前回から変わった線・約2秒ごと）・fin（セットの終わりの絵）・ans・vote・again・leave・report（通報。返事は reported）
+import { simulateIce, placeIce } from '../rules/hockey.js';
 import { applyArt, artSender } from '../rules/art-sync.js';
 import { NET } from '../data/net.js';
 import { note } from '../core/log.js';
@@ -43,6 +44,7 @@ export async function createRoom() {
 
 export function makeLink(code, key, cb) {
   const sender = artSender();
+  let transit = 0, iceView = null;
   const st = { confirmed: 0, told: null, ws: null, closed: false, ever: false, tries: 0, last: 0, pinged: 0, downAt: 0, timer: null, beat: null, peer: [], artRound: 0, round: 0, gal: [] };
   const url = `${apiBase().replace(/^http/, 'ws')}/v1/rooms/${code}/ws`;
   const now = () => performance.now();
@@ -91,12 +93,22 @@ export function makeLink(code, key, cb) {
   function setPeer(lines, round) { st.peer = lines; st.artRound = round; cb.peer(lines); }
   function on(m) {
     if (!m || typeof m.t !== 'string') return;
+    if (m.t === 'pong') { transit = Math.max(0, Math.min(150, (now() - st.pinged) / 2)); return; }
     if (m.t === 'err') { fail(m.err); return; }
     if (m.t === 'reported') { if (st.told) st.told(true); return; }
     if (m.t === 'room') {
       st.ever = true; st.tries = 0;
       if (st.downAt) { st.downAt = 0; }
       cb.net('ok'); cb.room(m);
+      return;
+    }
+    if (m.t === 'bar' && iceView?.phase === 'hockey') {
+      // 描画フレームの予測と別に、採用時刻までの確定状態を手元に持つ。
+      const ice = { ...iceView.ice, lines: iceView.ice.lines.slice(), last: iceView.ice.last.slice() };
+      simulateIce(ice, m.now);
+      iceView = { ...iceView, ice, now: m.now + transit };
+      placeIce(iceView, m.i, { id: ice.id, turn: ice.turn, line: m.line }, m.now);
+      cb.view(iceView);
       return;
     }
     if (m.t === 's') {
@@ -107,6 +119,8 @@ export function makeLink(code, key, cb) {
       st.round = m.round; st.confirmed = m.artRev;
       if (m.phase === 'play' && st.artRound !== m.round) setPeer([], m.round);
       if (m.phase === 'play' && m.round === 1 && st.gal.length) { st.gal = []; cb.gallery([]); }   // もう一度：前の試合の作品をかたづける
+      iceView = m.ice ? m : null;
+      if (m.ice) m.now += transit;
       cb.view(m);
       return;
     }
@@ -145,6 +159,10 @@ export function makeLink(code, key, cb) {
     draw: (lines) => !st.downAt && sender.draw(st.round, lines, tx),
     final: (lines) => sender.final(st.round, lines, st.confirmed, tx),
     answer: (x) => tx({ t: 'ans', r: st.round, x }),
+    mode: (mode, lobby) => tx({ t: 'mode', mode, lobby }),
+    swap: lobby => tx({ t: 'swap', lobby }),
+    stroke: (id, turn, line) => tx({ t: 'stroke', id, turn, line }),
+    goal: () => tx({ t: 'goal' }),
     ready: (ok, lobby) => tx({ t: 'ready', ok, lobby }),
     reveal: (ok) => tx({ t: 'reveal', r: st.round, ok }),
     next: (ok) => tx({ t: 'next', r: st.round, ok }),

@@ -70,6 +70,11 @@
 <section class="scene" id="sc-wait" hidden>
   <div class="card">
     <h2 data-lobby-title data-t="waitTitle"></h2>
+    <div class="mode-pick" data-modes hidden>
+      <button class="btn small" data-mode="draw" data-t="modeDraw"></button>
+      <button class="btn small" data-mode="hockey" data-t="modeIce"></button>
+    </div>
+    <p class="sub small" data-ice-guide data-t="iceGuide" hidden></p>
     <p class="code" data-code></p>
     <div class="qr" data-qr hidden></div>
     <p class="sub small" data-qrnote data-t="qrNote" hidden></p>
@@ -84,6 +89,26 @@
       <button class="btn" data-cancel data-t="cancel"></button>
     </div>
   </div>
+</section>
+
+<section class="scene" id="sc-hockey" hidden>
+  <div class="ice-top">
+    <button class="btn small" data-ice-home data-t="home"></button>
+    <b data-t="modeIce"></b>
+    <button class="btn small" data-ice-report data-t="report"></button>
+  </div>
+  <div class="ice-score"><span data-t="peer"></span><strong data-away></strong><b data-t="iceTarget"></b><strong data-own></strong><span data-t="me"></span></div>
+  <div class="ice-space">
+    <canvas data-rink width="720" height="1120" data-t-label="modeIce"></canvas>
+    <b data-ice-banner hidden></b>
+    <div class="card ice-end" data-ice-end hidden>
+      <h2 data-ice-title></h2><p data-ice-result></p>
+      <button class="btn big" data-ice-again data-t="again"></button>
+      <button class="btn" data-ice-swap></button>
+      <button class="linkbtn" data-ice-back data-t="home"></button>
+    </div>
+  </div>
+  <b class="ice-foot" data-ice-note role="status"></b>
 </section>
 
 <section class="scene" id="sc-play" hidden>
@@ -131,6 +156,7 @@
       <button class="btn big" data-again data-t="again"></button>
       <button class="btn" data-home data-t="home"></button>
     </div>
+    <button class="btn small" data-swap hidden></button>
     <button class="linkbtn" data-report data-t="reportLong" hidden></button>
   </div>
   <div class="gallery" data-gallery></div>

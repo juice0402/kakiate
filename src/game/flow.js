@@ -34,7 +34,7 @@ export const leadLeft = () => (game.view ? Math.max(0, game.view.lead - since())
 function route() {
   if (!game.s || game.demo) return;
   const v = game.view;
-  const to = !v || v.phase === 'wait' ? 'wait' : v.phase === 'play' ? 'play' : 'result';
+  const to = !v || v.phase === 'wait' ? 'wait' : v.ice ? 'hockey' : v.phase === 'play' ? 'play' : 'result';
   if (current() !== to) go(to);
 }
 
@@ -99,6 +99,9 @@ export function enterRoom(code) {
     const room = cb.room;
     cb.room = (r) => {
       room(r);
+      if (r.waiting && game.view) {
+        game.view = null; game.gallery = []; game.galRev++; route();
+      }
       if (data.room !== code) { data.room = code; data.roomAt = Date.now(); markDirty(); flush(); }
       if (first) { first = false; resolve(''); route(); }
     };
