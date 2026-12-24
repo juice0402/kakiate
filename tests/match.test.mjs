@@ -148,6 +148,7 @@ test('相手に見えるまちがいは、お題の表にある言葉の番号�
   assert.deepEqual(mine.said, ['ひみつのことば', wrongOf(M, 0)]);
   assert.equal(mine.miss, 2);
   assert.deepEqual(peer.peerTries, [-1, wordOf(wrongOf(M, 0))]);
+  assert.equal(peer.peerMiss, 2); assert.equal(view(M, 0, b + 100).peerMiss, 0);   // 相手のまちがいの数（描く人の紙に札を出すきっかけ）
   assert.equal(JSON.stringify(peer).includes('ひみつ'), false);
   assert.deepEqual(peer.said, []);
 });

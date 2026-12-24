@@ -40,7 +40,7 @@
 | src/data/save-migrate.js | セーブの移しかえ（MIGRATE[n]＝版 n → n+1） |
 | src/data/media.js | 絵・音・字の表（A か C・道具・日・プロンプトか出どころ） |
 | src/data/sounds.js | コードの音（SFX）と曲（MUSIC） |
-| src/data/game.js | ゲームの数字（ペンの色 PEN・ひとり練習 SOLO） |
+| src/data/game.js | ゲームの数字（ペンの色 PEN・ひとり練習 SOLO・幕 STAGE・答えの札 FUDA） |
 | src/data/net.js | 通信の数字と版（NET.ver・サーバーの場所・絵を送る間） |
 | src/data/words.js | お題の表（12/24 に 60 → 938）：かたまり BLOCKS［段, id のならび］→ WORDS（通信では番号）・WORD_LV（番号 → 段。1＝見てすぐ描ける 362・2＝動き・しごと・場所・行事 351・3＝気持ちや概念 225）と、ひとり練習の見本の絵 SAMPLES。**足すときは いちばん下に新しいかたまり**（とちゅうに入れない）→ lang/ja-words.js に名前 → NET.ver を上げる |
 | src/data/lang/ja.js・index.js | 言葉の表（日本語がもと）と、言語のならび LANGS |
@@ -57,6 +57,7 @@
 | src/game/pad.js | 描く所（makePad：指の追従・通信量の保護）と、絵を描く showArt・fitBox |
 | src/game/hockey.js | お絵描きホッケーの場面（自分はいつも下・指をはなした線だけ送る・パックは端末で動かす・ゴールに着いたら goal で時計の確かめをたのむ） |
 | src/game/play.js | 対戦の場面（上＝相手の絵と答えの欄・下＝自分の絵・約2秒ごとの送り）。入力中も mobile.css で両方の紙をそのまま表示。キーボードは下の紙に重なる。`?kb=280` でキーボードのふり |。**横にひろい画面（幅900px より広く・横長＝iPad の横）では、相手の絵と自分の紙を左右にならべる**（mobile.css のさいご・答えの欄は絵の上＝キーボードにかくれない）。**幕**：セットのはじめの10秒（data/game.js の STAGE.curtainMs・見た目だけ）は相手の側を赤い幕でかくし、答えの欄も使えない（入り直しで絵がもう届いていたら出さない）。**まちがえた答えは ならべない**（音・絵の上のひとこと・欄のひとゆれだけ＝高さが変わらない。相手のまちがいは下の1行に出る）
+| src/game/fuda.js | **答えの札**（12/25・見た目だけ）：makeFuda → slam（打った答えを相手の絵にたたきつける・場所は左上か右上・かたむきも毎回ちがう・絵の大きさに合わせる）→ judge（返事が来たら、札が着いてから ○〔赤〕か ✕〔青〕をかぶせる。音とひとことはその瞬間）。まちがいの札は少しして落ちる・正解の札はセットの終わりまで・返事が来なければ印なしで落ちる。**相手の答えの札**も同じ部品で自分の紙に出る（play.js の fudaMine・conf＝FUDA_MINE：四すみのどこか・小さめ・紙はゆらさない。字は お題の表にある言葉だけ・ほかは「？？？」＝打った字そのものは届かない。きっかけは view の peerMiss と solved）。○ は札をぐるっと囲む形。数字は data/game.js の FUDA・見た目は game.css の .fuda・音は sounds.js の slam。札を見せている間は flow.js の holdScene で結果へ進むのを待つ（長くても1.6秒。さいごの絵は待たずに送る＝play.js の finish） |
 | src/game/result.js | 結果の場面（途中結果・最終審査・終わり・作品のならび） |
 | src/game/wait.js・settings.js | 待合（招待コード・QR・送る・準備OK）・設定 |
 | src/game/qr.js | QR コードを作る（計算だけ・qrSvg）。world-reroll の game/qr.js と同じ物 |

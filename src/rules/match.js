@@ -307,7 +307,7 @@ export function view(M, i, t) {
     again: M.again[i], peerAgain: M.again[1 - i], peerGone: M.gone[1 - i], ...swap };
   const p = M.players[i] || {}, q = M.players[1 - i] || {};
   return { ...swap, phase: M.phase, i, round: M.round, lead: Math.max(0, M.begin - t),
-    word: p.word, miss: p.miss || 0, said: p.said || [], peerTries: q.tries || [], lock: Math.max(0, (p.lock || 0) - t),
+    word: p.word, miss: p.miss || 0, said: p.said || [], peerTries: q.tries || [], peerMiss: q.miss || 0, lock: Math.max(0, (p.lock || 0) - t),
     artRev: p.rev || 0, hit: !!p.hit, sent: !!p.first, available: !!q.first, solved: !!q.hit,
     hint: M.phase === 'play' && M.hint && !p.hit && q.first ? hintOf(q.word, M.hint) : null, gotStar: M.phase === 'done' && !!M.voted[1 - i],
     reveal: !!M.reveal?.[i], peerReveal: !!M.reveal?.[1-i],

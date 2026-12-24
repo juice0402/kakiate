@@ -84,9 +84,21 @@ async def main(webkit, out, base):
         await B.wait_for_timeout(150)
         seen = await B.locator('[data-hint]').inner_text()
         if '？？？' not in seen or 'ばいおりん' in seen: bad.append(f'相手のまちがいの出し方がちがう（{seen}）')
+        # 札：答えた人（A）は相手の絵の上・描いた人（B）は自分の紙の上（打った字そのものは届かない＝「？？？」）
+        FU = "(k) => { const f = document.querySelector(k); return [f.hidden, f.textContent.trim(), f.classList.contains('ng'), f.classList.contains('ok')]; }"
+        try: await wait_for(B, "() => document.querySelector('[data-fuda-mine]').classList.contains('ng')", 2000)
+        except Exception: bad.append('描いた人の紙に、相手の札と ✕ が出ない')
+        fb = await B.evaluate(FU, '[data-fuda-mine]')
+        if fb[:2] != [False, '？？？']: bad.append(f'描いた人の紙の札がちがう（{fb}）')
+        try: await wait_for(B, "() => document.querySelector('[data-fuda-mine]').hidden", 3000)
+        except Exception: bad.append('描いた人の紙の ✕ の札が消えない')
         await B.fill('[data-ans]', ka['myText']); await B.click('[data-send]')
         await wait_for(B, '() => __hina.kaki().view.hit', 3000)
         await wait_for(A, '() => __hina.kaki().view.solved', 3000)
+        try: await wait_for(A, "() => document.querySelector('[data-fuda-mine]').classList.contains('ok')", 2000)
+        except Exception: bad.append('当てられた人の紙に ○ の札が出ない')
+        fa = await A.evaluate(FU, '[data-fuda-mine]')
+        if fa[1] != ka['myText']: bad.append(f'当てられた人の紙の札の字がちがう（{fa}・{ka["myText"]}）')
         await A.fill('[data-ans]', kb['myText']); await A.press('[data-ans]', 'Enter')
         for pg in (A, B):
             await wait_for(pg, "() => { const k = __hina.kaki(); return k.phase === 'result' && k.gallery === 1 && __hina.scene() === 'result'; }", 4000)

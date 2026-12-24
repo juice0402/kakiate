@@ -52,9 +52,13 @@ async def main(webkit, out):
                 if 'ひらがな' not in st or (await pg.evaluate(K))['view']['miss'] != 0: bad.append(f'かなでない字の知らせが出ない（{st}）')
                 await pg.fill('[data-ans]', 'バイオリン'); await pg.press('[data-ans]', 'Enter')
                 await wait_for(pg, '() => __hina.kaki().view.miss === 1', 2000)
-                await pg.wait_for_timeout(120)
-                st = await pg.locator('[data-status]').inner_text()
-                if 'ちがう' not in st: bad.append(f'まちがいの知らせが出ない（{st}）')
+                # 札：たたきつけたあと ✕ がのる → そのとき「ちがうみたい…」→ 少しして札は落ちる
+                fu = await pg.evaluate("() => { const f = document.querySelector('[data-fuda]'); return [f.hidden, f.textContent.trim()]; }")
+                if fu != [False, 'ばいおりん']: bad.append(f'答えの札が出ない（{fu}）')
+                try: await wait_for(pg, "() => document.querySelector('[data-fuda]').classList.contains('ng') && document.querySelector('[data-status]').textContent.includes('ちがう')", 1500)
+                except Exception: bad.append('札に ✕ がのらない・まちがいの知らせが出ない（' + await pg.locator('[data-status]').inner_text() + '）')
+                try: await wait_for(pg, "() => document.querySelector('[data-fuda]').hidden", 2500)
+                except Exception: bad.append('まちがいの札が消えない')
                 if await pg.locator('[data-said]').count(): bad.append('まちがえた答えのならびが残っている')
                 if await pg.input_value('[data-ans]') != '': bad.append('送ったあと、欄が空になっていない')
                 await pg.screenshot(path=str(out / 'solo-miss.png'))
@@ -62,6 +66,8 @@ async def main(webkit, out):
             if n % 2: await pg.click('[data-send]')
             else: await pg.press('[data-ans]', 'Enter')
             await wait_for(pg, f"() => {{ const k = __hina.kaki(); return k.phase !== 'play' && k.view.history.length === {n}; }}", 3000)
+            if n == 1 and not await pg.evaluate("() => __hina.scene() === 'play' && document.querySelector('[data-fuda]').matches('.fuda:not([hidden])')"): bad.append('正解の札の間、対戦の場面にいない')
+            await wait_for(pg, "() => __hina.scene() === 'result'", 3000)   # 札の ○ を見せてから結果へ（長くても1.6秒）
             if n == 1: await pg.wait_for_timeout(300); await pg.screenshot(path=str(out / 'solo-result.png'))
             if n < 5:
                 await pg.wait_for_timeout(350)

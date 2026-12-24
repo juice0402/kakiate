@@ -5,3 +5,7 @@ export const PEN = { colors: ['#20264a', '#ff496c', '#3f7dff', '#14b78b', '#ffb5
 export const SOLO = { stepMs: 2000, steps: 6 };
 // 幕：セットのはじめの10秒、相手の側（上）を赤い幕でかくす（まず下に描くと分かるように・見た目だけ＝きまりではない）
 export const STAGE = { curtainMs: 10000 };
+// 答えの札（見た目だけ）：side・top＝箱のはしからの場所（%）・tilt＝かたむき（度）・font＝字の大きさ［小さい・大きい・絵の幅にかける数］・markMs＝たたきつけてから ○✕ がのるまで・showMs＝印を見せる間・waitMs＝返事を待つ間・outMs＝落ちる動き
+// FUDA_MINE＝相手の答えの札（自分の紙に出る）：描くじゃまにならないように、小さく・四すみのどこかに
+export const FUDA_MINE = { side: [1, 5], top: [2, 6], tilt: [4, 13], font: [14, 22, 0.046], corners: 4, markMs: 340, showMs: 950, waitMs: 2600, outMs: 280 };
+export const FUDA = { shake: true, side: [3, 14], top: [13, 25], tilt: [5, 15], font: [19, 30, 0.062], markMs: 340, showMs: 950, waitMs: 2600, outMs: 280 };

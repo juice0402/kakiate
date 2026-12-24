@@ -4,6 +4,7 @@ export const SFX = {
   tap: { wave: 'triangle', vol: 0.25, notes: [[660, 0, 0.05]] },
   go: { wave: 'triangle', vol: 0.28, notes: [[523, 0, 0.07], [784, 0.07, 0.12]] },                       // セットの始まり
   ok: { wave: 'square', vol: 0.1, notes: [[1047, 0, 0.05], [1319, 0.05, 0.05], [1568, 0.1, 0.12]] },     // 正解
+  slam: { wave: 'triangle', vol: 0.5, notes: [[170, 0, 0.05], [95, 0.025, 0.11]] },                      // 答えの札をたたきつける
   ng: { wave: 'sawtooth', vol: 0.08, notes: [[196, 0, 0.1], [175, 0.1, 0.12]] },                         // まちがい
   star: { wave: 'square', vol: 0.1, notes: [[988, 0, 0.05], [1319, 0.05, 0.09]] },                       // 星をおくる
   end: { wave: 'triangle', vol: 0.3, notes: [[784, 0, 0.1], [659, 0.1, 0.1], [523, 0.2, 0.25]] },        // 試合の終わり
