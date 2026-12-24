@@ -52,7 +52,7 @@
 | src/game/solo.js | ひとり練習（きまりをこの端末で動かす・相手は見本の絵） |
 | src/game/link.js | 部屋とのつなぎ（WebSocket・つなぎ直し・apiBase・createRoom） |
 | src/game/pad.js | 描く所（makePad：指の追従・インク）と、絵を描く showArt・fitBox |
-| src/game/play.js | 対戦の場面（上＝相手の絵と答えの欄・下＝自分の絵・約2秒ごとの送り）。キーボードが出ている間は `.typing`＝見えている所（visualViewport）に相手の絵と欄だけ。`?kb=280` でキーボードのふり |
+| src/game/play.js | 対戦の場面（上＝相手の絵と答えの欄・下＝自分の絵・約2秒ごとの送り）。入力中も mobile.css で両方の紙をそのまま表示。キーボードは下の紙に重なる。`?kb=280` でキーボードのふり |
 | src/game/result.js | 結果の場面（途中結果・最終審査・終わり・作品のならび） |
 | src/game/wait.js・settings.js | 待合（招待コード・QR・送る）・設定 |
 | src/game/qr.js | QR コードを作る（計算だけ・qrSvg）。world-reroll の game/qr.js と同じ物 |

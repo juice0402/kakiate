@@ -272,7 +272,12 @@ button:focus-visible,input:focus {outline:3px solid #006a84;outline-offset:2px;}
 .pen.eraser {font-size:.9rem;}
 .pen.eraser[aria-pressed="true"] {outline-color:var(--line);background:#ffe380;}
 .hint {font-weight:700;}
-#sc-play.typing {background:var(--grid),#e2f8ee;padding-inline:.5rem;}
+#sc-play.typing {
+  position:relative;inset:auto;z-index:auto;width:auto;max-width:none;
+  height:100%;transform:none;padding:0;background:transparent;
+}
+#sc-play.typing .sheet.mine {display:flex;}
+#sc-play.typing .hint {display:block;}
 .card {margin:.6rem .125rem .35rem;padding:1.1rem .875rem .875rem;}
 .code {color:#07575a;background:var(--tape),#c6f4e9;border-radius:5px;}
 .scoreline {color:#07575a;}
@@ -326,7 +331,7 @@ button:focus-visible,input:focus {outline:3px solid #006a84;outline-offset:2px;}
   #sc-title:has(#b-resume:not([hidden])) .mascot {width:24vh;}
 }
 @media (min-width:700px) and (orientation:portrait) {
-  #app:has(#sc-play:not([hidden])),#sc-play.typing {max-width:min(94vw,65vh);}
+  #app:has(#sc-play:not([hidden])) {max-width:min(94vw,65vh);}
 }
 #b-make {--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3%2011L12%203%2021%2011M5%2010V21H19V10M9%2015H15M12%2012V18%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");}
 #b-solo,.topic b {--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3%2021L4%2016%2017%203Q18%202%2019%203L21%205Q22%206%2021%207L8%2020Z%20M14%206L18%2010M4%2016L8%2020%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");}
@@ -756,7 +761,9 @@ function initScreen() {
   measure();
   addEventListener('resize', queue);
   addEventListener('orientationchange', queue);
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', queue);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', () => {
+    if (innerWidth !== info.w || innerHeight !== info.h) queue();
+  });
   const stop = (e) => e.preventDefault();
   document.addEventListener('gesturestart', stop, { passive: false });
   document.addEventListener('dblclick', stop, { passive: false });
