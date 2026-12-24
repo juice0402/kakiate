@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#f6f1e4">
+<meta name="theme-color" content="#b6efe6">
 <title>かきあて！お絵描きバトル</title>
 <style>
 :root {
@@ -182,6 +182,159 @@ h2 { font-size: 1.375rem; }
 .list { display: flex; flex-direction: column; gap: 0.5rem; min-height: 0; overflow-y: auto; list-style: none; }
 .list li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 3.5rem; padding: 0.5rem 0.75rem; background: var(--panel); border: 1.5px solid var(--line); border-radius: var(--radius); }
 #sc-settings .menu { margin-top: auto; padding-bottom: 3px; }
+:root {
+  --line:#203356; --text:var(--line); --accent-line:var(--line);
+  --bg:#fff5d9; --panel:#fffef8; --muted:#475573; --rose:#b93243;
+  --accent:#66e2cb; --yellow:#ffda61; --radius:9px;
+  --grid:linear-gradient(#55979e17 1px,transparent 1px) center/21px 21px,
+         linear-gradient(90deg,#55979e17 1px,transparent 1px) center/21px 21px;
+  --paper-shadow:0 3px #e3cfa2,0 5px var(--line),0 8px 0 #28455b1c;
+  --tape:repeating-linear-gradient(115deg,#ffffff45 0 4px,transparent 4px 9px);
+}
+body { background:var(--grid),linear-gradient(#b6efe6,#e4f8e8 42%,#fff5d9 76%); }
+.btn, .tool, .pen { transition:transform .09s,box-shadow .09s; }
+.btn {
+  background-color:#fffef8; font-weight:800;
+  box-shadow:inset 0 -4px #25476a15,inset 0 2px #ffffff87,0 3px var(--line);
+}
+.btn.big {background:linear-gradient(#ffe078,#ffba39); font-weight:900;}
+.btn:enabled:active,.tool:active,.pen:active {
+  transform:translateY(2px); box-shadow:inset 0 3px #2033561a,0 1px var(--line);
+}
+button:focus-visible,input:focus {outline:3px solid #006a84;outline-offset:2px;}
+#sc-title {gap:clamp(6px,1.35vh,16px);padding:0 .25rem;}
+.mascot {width:min(100%,22rem,47vh);margin:0 auto -1.25rem;overflow:visible;}
+.logo {
+  z-index:1; flex:none; font-size:clamp(2.5rem,14vw,4rem); font-weight:1000;
+  letter-spacing:.015em; line-height:1.25; padding-left:.2em;
+  color:var(--line); -webkit-text-stroke:.035em var(--line);
+  text-shadow:-3px -3px white,0 -4px white,4px -2px white,4px 3px white,
+    -4px 3px white,0 5px white,2px 9px #ff8153,2px 11px #c95339;
+  transform:rotate(-3deg);
+}
+#sc-title>.sub {
+  align-self:center; margin:.55rem 0 .75rem; padding:.1rem .85rem;
+  font-weight:800; font-size:clamp(.8rem,3.85vw,1rem); color:var(--text);
+  background:linear-gradient(transparent 52%,#ffdc67 52% 94%,transparent 94%);
+}
+#sc-title .menu,.card {
+  position:relative; background:var(--panel); border:2px solid var(--line);
+  box-shadow:var(--paper-shadow);
+}
+#sc-title .menu {
+  border-radius:var(--radius); gap:clamp(.65rem,1.65vh,1rem);
+  padding:clamp(1rem,2.8vh,1.65rem) .9rem 1rem;
+}
+#sc-title .menu::before,.card::before {
+  content:""; position:absolute; left:calc(50% - 2.4rem); top:-.55rem;
+  width:4.8rem;height:1rem; background:var(--tape),#ff9069;pointer-events:none;
+}
+#b-make {min-height:3.8rem;font-size:1.3rem;letter-spacing:.04em;}
+#b-join {background:var(--accent);padding-inline:1rem;}
+#in-code,.ansbox {border-color:#718299;box-shadow:inset 0 3px #24365510;}
+#b-solo { background:#cff5ed; }
+.pair .btn {background:#f7f5ff;}
+.msg:empty {display:none;}
+#sc-title .msg:not(:empty){margin-top:.35rem;font-size:.875rem;}
+#sc-title:has(#b-resume:not([hidden])) .mascot {width:min(75%,31vh);}
+#sc-title:has(.msg:not(:empty)) .mascot {width:min(69%,28vh);}
+@media (prefers-reduced-motion:no-preference) {
+  .drawing-arm{transform-origin:171px 126px;animation:sketch 3.4s ease-in-out infinite;}
+  @keyframes sketch {0%,40%,100%{transform:rotate(0)}10%,30%{transform:rotate(6deg)}20%{transform:rotate(-3deg)}}
+}
+#app:has(#sc-play:not([hidden])) {
+  padding:calc(var(--sa-t) + .375rem) calc(var(--sa-r) + .5rem)
+          calc(var(--sa-b) + .375rem) calc(var(--sa-l) + .5rem);
+}
+#sc-play {gap:.5rem;}
+.bar {padding:0 .125rem;gap:.375rem;}
+.setno {white-space:nowrap;font-size:.94rem;}
+.timer {display:flex;align-items:center;justify-content:center;gap:.3rem;min-height:2.1rem;}
+.scores {font-size:.875rem;}
+.sheet {padding:.4rem;box-shadow:0 2px var(--line);}
+.sheet.other {background:#c6f4e9;flex:1 1 0;}
+.sheet.mine {background:#ffe3b3;flex:1.08 1 0;}
+.status {color:#07575a;line-height:1.55;}
+.paper {background:repeating-linear-gradient(130deg,#ffffff48 0 4px,transparent 4px 10px);border-radius:5px;}
+.paper canvas {border-radius:4px;box-shadow:inset 0 0 0 1px #2033566b;}
+.answer .btn {background:#65e0c7;}
+.topic b {font-weight:900;}
+.gauge {height:.625rem;border-radius:4px;background:#fff9ee;}
+.gauge i {background:var(--tape),#0eaf9d;}
+.tool {box-shadow:0 2px var(--line);}
+.tool[data-clear] svg {stroke:#b64041;}
+.pen {position:relative;box-shadow:inset 0 -5px #16274530,inset 0 3px #ffffff60;}
+.pen[aria-pressed="true"] {outline:2px solid white;outline-offset:-5px;box-shadow:0 2px var(--line);}
+.pen[aria-pressed="true"]:not(.eraser)::after {
+  content:"";display:block;width:1rem;height:.5rem;margin:-.2rem auto 0;
+  border:solid white;border-width:0 0 4px 4px;transform:rotate(-45deg);filter:drop-shadow(0 1px 1px #203356);
+}
+.pen.eraser {font-size:.9rem;}
+.pen.eraser[aria-pressed="true"] {outline-color:var(--line);background:#ffe380;}
+.hint {font-weight:700;}
+#sc-play.typing {background:var(--grid),#e2f8ee;padding-inline:.5rem;}
+.card {margin:.6rem .125rem .35rem;padding:1.1rem .875rem .875rem;}
+.code {color:#07575a;background:var(--tape),#c6f4e9;border-radius:5px;}
+.scoreline {color:#07575a;}
+.galhead {background:#a7eddd;color:var(--text);border-radius:4px;}
+.galhead:nth-child(2) {background:#ffda9e;}
+.gallery figure {box-shadow:0 2px #20335650;}
+.gallery figcaption {background:#fff3cbe8;}
+.list li {box-shadow:0 2px var(--line);}
+#sc-settings h2 {text-align:center;margin:.75rem;}
+#sc-settings .list {gap:.8rem;padding-bottom:4px;}
+#sc-settings [data-back] {background:var(--accent);}
+@media (max-height:740px) {
+  #sc-title {gap:.4rem;}
+  .mascot {width:min(79%,37vh);}
+  #sc-title .menu {gap:.625rem;padding:.9rem .75rem .75rem;}
+  .logo {font-size:min(13vw,2.9rem);}
+  #sc-title>.sub {margin:.55rem 0 .6rem;}
+  #b-make {min-height:3.25rem;}
+  #sc-play {gap:5px;}
+  .sheet {padding:4px;gap:4px;}
+  .status {min-height:1.25rem;font-size:.875rem;}
+  .hint {font-size:.75rem;min-height:1rem;}
+  #sc-wait .card {gap:.5rem;}
+}
+@media (max-width:359px) {
+  .tools {gap:2px;}
+  .bar {gap:3px;}
+  .bar .btn.small {padding-inline:5px;}
+  .scores {font-size:.75rem;}
+  .timer {min-width:3rem;padding-inline:4px;}
+  #b-join {padding-inline:.625rem;}
+}
+#b-make,#b-solo,#b-settings,#b-howto,.status,.topic b,.timer,.scoreline {--icon-size:1.25rem;}
+:is(#b-make,#b-solo,#b-settings,#b-howto,.status,.topic b,.timer,.scoreline)::before {
+  content:"";display:inline-block;width:var(--icon-size);height:var(--icon-size);
+  vertical-align:-.23em;background:currentColor;margin-right:.4rem;
+  -webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat;
+}
+.timer::before {--icon-size:1.05rem;margin:0;}
+#b-make::before {--icon-size:1.5rem;}
+@media (max-width:359px) { .timer::before,.topic b::before {display:none;} }
+@media (max-height:620px) {
+  #sc-title .mascot {width:26vh;margin-bottom:-.65rem;}
+  #sc-title:has(#b-resume:not([hidden])) .mascot {display:none;}
+  #sc-title .menu {gap:8px;}
+  #sc-title {gap:4px;}
+  #sc-wait .qr {width:38%;}
+  #sc-wait .card {gap:.3rem;}
+}
+@media (max-height:700px) {
+  #sc-title:has(#b-resume:not([hidden])) .mascot {width:24vh;}
+}
+@media (min-width:700px) and (orientation:portrait) {
+  #app:has(#sc-play:not([hidden])),#sc-play.typing {max-width:min(94vw,65vh);}
+}
+#b-make {--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3%2011L12%203%2021%2011M5%2010V21H19V10M9%2015H15M12%2012V18%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");}
+#b-solo,.topic b {--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3%2021L4%2016%2017%203Q18%202%2019%203L21%205Q22%206%2021%207L8%2020Z%20M14%206L18%2010M4%2016L8%2020%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");}
+#b-howto {--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%206Q8%203%202%205V19Q8%2017%2012%2020Q16%2017%2022%2019V5Q16%203%2012%206V20%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");}
+#b-settings {--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3%206H7M12%206H21M3%2012H14M19%2012H21M3%2018H5M10%2018H21M7%204H11V8H7ZM14%2010H18V14H14ZM5%2016H9V20H5Z%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");}
+.timer {--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%203A9%209%200%201%201%2011.99%203M12%207V12L16%2014%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");}
+.status {--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M16%2016L22%2022M10%202A8%208%200%201%201%209.99%202M6%2010Q6%207%2010%206%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");}
+.scoreline {--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%202L15%209%2022%209%2017%2014%2018%2021%2012%2017%206%2021%207%2014%202%209%209%209Z%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");}
 </style>
 </head>
 <body>
@@ -189,10 +342,44 @@ h2 { font-size: 1.375rem; }
 
 <!-- タイトル（スクリプトがこけても見えるように、ここだけ hidden なし）。字は data-t で言葉の表から入れなおす -->
 <section class="scene" id="sc-title">
-  <svg class="mascot" viewBox="0 0 320 155" aria-hidden="true" stroke="#20264a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
-    <g transform="rotate(-12 110 80)"><path fill="#63dcc6" d="M50 75L55 18 90 42Q110 36 130 42L166 18 170 75Q186 138 110 138T50 75Z"/><path d="M84 76v8m52-8v8M96 98q7 13 14 0 7 13 14 0" fill="none"/></g>
-    <g transform="rotate(15 208 85)"><rect x="157" y="35" width="108" height="105" rx="37" fill="#ff8fab"/><path d="M186 80l13 6-13 6m46-12-13 6 13 6M201 108q8 10 16 0" fill="none"/></g>
-    <path fill="#ffd84d" d="M268 20l7 16 17 4-16 8-3 17-9-16-17-3 16-8Z M32 95l5 12 12 5-12 5-5 12-5-12-12-5 12-5Z"/>
+  <svg class="mascot" viewBox="0 0 360 200" aria-hidden="true" stroke="#203356" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <defs>
+      <linearGradient id="feather" x2="0" y2="1"><stop stop-color="white"/><stop offset=".78" stop-color="#fffdf4"/><stop offset="1" stop-color="#c8e9ed"/></linearGradient>
+      <path id="spark" d="M0-13 4-4 14 0 4 4 0 13-4 4-14 0-4-4Z" fill="#ffdc55" stroke-width="3"/>
+    </defs>
+    <ellipse cx="180" cy="177" rx="141" ry="14" fill="#269a9b" opacity=".19" stroke="none"/>
+    <g fill="none" stroke-width="3"><path stroke="#269b9d" stroke-dasharray="5 7" d="M15 128C-3 78 57 98 44 75S3 89 53 99M281 50Q354 6 335 94"/>
+      <path stroke="#ff8260" d="m56 29 8 8m8-20 4 13m230 111 11-5m-9 16 13 2"/>
+    </g>
+    <use href="#spark" x="32" y="51"/><use href="#spark" x="312" y="36"/><use href="#spark" x="329" y="114"/>
+    <g transform="rotate(-11 111 111)">
+      <rect x="43" y="57" width="134" height="115" rx="10" fill="#ffa040"/>
+      <rect x="43" y="49" width="134" height="115" rx="10" fill="#fffef8"/>
+      <path d="M61 44v13m19-13v13m19-13v13m19-13v13m19-13v13m19-13v13" stroke-width="6"/>
+      <g stroke-width="3.5">
+        <path fill="#7ae2ce" d="M70 104 75 74 93 87Q105 83 116 88L138 74 141 109Q150 143 106 143T70 104Z"/>
+        <path fill="none" d="M90 110v4m30-4v4m-22 9q4 7 8 0 4 7 8 0m-26-2-20-1m19 6-15 4m51-9 16-2m-15 7 12 3"/>
+      </g>
+    </g>
+    <g fill="#ffc845"><ellipse cx="193" cy="175" rx="22" ry="11"/><ellipse cx="263" cy="175" rx="22" ry="11"/></g>
+    <path fill="url(#feather)" d="M217 44Q192 18 222 31Q220 3 240 32Q268 20 248 46C278 53 284 91 286 103Q327 157 283 138C275 185 182 187 168 133Q140 116 165 92Q170 50 217 44Z"/>
+    <path d="M174 109Q225 131 280 105L283 119Q228 149 172 122Z" fill="#ff7651"/>
+    <path d="M254 128l14-4 14 27-16 6Z" fill="#ff7651"/>
+    <g stroke="none" fill="#ffaf9e"><ellipse cx="191" cy="98" rx="11" ry="6"/><ellipse cx="256" cy="98" rx="11" ry="6"/></g>
+    <path d="m196 69 9-3m33 0 9 3" stroke-width="5"/>
+    <path d="M202 84v6m39-6v6" stroke-width="7"/>
+    <path fill="#ffbd36" stroke-width="3" d="M211 97q10-10 21 0-11 15-21 0Z"/>
+    <g class="drawing-arm">
+      <g transform="rotate(29 151 107)">
+        <rect x="139" y="40" width="24" height="94" rx="6" fill="#ffca42"/>
+        <path d="M139 62V47q0-7 7-7h10q7 0 7 7v15Z" fill="#ff8094"/>
+        <path d="M139 61h24v9h-24z" fill="#a7e9e4"/>
+        <path d="M139 130h24l-12 24Z" fill="#ffe4ba"/><path d="M147 147h8l-4 7Z"/>
+        <path d="M146 78v44" stroke="#fff0a4" stroke-width="5"/>
+      </g>
+      <path fill="url(#feather)" d="M180 112Q158 91 145 106C127 129 158 145 180 132"/>
+    </g>
+    <use href="#spark" x="53" y="165"/><path d="M89 177q31 10 61-2" stroke="#ff7956" fill="none" stroke-width="5"/>
   </svg>
   <h1 class="logo" data-t="title">かきあて！</h1>
   <p class="sub" data-t="sub">ふたりで同時に、お絵描きバトル</p>
@@ -314,7 +501,7 @@ const CONFIG = {
   input: ['tap'],            // 使う操作：'tap'（いつも）・'stick'（左下のスティック）・'swipe'
   tapGlow: true,             // タップした所をうすく光らせる
   exit: 'single',            // 出口：'single'（index.html 1つ）・'assets'（index.html＋assets/。3MBをこえそうなとき）
-  css: ['src/core/base.css', 'src/game/game.css'],   // ビルドがこの順に <style> へ入れる
+  css: ['src/core/base.css', 'src/game/game.css', 'src/mobile.css'],   // ビルドがこの順に <style> へ入れる
   start: 'title',            // はじめの場面
   maxWidth: 520,             // 縦のゲームの列の幅の上限（iPad・横で まん中に置く）
   offlineMaxHours: 8,        // 留守の間のごほうびの上限（時間）
