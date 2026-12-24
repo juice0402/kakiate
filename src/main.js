@@ -24,7 +24,7 @@ const fixed = q.get('scene') || '';
 if (fixed || q.has('seed')) setSeed(Number(q.get('seed')) || 7);
 
 load({ off: !!fixed });
-initScreen();
+initScreen(document.querySelector('[data-ans]'));
 initSound();
 setupGame();
 initApp();
