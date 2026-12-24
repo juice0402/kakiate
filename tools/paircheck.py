@@ -19,6 +19,25 @@ async def boot(b, base, w, h, more=''):
     await wait_for(pg, '() => window.__hina && __hina.ready'); await pg.wait_for_timeout(350)
     return pg
 
+async def ready_pair(a, b, shot=None):
+    button = '[data-lobby-ready]'
+    for pg in (a, b):
+        await pg.locator(button).wait_for(state='visible', timeout=6000)
+    await b.wait_for_timeout(400)
+    await a.click(button)
+    await b.locator('[data-peer-state].ok').wait_for(timeout=3000)
+    assert await b.evaluate("() => __hina.scene() === 'wait'")
+    if shot:
+        await b.screenshot(path=str(shot))
+        await a.wait_for_timeout(400)
+        await a.click(button)
+        await b.locator('[data-peer-state].ok').wait_for(state='hidden', timeout=3000)
+    await b.click(button)
+    if shot:
+        await a.locator('[data-peer-state].ok').wait_for(timeout=3000)
+        await a.wait_for_timeout(400)
+        await a.click(button)
+
 async def main(webkit, out, base):
     out.mkdir(parents=True, exist_ok=True); bad = []
     async with async_playwright() as p:
@@ -32,6 +51,7 @@ async def main(webkit, out, base):
         if await A.locator('[data-qr] svg').count() != 1: bad.append('待合に QR が出ていない')
         await A.screenshot(path=str(out / 'pair-wait.png'))
         await B.fill('#in-code', code.lower()); await B.click('#b-join')   # 小文字で打っても入れる
+        await ready_pair(A, B, out / 'pair-ready.png')
         for pg in (A, B):
             await wait_for(pg, "() => { const k = __hina.kaki(); return k.phase === 'play' && k.round === 1 && k.lead <= 0; }", 12000)
         boxA = await A.locator('[data-mine]').bounding_box(); boxB = await B.locator('[data-mine]').bounding_box()
@@ -91,6 +111,7 @@ async def main(webkit, out, base):
         await wait_for(A, "() => __hina.scene() === 'wait' && __hina.kaki().code.length === 5 && !!__hina.kaki().room")
         code2 = (await A.evaluate(K))['code']
         C = await boot(b, base, 390, 844, '&room=' + code2)
+        await ready_pair(A, C)
         for pg in (A, C):
             await wait_for(pg, "() => { const k = __hina.kaki(); return k.phase === 'play' && k.round === 1; }", 8000)
         if 'room=' in await C.evaluate('() => location.search'): bad.append('入ったあとも住所に ?room= が残っている')
@@ -128,6 +149,7 @@ async def main(webkit, out, base):
         await wait_for(A, "() => __hina.scene() === 'wait' && __hina.kaki().code.length === 5 && !!__hina.kaki().room")
         code3 = (await A.evaluate(K))['code']
         await D.fill('#in-code', code3); await D.press('#in-code', 'Enter')   # キーボードの「開く」でも参加
+        await ready_pair(A, D)
         for pg in (A, D): await wait_for(pg, "() => { const k = __hina.kaki(); return k.phase === 'play' && k.lead <= 0; }", 12000)
         boxA = await A.locator('[data-mine]').bounding_box()
         await stroke(A, boxA, [(0.2, 0.2), (0.8, 0.8), (0.2, 0.8)])

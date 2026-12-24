@@ -1,5 +1,5 @@
 // 部屋のきまり（通信も保存もしない・ここだけでテストできる）。試合のきまりは src/rules/match.js
-// 部屋：{ v, code, made, seen, closed, seats:[席, 席], M（試合。2人そろうまで null） }
+// 部屋：{ v, code, made, seen, closed, seats:[席, 席], M（試合。2人とも準備OKまで null） }
 // 席：null か { key（合鍵）, h（合鍵のハッシュ。通報とブロック用）, ver, on（つながっている）, gone（試合のあとで出た）, told（通報した） }。席0は部屋を作った人
 import { newMatch, startRound, setOnline, forfeit, walkout } from '../../src/rules/match.js';
 
@@ -14,9 +14,19 @@ export function newRoom(code, now) {
   return { v: 1, code, made: now, seen: now, closed: false, seats: [null, null], M: null };
 }
 
-// 2人ともつながっていたら試合を始める（待っている間に片方が切れていたら、もどるまで待つ）
-function begin(room, now, rand) {
-  if (room.M || !room.seats.every((s) => s && s.on)) return false;
+// 席の入れ替わりや再接続の前に送られた準備通知は受けない。
+function resetLobby(room) {
+  room.lobby = (room.lobby || 0) + 1;
+  for (const s of room.seats) if (s) s.ready = false;
+}
+
+// true は待合か試合が変わった印。両方の同意がそろった瞬間だけ開始。
+export function setReady(room, seat, ready, lobby, now, rand) {
+  if (room.closed || room.M || typeof ready !== 'boolean' || lobby !== room.lobby ||
+      !room.seats.every((s) => s && s.on) || !room.seats[seat] || room.seats[seat].ready === ready) return false;
+  room.seats[seat].ready = ready;
+  room.seen = now;
+  if (!room.seats.every((s) => s.ready)) return true;
   room.M = newMatch(rand);
   startRound(room.M, now, rand);
   return true;
@@ -42,7 +52,8 @@ export function join(room, { key, ver, h = '' }, now, rand) {
   }
   room.seen = now;
   if (room.M) setOnline(room.M, seat, true, now);
-  return { seat, started: begin(room, now, rand) };
+  else resetLobby(room);
+  return { seat, started: false };
 }
 
 // 切れた（leave＝自分で出た）。切れただけなら席はのこす（もどって来られる・試合中は20秒で負け）
@@ -52,6 +63,7 @@ export function drop(room, seat, now, leave = false) {
   if (!s) return;
   room.seen = now;
   s.on = false;
+  if (!room.M) resetLobby(room);
   if (room.M) {
     if (leave) { forfeit(room.M, seat, now); s.gone = true; } else setOnline(room.M, seat, false, now);
     if (room.seats.every((x) => !x || x.gone)) room.closed = true;
@@ -77,5 +89,5 @@ export const stale = (room, now) => empty(room) && now - room.seen > LIMIT.idleM
 
 // 部屋のようす（合鍵は出さない）
 export function roomView(room, you) {
-  return { t: 'room', code: room.code, you, n: room.seats.filter(Boolean).length, on: room.seats.map((s) => !!(s && s.on)) };
+  return { lobby: room.lobby, ready: room.seats.map((s) => !!s?.ready), t: 'room', code: room.code, you, n: room.seats.filter(Boolean).length, on: room.seats.map((s) => !!(s && s.on)) };
 }
