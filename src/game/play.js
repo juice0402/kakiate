@@ -183,7 +183,7 @@ export function playScene(el) {
       pad.enable(lead <= 0);
       const left = s.veilEnd - performance.now(), veil = left > 0;
       if (s.veil !== veil) { s.veil = veil; ui.curtain.classList.toggle('open', !veil); }
-      if (veil) put('count', ui.count, t('curtainCount', Math.ceil(Math.min(left, STAGE.curtainMs) / 1000)));
+      if (veil) put('count', ui.count, String(Math.ceil(Math.min(left, STAGE.curtainMs) / 1000)));
       const can = lead <= 0 && !veil && !v.hit && v.available && lock <= 0 && game.net === 'ok';
       if (ui.send.disabled !== !can) ui.send.disabled = !can;
       const shut = lead > 0 || veil || v.hit;
