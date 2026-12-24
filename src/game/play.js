@@ -16,8 +16,8 @@ export function playScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
   const ui = { set: q('set'), timer: q('timer'), score: q('score'), topic: q('topic'), ink: q('ink'), status: q('status'), hint: q('hint'),
     ready: q('ready'), tools: q('tools'), choices: q('choices'), other: q('other'), boxMine: el.querySelector('[data-box="mine"]'), boxOther: el.querySelector('[data-box="other"]') };
-  const s = { rev: -1, peerRev: -1, mineRev: -1, round: 0, dirty: false, sentAt: -1e9, sentOnce: false, ow: 80, oh: 50, picked: -1, txt: {}, full: false, asking: 0 };
-  const pad = makePad(q('mine'), { onChange: () => { s.dirty = true; s.full = false; gauge(); }, onFull: () => { s.full = true; } });
+  const s = { rev: -1, peerRev: -1, mineRev: -1, round: 0, dirty: false, sentAt: -1e9, sentOnce: false, ow: 80, oh: 50, picked: -1, txt: {}, full: false, asking: 0, began: 0 };
+  const pad = makePad(q('mine'), { onChange: () => { if (!s.began) s.began = performance.now(); s.dirty = true; s.full = false; gauge(); }, onFull: () => { s.full = true; } });
 
   // 字は、変わったときだけ書く（毎こま DOM をさわらない）
   const put = (name, node, text) => { if (s.txt[name] !== text) { s.txt[name] = text; node.textContent = text; } };
@@ -59,7 +59,7 @@ export function playScene(el) {
   };
 
   const newRound = (v) => {
-    s.round = v.round; s.dirty = false; s.sentAt = -1e9; s.sentOnce = false; s.picked = -1; s.full = false;
+    s.round = v.round; s.dirty = false; s.sentAt = -1e9; s.sentOnce = false; s.picked = -1; s.full = false; s.began = 0;
     pad.set([]); gauge(); choices(v);
     put('topic', ui.topic, t('topic', wordName(v.word)));
     se('go');
@@ -72,11 +72,11 @@ export function playScene(el) {
     put('score', ui.score, v.solo ? `${t('score')} ${v.score[0]}` : `${t('me')} ${v.score[v.i]}｜${t('peer')} ${v.score[1 - v.i]}`);
   };
 
-  // 約5秒ごとに絵を送る。はじめの1回は「描いた」と数えるインクになってから
+  // 約5秒ごとに絵を送る。はじめの1回は「描いた」と数えるインクになって、描きはじめから1秒たってから
   const send = () => {
     const v = game.view, now = performance.now();
     if (!v || v.phase !== 'play' || !s.dirty || leadLeft() > 0 || now - s.sentAt < NET.sendMs) return;
-    if (!s.sentOnce && pad.ink() < RULE.firstInk) return;
+    if (!s.sentOnce && (pad.ink() < RULE.firstInk || now - s.began < NET.firstMs)) return;
     if (!sendDraw(pad.lines())) return;
     s.dirty = false; s.sentAt = now; s.sentOnce = true;
   };
@@ -121,7 +121,8 @@ export function playScene(el) {
       for (const b of ui.choices.children) { const off = !can || v.wrong.includes(Number(b.dataset.w)); if (b.disabled !== off) b.disabled = off; b.classList.toggle('miss', v.wrong.includes(Number(b.dataset.w))); }
       put('status', ui.status, v.hit ? t(v.solved || v.solo ? 'stHitBoth' : 'stHit') : lock > 0 ? t('stLock', Math.ceil(lock / 1000)) : !v.available ? t('stWait') : v.solved ? t('stSolved') : t('stGuess'));
       const drawBy = left - (RULE.playMs - RULE.noDrawMs);
-      put('hint', ui.hint, game.net === 'retry' ? t('netRetry') : s.full ? t('hintInk') : !v.sent && lead <= 0 && drawBy > 0 ? t('hintDraw', Math.ceil(drawBy / 1000)) : '');
+      const peerOff = game.kind === 'net' && game.room && game.room.on && game.room.on[1 - v.i] === false;
+      put('hint', ui.hint, game.net === 'retry' ? t('netRetry') : peerOff ? t('peerOff') : s.full ? t('hintInk') : !v.sent && lead <= 0 && drawBy > 0 ? t('hintDraw', Math.ceil(drawBy / 1000)) : '');
       send();
     },
   };

@@ -54,6 +54,7 @@ export const JA = {
   hintDraw: 'あと{0}秒のうちに線を描いて送ろう',
   hintInk: 'インクがなくなったよ',
   netRetry: 'つなぎ直しています…',
+  peerOff: '相手がつなぎ直しています…',
   resSet: '第 {0} セット',
   resJudge: '最後の審査',
   resWin: 'あなたの勝ち！',

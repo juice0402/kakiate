@@ -10,12 +10,14 @@ const FATAL = { none: 'errNone', full: 'errFull', ver: 'errVer', key: 'errNet', 
 export function apiBase() {
   const q = new URLSearchParams(location.search).get('api');
   if (q && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(q)) return q;
-  const h = location.hostname;
-  const own = location.protocol.startsWith('http') && (h === 'localhost' || h === '127.0.0.1' || h.endsWith('.workers.dev'));
+  const h = location.hostname, local = h === 'localhost' || h === '127.0.0.1';
+  if (local && navigator.webdriver) return '';   // 点検の道具（tools/shot.py・mash.py）のページにはサーバーがない → つなぎに行かない（ためすときは ?api=）
+  const own = location.protocol.startsWith('http') && (local || h.endsWith('.workers.dev'));
   return own && !window.__ARTIFACT ? location.origin : NET.api;
 }
 
 export async function createRoom() {
+  if (!apiBase()) return '';
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), 7000);
   try {
@@ -60,6 +62,7 @@ export function makeLink(code, key, cb) {
   }
   function open() {
     if (st.closed || st.ws) return;
+    if (!apiBase()) { setTimeout(() => fail('net'), 0); return; }
     let ws;
     try { ws = new WebSocket(url); } catch (e) { lost(); return; }
     st.ws = ws; st.last = now();
@@ -87,6 +90,7 @@ export function makeLink(code, key, cb) {
     if (m.t === 's') {
       st.round = m.round;
       if (m.phase === 'play' && st.artRound !== m.round) setPeer([], m.round);
+      if (m.phase === 'play' && m.round === 1 && st.gal.length) { st.gal = []; cb.gallery([]); }   // もう一度：前の試合の作品をかたづける
       cb.view(m);
       return;
     }

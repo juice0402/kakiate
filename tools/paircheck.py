@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""2つの画面で対戦を確かめる（本当のブラウザ2つ＋手元の部屋のサーバー）
+部屋をつくる → コードで参加 → 描く → 相手に届く → リロードして「対戦にもどる」→ 当てる → 途中結果 → 出る → 相手の勝ち
+先に:  cd server && npm i && npm run public && npx wrangler dev --port 8799   （ゲームを直したら npm run public をもう一度）
+使い方:  python3 tools/paircheck.py [--webkit] [--out フォルダ] [--base http://127.0.0.1:8799]
+"""
+import asyncio, pathlib, sys
+from PIL import Image
+from playwright.async_api import async_playwright
+from shot import ROOT, launch, page_errors
+from solocheck import stroke, wait_for
+
+K = '() => __hina.kaki()'
+
+async def boot(b, base, w, h):
+    cx = await b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2, has_touch=True)
+    pg = await cx.new_page()
+    await pg.goto(base + '/index.html?api=' + base)
+    await wait_for(pg, '() => window.__hina && __hina.ready'); await pg.wait_for_timeout(350)
+    return pg
+
+async def main(webkit, out, base):
+    out.mkdir(parents=True, exist_ok=True); bad = []
+    async with async_playwright() as p:
+        b = await launch(p, webkit)
+        A = await boot(b, base, 390, 844)      # スマホ
+        B = await boot(b, base, 768, 1024)     # iPad mini
+        await A.click('#b-make')
+        await wait_for(A, "() => __hina.scene() === 'wait' && __hina.kaki().code.length === 5")
+        code = (await A.evaluate(K))['code']
+        if (await A.locator('[data-code]').inner_text()).strip() != code: bad.append('待合のコードがちがう')
+        await A.screenshot(path=str(out / 'pair-wait.png'))
+        await B.fill('#in-code', code.lower()); await B.click('#b-join')   # 小文字で打っても入れる
+        for pg in (A, B):
+            await wait_for(pg, "() => { const k = __hina.kaki(); return k.phase === 'play' && k.round === 1 && k.lead <= 0; }", 12000)
+        boxA = await A.locator('[data-mine]').bounding_box(); boxB = await B.locator('[data-mine]').bounding_box()
+        await stroke(A, boxA, [(0.2, 0.3), (0.5, 0.15), (0.8, 0.3), (0.8, 0.8), (0.2, 0.8), (0.2, 0.3)])
+        await stroke(B, boxB, [(0.5, 0.2), (0.65, 0.75), (0.25, 0.4), (0.75, 0.4), (0.35, 0.75), (0.5, 0.2)])
+        for pg, who in ((A, 'A'), (B, 'B')):
+            await wait_for(pg, '() => { const k = __hina.kaki(); return k.view.sent && k.view.available && k.peer > 0; }', 4000)
+        await A.wait_for_timeout(200)
+        await A.screenshot(path=str(out / 'pair-a.png')); await B.screenshot(path=str(out / 'pair-b.png'))
+
+        # B がリロード →「対戦にもどる」→ 同じ席・自分の絵と相手の絵がもどる
+        await B.reload(); await wait_for(B, '() => window.__hina && __hina.ready'); await B.wait_for_timeout(350)
+        if await B.locator('#b-resume').is_hidden(): bad.append('リロードのあと「対戦にもどる」が出ない')
+        await wait_for(A, '() => __hina.kaki().room.on[1] === false', 4000)
+        await A.wait_for_timeout(150)
+        if '相手' not in await A.locator('[data-hint]').inner_text(): bad.append('相手が切れた知らせが出ない')
+        await B.click('#b-resume')
+        await wait_for(B, "() => { const k = __hina.kaki(); return k.phase === 'play' && k.peer > 0; }", 6000)
+        await B.wait_for_timeout(300)
+        ink = await B.evaluate("() => parseFloat(document.querySelector('[data-ink]').style.width)")
+        if not ink < 100: bad.append(f'もどったあと自分の絵がもどっていない（インク {ink}）')
+
+        # 当てる：A はまちがえてから（5秒休み）・B はすぐ
+        ka, kb = await A.evaluate(K), await B.evaluate(K)
+        wrong = next(w for w in ka['view']['options'] if w != kb['view']['word'])
+        await A.click(f'[data-choices] button[data-w="{wrong}"]')
+        await wait_for(A, '() => __hina.kaki().view.wrong.length === 1', 3000)
+        await B.click(f'[data-choices] button[data-w="{ka["view"]["word"]}"]')
+        await wait_for(B, '() => __hina.kaki().view.hit', 3000)
+        await wait_for(A, '() => __hina.kaki().view.solved', 3000)
+        await A.wait_for_timeout(5200)
+        await A.click(f'[data-choices] button[data-w="{kb["view"]["word"]}"]')
+        for pg in (A, B):
+            await wait_for(pg, "() => { const k = __hina.kaki(); return k.phase === 'result' && k.gallery === 1 && __hina.scene() === 'result'; }", 4000)
+        await A.wait_for_timeout(400)
+        figs = await A.locator('.gallery figure').count()
+        if figs != 2: bad.append(f'途中結果の絵が2枚でない {figs}')
+        await A.screenshot(path=str(out / 'pair-result.png'))
+        ka = await A.evaluate(K)
+        if not (ka['view']['score'][0] > 100 and ka['view']['score'][1] > 100): bad.append(f'点がおかしい {ka["view"]["score"]}')
+
+        # 次のセットで A が出る → B の勝ち
+        for pg in (A, B):
+            await wait_for(pg, "() => { const k = __hina.kaki(); return k.phase === 'play' && k.round === 2; }", 10000)
+        await A.wait_for_timeout(400)
+        await A.click('[data-quit]'); await A.click('#dialog [data-ok]')
+        await wait_for(A, "() => __hina.scene() === 'title'", 3000)
+        await wait_for(B, "() => { const k = __hina.kaki(); return k.phase === 'done' && k.view.loser === 0 && k.view.peerGone; }", 4000)
+        await B.wait_for_timeout(400)
+        if not await B.locator('[data-again]').is_disabled(): bad.append('相手が出たのに「もう一度」が押せる')
+        await B.screenshot(path=str(out / 'pair-done.png'))
+        if not await A.locator('#b-resume').is_hidden(): bad.append('出たあとも「対戦にもどる」が出ている')
+        for pg, who in ((A, 'A'), (B, 'B')): bad += await page_errors(pg, who)
+        await b.close()
+    ims = [Image.open(out / f'pair-{n}.png') for n in ('a', 'b', 'result', 'done')]
+    hh = 844; ims = [i.resize((round(i.width * hh / i.height), hh)) for i in ims]
+    sheet = Image.new('RGB', (sum(i.width for i in ims) + 10 * (len(ims) - 1), hh), 'white'); x = 0
+    for i in ims: sheet.paste(i, (x, 0)); x += i.width + 10
+    sheet.save(out / 'pair.png')
+    print('2つの画面の対戦：' + ('OK' if not bad else 'NG\n' + '\n'.join(bad)))
+    sys.exit(1 if bad else 0)
+
+if __name__ == '__main__':
+    a = sys.argv[1:]
+    opt = lambda k, d: a[a.index(k) + 1] if k in a else d
+    asyncio.run(main('--webkit' in a, pathlib.Path(opt('--out', str(ROOT / 'tools' / 'out'))), opt('--base', 'http://127.0.0.1:8799')))

@@ -291,6 +291,7 @@ __m["src/data/config.js"] = (function () {
 const CONFIG = {
   id: 'kakiate',            // 記号（英小文字・数字）。セーブのキーの頭（<id>.v<版>）
   name: 'かきあて！お絵描きバトル',        // ゲームの名前
+  search: 'かきあて！お絵描きバトルの試しのページ。2人で同時に絵を描いて、相手の絵が何かを6つの中から当てるお絵描きクイズの対戦ゲーム。スマホを縦に持って指で描く。このページではひとり練習が遊べる。',   // 試しのページの説明（tools/build.mjs --artifact）
   saveVersion: 1,            // セーブの版。形を変えたら1つ上げて src/data/save-migrate.js に移しかえを足す
   orientation: 'portrait',   // 'portrait'（縦）・'landscape'（横）・'both'
   input: ['tap'],            // 使う操作：'tap'（いつも）・'stick'（左下のスティック）・'swipe'
@@ -1339,6 +1340,7 @@ const JA = {
   hintDraw: 'あと{0}秒のうちに線を描いて送ろう',
   hintInk: 'インクがなくなったよ',
   netRetry: 'つなぎ直しています…',
+  peerOff: '相手がつなぎ直しています…',
   resSet: '第 {0} セット',
   resJudge: '最後の審査',
   resWin: 'あなたの勝ち！',
@@ -1465,6 +1467,7 @@ const NET = {
   ver: 'k1',
   api: 'https://kakiate-api.juice-juice-0402.workers.dev',   // 部屋のサーバー（server/）。このページ自体がそこから出ているときは、同じ所を使う
   sendMs: 5000,        // 絵を送る間（約5秒ごと＝守るルール）
+  firstMs: 1000,       // 描きはじめてから、はじめの絵を送るまで（点のような絵が届かないように）
   pingMs: 5000,        // つながっているかの便り
   deadMs: 12000,       // この間 何も届かなければ つなぎ直す
   giveUpMs: 90000,     // つなぎ直しをあきらめるまで
@@ -1720,11 +1723,13 @@ const FATAL = { none: 'errNone', full: 'errFull', ver: 'errVer', key: 'errNet', 
 function apiBase() {
   const q = new URLSearchParams(location.search).get('api');
   if (q && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(q)) return q;
-  const h = location.hostname;
-  const own = location.protocol.startsWith('http') && (h === 'localhost' || h === '127.0.0.1' || h.endsWith('.workers.dev'));
+  const h = location.hostname, local = h === 'localhost' || h === '127.0.0.1';
+  if (local && navigator.webdriver) return '';   // 点検の道具（tools/shot.py・mash.py）のページにはサーバーがない → つなぎに行かない（ためすときは ?api=）
+  const own = location.protocol.startsWith('http') && (local || h.endsWith('.workers.dev'));
   return own && !window.__ARTIFACT ? location.origin : NET.api;
 }
 async function createRoom() {
+  if (!apiBase()) return '';
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), 7000);
   try {
@@ -1767,6 +1772,7 @@ function makeLink(code, key, cb) {
   }
   function open() {
     if (st.closed || st.ws) return;
+    if (!apiBase()) { setTimeout(() => fail('net'), 0); return; }
     let ws;
     try { ws = new WebSocket(url); } catch (e) { lost(); return; }
     st.ws = ws; st.last = now();
@@ -1794,6 +1800,7 @@ function makeLink(code, key, cb) {
     if (m.t === 's') {
       st.round = m.round;
       if (m.phase === 'play' && st.artRound !== m.round) setPeer([], m.round);
+      if (m.phase === 'play' && m.round === 1 && st.gal.length) { st.gal = []; cb.gallery([]); }   // もう一度：前の試合の作品をかたづける
       cb.view(m);
       return;
     }
@@ -2087,8 +2094,8 @@ function playScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
   const ui = { set: q('set'), timer: q('timer'), score: q('score'), topic: q('topic'), ink: q('ink'), status: q('status'), hint: q('hint'),
     ready: q('ready'), tools: q('tools'), choices: q('choices'), other: q('other'), boxMine: el.querySelector('[data-box="mine"]'), boxOther: el.querySelector('[data-box="other"]') };
-  const s = { rev: -1, peerRev: -1, mineRev: -1, round: 0, dirty: false, sentAt: -1e9, sentOnce: false, ow: 80, oh: 50, picked: -1, txt: {}, full: false, asking: 0 };
-  const pad = makePad(q('mine'), { onChange: () => { s.dirty = true; s.full = false; gauge(); }, onFull: () => { s.full = true; } });
+  const s = { rev: -1, peerRev: -1, mineRev: -1, round: 0, dirty: false, sentAt: -1e9, sentOnce: false, ow: 80, oh: 50, picked: -1, txt: {}, full: false, asking: 0, began: 0 };
+  const pad = makePad(q('mine'), { onChange: () => { if (!s.began) s.began = performance.now(); s.dirty = true; s.full = false; gauge(); }, onFull: () => { s.full = true; } });
   const put = (name, node, text) => { if (s.txt[name] !== text) { s.txt[name] = text; node.textContent = text; } };
   const gauge = () => { ui.ink.style.width = `${Math.round(pad.left() * 100)}%`; ui.ink.classList.toggle('low', pad.left() < 0.15); };
   PEN.colors.forEach((col, c) => {
@@ -2121,7 +2128,7 @@ function playScene(el) {
     }
   };
   const newRound = (v) => {
-    s.round = v.round; s.dirty = false; s.sentAt = -1e9; s.sentOnce = false; s.picked = -1; s.full = false;
+    s.round = v.round; s.dirty = false; s.sentAt = -1e9; s.sentOnce = false; s.picked = -1; s.full = false; s.began = 0;
     pad.set([]); gauge(); choices(v);
     put('topic', ui.topic, t('topic', wordName(v.word)));
     se('go');
@@ -2135,7 +2142,7 @@ function playScene(el) {
   const send = () => {
     const v = game.view, now = performance.now();
     if (!v || v.phase !== 'play' || !s.dirty || leadLeft() > 0 || now - s.sentAt < NET.sendMs) return;
-    if (!s.sentOnce && pad.ink() < RULE.firstInk) return;
+    if (!s.sentOnce && (pad.ink() < RULE.firstInk || now - s.began < NET.firstMs)) return;
     if (!sendDraw(pad.lines())) return;
     s.dirty = false; s.sentAt = now; s.sentOnce = true;
   };
@@ -2176,7 +2183,8 @@ function playScene(el) {
       for (const b of ui.choices.children) { const off = !can || v.wrong.includes(Number(b.dataset.w)); if (b.disabled !== off) b.disabled = off; b.classList.toggle('miss', v.wrong.includes(Number(b.dataset.w))); }
       put('status', ui.status, v.hit ? t(v.solved || v.solo ? 'stHitBoth' : 'stHit') : lock > 0 ? t('stLock', Math.ceil(lock / 1000)) : !v.available ? t('stWait') : v.solved ? t('stSolved') : t('stGuess'));
       const drawBy = left - (RULE.playMs - RULE.noDrawMs);
-      put('hint', ui.hint, game.net === 'retry' ? t('netRetry') : s.full ? t('hintInk') : !v.sent && lead <= 0 && drawBy > 0 ? t('hintDraw', Math.ceil(drawBy / 1000)) : '');
+      const peerOff = game.kind === 'net' && game.room && game.room.on && game.room.on[1 - v.i] === false;
+      put('hint', ui.hint, game.net === 'retry' ? t('netRetry') : peerOff ? t('peerOff') : s.full ? t('hintInk') : !v.sent && lead <= 0 && drawBy > 0 ? t('hintDraw', Math.ceil(drawBy / 1000)) : '');
       send();
     },
   };

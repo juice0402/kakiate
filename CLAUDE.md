@@ -1,5 +1,7 @@
 # かきあて！お絵描きバトル（kakiate）
 
+**作業の前に docs/WORK.md を読む・書く**（GPT との共同の作業場＝プロジェクトの claude/code-rules.md の I。大事な所は docs/GUARD.md）。
+
 担当のチャットは【kakiate】。ひな形 v1.2 から作った（juice0402/game-hinagata）。企画と決まりはプロジェクトの資料（claude/kakiate-game-idea.md）。
 
 ## まず読む
@@ -12,5 +14,8 @@
 - 連打の守り（審査の人は iPad で連打する）：ボタンは act・お金は wallet（spend・grant・grantRun）・場面は go・案内は guide（画面をふさがない）
 - セーブのキー kakiate.v1。項目を足すだけなら版はそのまま。名前や意味を変える・消すときは config.js の saveVersion を上げ、save-migrate.js と tests/fixtures/save-v<前の版>.json
 - 絵と音は src/data/media.js の表から（A か C・claude/game-art-rule.md）。ゲームの中の絵は Codex（art-irai）
-- 確かめ：`npm test`・`python3 tools/shot.py --sizes all`（9つの大きさ）
+- 対戦のきまりは src/rules/match.js（サーバー server/ とひとり練習が同じ物を使う）。きまり・お題の表・便りの形を変えたら src/data/net.js の NET.ver を上げる
+- 画面の字は src/data/lang/ja.js（コードに直書きしない・data-t か t()）
+- サーバーは main に入ると出る（.github/workflows/server.yml）。2台でためすページ https://kakiate-api.juice-juice-0402.workers.dev
+- 確かめ：`npm test`・`python3 tools/shot.py --sizes all`（9つの大きさ）・`python3 tools/solocheck.py`・通信は docs/MAP.md の「確かめ」
 - 公開・ライセンスなし。ほかのゲームの名前や「〇〇風」を、コード・コメント・issue・PR に書かない

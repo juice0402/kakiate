@@ -1,0 +1,32 @@
+# 対戦の部屋のサーバー（kakiate-api）と、2台でためすページを Cloudflare に出す。main に入ったときだけ
+# 秘密（CLOUDFLARE_API_TOKEN・CLOUDFLARE_ACCOUNT_ID）がないときは、テストだけして出さない
+name: サーバーを出す
+on:
+  push:
+    branches: [main]
+    paths: ['server/**', 'src/**', 'media/**', 'index.html', 'assets/**', '.github/workflows/server.yml']
+  workflow_dispatch:
+concurrency: { group: server, cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm test
+      - run: node tools/build.mjs --check
+      - name: 秘密があるか
+        id: key
+        run: echo "ok=${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}" >> "$GITHUB_OUTPUT"
+      - if: steps.key.outputs.ok == 'true'
+        working-directory: server
+        run: npm ci && npm run public && npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - if: steps.key.outputs.ok == 'true'
+        name: 動いているか
+        run: for i in 1 2 3 4 5 6; do curl -fsS https://kakiate-api.juice-juice-0402.workers.dev/v1/health && exit 0; sleep 10; done; exit 1
