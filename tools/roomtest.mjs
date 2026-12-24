@@ -157,10 +157,12 @@ ok('2人とも当てると途中結果・さいごの絵が作品に入る');
 for (let n = 2; n <= 5; n++) await playRound(a, b, n);
 assert.equal(a.s.phase, 'judge'); assert.equal(a.gal.length, 5);
 const before = a.s.history.slice();
+await sleep(1100);   // 自動進行待ちの廃止で4セットが1秒に集中しうる。星10連打は別の通信枠で検証。
 for (let i = 0; i < 10; i++) a.tx({ t: 'vote', r: 5, star: true });   // 連打
 await a.until((c) => c.s.ready, 3000, '星');
 b.tx({ t: 'vote', r: 5, star: false });
 await a.until((c) => c.s.phase === 'done', 3000, '終わり');
+await b.until((c) => c.s.phase === 'done', 3000, '相手も終わり');
 assert.deepEqual(a.s.history, before); assert.equal(b.s.gotStar, true); assert.equal(a.s.gotStar, false);   // 星で点は変わらない
 ok('5セット → 最終審査（星の連打は1つ）→ 終わり');
 
