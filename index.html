@@ -1632,8 +1632,185 @@ function validCode(s) {
 }
 return { CODE_LEN, CODE_CHARS, makeCode, cleanCode, validCode };
 })();
+// src/data/lang/ja-words.js
+__m["src/data/lang/ja-words.js"] = (function () {
+const JA_WORDS = {
+  cat: 'ねこ', dog: 'いぬ', rabbit: 'うさぎ', elephant: 'ぞう', giraffe: 'きりん', pig: 'ぶた', fish: 'さかな', octopus: 'たこ',
+  crab: 'かに', penguin: 'ぺんぎん', snake: 'へび', turtle: 'かめ', butterfly: 'ちょうちょ', whale: 'くじら', chick: 'ひよこ', apple: 'りんご',
+  watermelon: 'すいか', banana: 'ばなな', strawberry: 'いちご', carrot: 'にんじん', onigiri: 'おにぎり', pudding: 'ぷりん', icecream: 'あいす', donut: 'どーなつ',
+  mushroom: 'きのこ', pizza: 'ぴざ', friedegg: 'めだまやき', cherry: 'さくらんぼ', car: 'くるま', train: 'でんしゃ', ship: 'ふね', airplane: 'ひこうき',
+  rocket: 'ろけっと', bicycle: 'じてんしゃ', umbrella: 'かさ', scissors: 'はさみ', clock: 'とけい', glasses: 'めがね', pencil: 'えんぴつ', shoe: 'くつ',
+  hat: 'ぼうし', bag: 'かばん', house: 'いえ', castle: 'おしろ', mountain: 'やま', sun: 'たいよう', moon: 'つき', star: 'ほし',
+  rainbow: 'にじ', snowman: 'ゆきだるま', lightning: 'かみなり', ghost: 'おばけ', flower: 'はな', tree: 'き', cake: 'けーき', guitar: 'ぎたー',
+  tv: 'てれび', balloon: 'ふうせん', letter: 'てがみ', key: 'かぎ',
+  lion: 'らいおん', tiger: 'とら', bear: 'くま', panda: 'ぱんだ', monkey: 'さる', horse: 'うま', cow: 'うし', sheep: 'ひつじ',
+  mouse: 'ねずみ', frog: 'かえる', bird: 'とり', owl: 'ふくろう', duck: 'あひる', chicken: 'にわとり', squirrel: 'りす', fox: 'きつね',
+  raccoon: 'たぬき', deer: 'しか', koala: 'こあら', kangaroo: 'かんがるー', hippo: 'かば', rhino: 'さい', zebra: 'しまうま', camel: 'らくだ',
+  gorilla: 'ごりら', dolphin: 'いるか', shark: 'さめ', jellyfish: 'くらげ', squid: 'いか', shrimp: 'えび', snail: 'かたつむり', ladybug: 'てんとうむし',
+  bee: 'はち', ant: 'あり', dragonfly: 'とんぼ', beetle: 'かぶとむし', stagbeetle: 'くわがた', cicada: 'せみ', hedgehog: 'はりねずみ', bat: 'こうもり',
+  crocodile: 'わに', dinosaur: 'きょうりゅう', seal: 'あざらし', swan: 'はくちょう', flamingo: 'ふらみんご', crow: 'からす', sparrow: 'すずめ', goldfish: 'きんぎょ',
+  starfish: 'ひとで', hamster: 'はむすたー', goat: 'やぎ', wolf: 'おおかみ', mole: 'もぐら', parrot: 'おうむ', caterpillar: 'いもむし', mantis: 'かまきり',
+  grasshopper: 'ばった', tadpole: 'おたまじゃくし', shell: 'かいがら', grape: 'ぶどう', orange: 'みかん', peach: 'もも', pineapple: 'ぱいなっぷる', lemon: 'れもん',
+  melon: 'めろん', kiwi: 'きうい', pear: 'なし', chestnut: 'くり', tomato: 'とまと', corn: 'とうもろこし', eggplant: 'なす', cucumber: 'きゅうり',
+  pumpkin: 'かぼちゃ', potato: 'じゃがいも', sweetpotato: 'さつまいも', onion: 'たまねぎ', radish: 'だいこん', broccoli: 'ぶろっこりー', greenpepper: 'ぴーまん', cabbage: 'きゃべつ',
+  bambooshoot: 'たけのこ', peanut: 'ぴーなっつ', egg: 'たまご', bread: 'ぱん', croissant: 'くろわっさん', hamburger: 'はんばーがー', hotdog: 'ほっとどっぐ', fries: 'ぽてと',
+  sandwich: 'さんどいっち', sushi: 'すし', ramen: 'らーめん', curry: 'かれー', omurice: 'おむらいす', takoyaki: 'たこやき', taiyaki: 'たいやき', dango: 'だんご',
+  mochi: 'もち', cookie: 'くっきー', chocolate: 'ちょこ', candy: 'きゃんでぃ', popcorn: 'ぽっぷこーん', pancake: 'ほっとけーき', shavedice: 'かきごおり', parfait: 'ぱふぇ',
+  milk: 'ぎゅうにゅう', juice: 'じゅーす', tea: 'おちゃ', coffee: 'こーひー', rice: 'ごはん', misosoup: 'みそしる', bento: 'おべんとう', sausage: 'そーせーじ',
+  cheese: 'ちーず', friedshrimp: 'えびふらい', udon: 'うどん', spaghetti: 'すぱげってぃ', steak: 'すてーき', friedchicken: 'からあげ', gyoza: 'ぎょうざ', nikuman: 'にくまん',
+  senbei: 'せんべい', macaron: 'まかろん', honey: 'はちみつ', bus: 'ばす', taxi: 'たくしー', truck: 'とらっく', firetruck: 'しょうぼうしゃ', ambulance: 'きゅうきゅうしゃ',
+  policecar: 'ぱとかー', shinkansen: 'しんかんせん', helicopter: 'へりこぷたー', motorcycle: 'ばいく', yacht: 'よっと', submarine: 'せんすいかん', ufo: 'ゆーふぉー', airballoon: 'ききゅう',
+  tricycle: 'さんりんしゃ', excavator: 'しょべるかー', sled: 'そり', skateboard: 'すけぼー', unicycle: 'いちりんしゃ', chair: 'いす', desk: 'つくえ', bed: 'べっど',
+  door: 'どあ', window: 'まど', stairs: 'かいだん', ladder: 'はしご', book: 'ほん', notebook: 'のーと', eraser: 'けしごむ', ruler: 'じょうぎ',
+  crayon: 'くれよん', brush: 'ふで', schoolbag: 'らんどせる', telephone: 'でんわ', smartphone: 'すまほ', computer: 'ぱそこん', camera: 'かめら', lightbulb: 'でんきゅう',
+  candle: 'ろうそく', flashlight: 'かいちゅうでんとう', battery: 'でんち', magnet: 'じしゃく', ring: 'ゆびわ', necklace: 'ねっくれす', crown: 'おうかん', ribbon: 'りぼん',
+  tshirt: 'てぃーしゃつ', pants: 'ずぼん', skirt: 'すかーと', sock: 'くつした', glove: 'てぶくろ', scarf: 'まふらー', boots: 'ながぐつ', sandal: 'さんだる',
+  cup: 'こっぷ', spoon: 'すぷーん', fork: 'ふぉーく', kitchenknife: 'ほうちょう', fryingpan: 'ふらいぱん', pot: 'なべ', kettle: 'やかん', plate: 'おさら',
+  toothbrush: 'はぶらし', soap: 'せっけん', towel: 'たおる', bath: 'おふろ', toilet: 'といれ', broom: 'ほうき', bucket: 'ばけつ', hammer: 'はんまー',
+  saw: 'のこぎり', ball: 'ぼーる', racket: 'らけっと', baseballbat: 'ばっと', spinningtop: 'こま', dice: 'さいころ', plushie: 'ぬいぐるみ', doll: 'にんぎょう',
+  robot: 'ろぼっと', yoyo: 'よーよー', kendama: 'けんだま', slide: 'すべりだい', swing: 'ぶらんこ', seesaw: 'しーそー', jumprope: 'なわとび', drum: 'たいこ',
+  piano: 'ぴあの', trumpet: 'とらんぺっと', bell: 'すず', microphone: 'まいく', headphones: 'へっどほん', tent: 'てんと', flag: 'はた', trophy: 'とろふぃー',
+  medal: 'めだる', present: 'ぷれぜんと', stamp: 'はんこ', money: 'おかね', wallet: 'さいふ', treasure: 'たからばこ', map: 'ちず', telescope: 'ぼうえんきょう',
+  magnifier: 'むしめがね', globe: 'ちきゅうぎ', calendar: 'かれんだー', mirror: 'かがみ', comb: 'くし', uchiwa: 'うちわ', electricfan: 'せんぷうき', vacuum: 'そうじき',
+  washer: 'せんたくき', fridge: 'れいぞうこ', trashcan: 'ごみばこ', mailbox: 'ぽすと', trafficlight: 'しんごう', vending: 'じどうはんばいき', bench: 'べんち', fountain: 'ふんすい',
+  lighthouse: 'とうだい', windmill: 'ふうしゃ', bridge: 'はし', tower: 'たわー', pyramid: 'ぴらみっど', igloo: 'かまくら', tunnel: 'とんねる', swimring: 'うきわ',
+  cloud: 'くも', rain: 'あめ', snow: 'ゆき', river: 'かわ', sea: 'うみ', island: 'しま', volcano: 'かざん', waterfall: 'たき',
+  tulip: 'ちゅーりっぷ', sunflower: 'ひまわり', rose: 'ばら', sakura: 'さくら', cactus: 'さぼてん', bamboo: 'たけ', pinecone: 'まつぼっくり', acorn: 'どんぐり',
+  clover: 'くろーばー', leaf: 'はっぱ', mapleleaf: 'もみじ', dandelion: 'たんぽぽ', morningglory: 'あさがお', rock: 'いし', fire: 'ほのお', water: 'みず',
+  earth: 'ちきゅう', saturn: 'どせい', shootingstar: 'ながれぼし', eye: 'め', ear: 'みみ', mouth: 'くち', hand: 'て', foot: 'あし',
+  tooth: 'は', heart: 'はーと', skeleton: 'がいこつ', bone: 'ほね', baby: 'あかちゃん', king: 'おうさま', princess: 'おひめさま', ninja: 'にんじゃ',
+  witch: 'まじょ', angel: 'てんし', devil: 'あくま', mermaid: 'にんぎょ', santa: 'さんた', alien: 'うちゅうじん', scarecrow: 'かかし', daruma: 'だるま',
+  xmastree: 'くりすますつりー', koinobori: 'こいのぼり', fireworks: 'はなび', lantern: 'ちょうちん', windchime: 'ふうりん', teruteru: 'てるてるぼうず',
+  doctor: 'おいしゃさん', nurse: 'かんごしさん', police: 'けいさつかん', firefighter: 'しょうぼうし', teacher: 'せんせい', chef: 'こっく', astronaut: 'うちゅうひこうし', pilot: 'ぱいろっと',
+  fisherman: 'りょうし', carpenter: 'だいく', painter: 'がか', singer: 'かしゅ', idol: 'あいどる', magician: 'まじしゃん', detective: 'たんてい', pirate: 'かいぞく',
+  samurai: 'さむらい', cowboy: 'かうぼーい', clown: 'ぴえろ', hairdresser: 'びようし', dentist: 'はいしゃ', referee: 'しんぱん', conductor: 'しきしゃ', photographer: 'かめらまん',
+  mailcarrier: 'ゆうびんやさん', sumo: 'すもう', scientist: 'かがくしゃ', soccer: 'さっかー', baseball: 'やきゅう', basketball: 'ばすけ', tennis: 'てにす', tabletennis: 'たっきゅう',
+  volleyball: 'ばれーぼーる', swimming: 'すいえい', skiing: 'すきー', skating: 'すけーと', surfing: 'さーふぃん', boxing: 'ぼくしんぐ', judo: 'じゅうどう', karate: 'からて',
+  kendo: 'けんどう', archery: 'きゅうどう', golf: 'ごるふ', bowling: 'ぼうりんぐ', fishing: 'つり', camping: 'きゃんぷ', climbing: 'やまのぼり', marathon: 'まらそん',
+  relay: 'りれー', tugofwar: 'つなひき', dodgeball: 'どっじぼーる', gymnastics: 'たいそう', ballet: 'ばれえ', dance: 'だんす', yoga: 'よが', horseriding: 'じょうば',
+  diving: 'だいびんぐ', skydiving: 'すかいだいびんぐ', bungee: 'ばんじーじゃんぷ', hideandseek: 'かくれんぼ', tag: 'おにごっこ', janken: 'じゃんけん', armwrestling: 'うでずもう', karaoke: 'からおけ',
+  picnic: 'ぴくにっく', barbecue: 'ばーべきゅー', suikawari: 'すいかわり', snowballfight: 'ゆきがっせん', kiteflying: 'たこあげ', bubbles: 'しゃぼんだま', origami: 'おりがみ', papercrane: 'おりづる',
+  ayatori: 'あやとり', sleep: 'ねる', yawn: 'あくび', sneeze: 'くしゃみ', hiccup: 'しゃっくり', cry: 'なく', laugh: 'わらう', run: 'はしる',
+  jump: 'じゃんぷ', handshake: 'あくしゅ', clap: 'はくしゅ', hug: 'はぐ', kiss: 'きす', wink: 'ういんく', bow: 'おじぎ', cheers: 'かんぱい',
+  highfive: 'はいたっち', peacesign: 'ぴーす', thumbsup: 'いいね', whistle: 'くちぶえ', pushup: 'うでたてふせ', handstand: 'さかだち', somersault: 'でんぐりがえし', piggyback: 'おんぶ',
+  tickle: 'くすぐり', toothbrushing: 'はみがき', handwash: 'てあらい', haircut: 'さんぱつ', shopping: 'かいもの', cooking: 'りょうり', cleaning: 'そうじ', laundry: 'せんたく',
+  reading: 'どくしょ', studying: 'べんきょう', homework: 'しゅくだい', exam: 'てすと', singing: 'うた', oversleep: 'ねぼう', walk: 'さんぽ', moving: 'ひっこし',
+  transform: 'へんしん', wedding: 'けっこんしき', birthday: 'たんじょうび', travel: 'りょこう', date: 'でーと', proposal: 'ぷろぽーず', graduation: 'そつぎょうしき', entrance: 'にゅうがくしき',
+  sportsday: 'うんどうかい', festival: 'おまつり', newyear: 'おしょうがつ', christmas: 'くりすます', halloween: 'はろうぃん', valentine: 'ばれんたいん', hanami: 'おはなみ', tanabata: 'たなばた',
+  setsubun: 'せつぶん', bonodori: 'ぼんおどり', hatsumode: 'はつもうで', summervacation: 'なつやすみ', fieldtrip: 'えんそく', schooltrip: 'しゅうがくりょこう', rainyseason: 'つゆ', typhoon: 'たいふう',
+  earthquake: 'じしん', tornado: 'たつまき', wind: 'かぜ', sunset: 'ゆうやけ', sunrise: 'ひので', aurora: 'おーろら', eclipse: 'にっしょく', starrysky: 'ほしぞら',
+  milkyway: 'あまのがわ', icicle: 'つらら', bonfire: 'たきび', school: 'がっこう', hospital: 'びょういん', park: 'こうえん', zoo: 'どうぶつえん', aquarium: 'すいぞくかん',
+  themepark: 'ゆうえんち', library: 'としょかん', station: 'えき', airport: 'くうこう', convenience: 'こんびに', supermarket: 'すーぱー', restaurant: 'れすとらん', bakery: 'ぱんや',
+  flowershop: 'はなや', shrine: 'じんじゃ', temple: 'おてら', onsen: 'おんせん', beach: 'すなはま', pool: 'ぷーる', farm: 'ぼくじょう', desert: 'さばく',
+  jungle: 'じゃんぐる', cave: 'どうくつ', space: 'うちゅう', southpole: 'なんきょく', hauntedhouse: 'おばけやしき', ferriswheel: 'かんらんしゃ', coaster: 'じぇっとこーすたー', carousel: 'めりーごーらんど',
+  cinema: 'えいがかん', museum: 'びじゅつかん', policebox: 'こうばん', postoffice: 'ゆうびんきょく', bank: 'ぎんこう', factory: 'こうじょう', construction: 'こうじげんば', parking: 'ちゅうしゃじょう',
+  crosswalk: 'おうだんほどう', railcrossing: 'ふみきり', escalator: 'えすかれーたー', elevator: 'えれべーたー', secretbase: 'ひみつきち', ricefield: 'たんぼ', field: 'はたけ', spiderweb: 'くものす',
+  seahorse: 'たつのおとしご', peacock: 'くじゃく', firefly: 'ほたる', unicorn: 'ゆにこーん', dragon: 'どらごん', kappa: 'かっぱ', tengu: 'てんぐ', oni: 'おに',
+  vampire: 'きゅうけつき', zombie: 'ぞんび', mummy: 'みいら', werewolf: 'おおかみおとこ', fairy: 'ようせい', wizard: 'まほうつかい', hero: 'ひーろー', knight: 'きし',
+  timemachine: 'たいむましん', wand: 'まほうのつえ', crystalball: 'すいしょうだま', hourglass: 'すなどけい', alarmclock: 'めざましどけい', thermometer: 'たいおんけい', stethoscope: 'ちょうしんき', injection: 'ちゅうしゃ',
+  bandaid: 'ばんそうこう', mask: 'ますく', medicine: 'くすり', xray: 'れんとげん', wheelchair: 'くるまいす', microscope: 'けんびきょう', calculator: 'でんたく', keyboard: 'きーぼーど',
+  pcmouse: 'まうす', remote: 'りもこん', videogame: 'げーむ', speaker: 'すぴーかー', radio: 'らじお', record: 'れこーど', drone: 'どろーん', satellite: 'じんこうえいせい',
+  parachute: 'ぱらしゅーと', fishingrod: 'つりざお', bugnet: 'むしとりあみ', bugcage: 'むしかご', binoculars: 'そうがんきょう', sleepingbag: 'ねぶくろ', backpack: 'りゅっく', suitcase: 'すーつけーす',
+  passport: 'ぱすぽーと', ticket: 'きっぷ', receipt: 'れしーと', shoppingcart: 'かーと', register: 'れじ', barcode: 'ばーこーど', newspaper: 'しんぶん', magazine: 'ざっし',
+  dictionary: 'じしょ', comic: 'まんが', picturebook: 'えほん', diary: 'にっき', blackboard: 'こくばん', schoollunch: 'きゅうしょく', abacus: 'そろばん', piggybank: 'ちょきんばこ',
+  hanger: 'はんがー', clothespin: 'せんたくばさみ', iron: 'あいろん', sewingmachine: 'みしん', knitting: 'あみもの', button: 'ぼたん', zipper: 'ちゃっく', pocket: 'ぽけっと',
+  necktie: 'ねくたい', kimono: 'きもの', yukata: 'ゆかた', apron: 'えぷろん', pajamas: 'ぱじゃま', swimsuit: 'みずぎ', sunglasses: 'さんぐらす', raincoat: 'れいんこーと',
+  wig: 'かつら', mustache: 'ひげ', perfume: 'こうすい', lipstick: 'くちべに', nail: 'つめ', ponytail: 'ぽにーてーる', afro: 'あふろ', muscle: 'きんにく',
+  footprint: 'あしあと', shadow: 'かげ', fingerprint: 'しもん', tapioca: 'たぴおか', yakitori: 'やきとり', oden: 'おでん', okonomiyaki: 'おこのみやき', yakisoba: 'やきそば',
+  tempura: 'てんぷら', natto: 'なっとう', umeboshi: 'うめぼし', tofu: 'とうふ', edamame: 'えだまめ', wasabi: 'わさび', ketchup: 'けちゃっぷ', mayonnaise: 'まよねーず',
+  salt: 'しお', sugar: 'さとう', butter: 'ばたー', salad: 'さらだ', soup: 'すーぷ', gratin: 'ぐらたん', cottoncandy: 'わたあめ', candyapple: 'りんごあめ',
+  crepe: 'くれーぷ', waffle: 'わっふる', marshmallow: 'ましゅまろ', jelly: 'ぜりー', yogurt: 'よーぐると', straw: 'すとろー', can: 'かんづめ', petbottle: 'ぺっとぼとる',
+  toothpick: 'つまようじ', cuttingboard: 'まないた', ricecooker: 'すいはんき', toaster: 'とーすたー', blender: 'みきさー', microwave: 'でんしれんじ', aircon: 'えあこん', kotatsu: 'こたつ',
+  futon: 'ふとん', pillow: 'まくら', tatami: 'たたみ', bonsai: 'ぼんさい', chandelier: 'しゃんでりあ', fireplace: 'だんろ', chimney: 'えんとつ', doghouse: 'いぬごや',
+  birdnest: 'とりのす', fishtank: 'すいそう', flowerpot: 'うえきばち', wateringcan: 'じょうろ', hose: 'ほーす', shovel: 'すこっぷ', tractor: 'とらくたー', crane: 'くれーんしゃ',
+  bulldozer: 'ぶるどーざー', dumptruck: 'だんぷかー', ropeway: 'ろーぷうぇい', monorail: 'ものれーる', locomotive: 'きかんしゃ', boat: 'ぼーと', stroller: 'べびーかー', trafficjam: 'じゅうたい',
+  flattire: 'ぱんく', seed: 'たね', compass: 'こんぱす', puzzle: 'ぱずる', screwdriver: 'どらいばー', needle: 'はり', kagamimochi: 'かがみもち',
+  moved: 'かんどう', happy: 'うれしい', sad: 'かなしい', anger: 'いかり', fun: 'たのしい', fear: 'こわい', surprise: 'びっくり', love: 'あい',
+  romance: 'こい', shy: 'はずかしい', lonely: 'さびしい', jealousy: 'しっと', nervous: 'きんちょう', relief: 'あんしん', regret: 'こうかい', frustrated: 'くやしい',
+  excited: 'わくわく', bored: 'ひま', sleepy: 'ねむい', hungry: 'はらぺこ', tired: 'つかれた', pain: 'いたい', itchy: 'かゆい', dizzy: 'めまい',
+  hope: 'きぼう', despair: 'ぜつぼう', dream: 'ゆめ', courage: 'ゆうき', kindness: 'やさしさ', thanks: 'かんしゃ', apology: 'ごめんなさい', trust: 'しんらい',
+  friendship: 'ゆうじょう', peace: 'へいわ', freedom: 'じゆう', justice: 'せいぎ', lucky: 'らっきー', unlucky: 'あんらっきー', fate: 'うんめい', miracle: 'きせき',
+  secret: 'ひみつ', lie: 'うそ', truth: 'しんじつ', promise: 'やくそく', memory: 'おもいで', nostalgia: 'なつかしい', farewell: 'おわかれ', reunion: 'さいかい',
+  betrayal: 'うらぎり', victory: 'しょうり', defeat: 'はいぼく', effort: 'どりょく', patience: 'がまん', growth: 'せいちょう', success: 'せいこう', failure: 'しっぱい',
+  challenge: 'ちょうせん', adventure: 'ぼうけん', danger: 'きけん', safety: 'あんぜん', mystery: 'なぞ', magic: 'まほう', power: 'ぱわー', weak: 'よわい',
+  speed: 'すぴーど', slow: 'おそい', heavy: 'おもい', lightweight: 'かるい', hot: 'あつい', cold: 'さむい', big: 'おおきい', small: 'ちいさい',
+  long: 'ながい', short: 'みじかい', high: 'たかい', deep: 'ふかい', bright: 'あかるい', dark: 'くらい', noisy: 'うるさい', quiet: 'しずか',
+  sweet: 'あまい', spicy: 'からい', sour: 'すっぱい', bitter: 'にがい', delicious: 'おいしい', smelly: 'くさい', soft: 'やわらかい', hard: 'かたい',
+  sticky: 'ねばねば', slippery: 'つるつる', sparkle: 'きらきら', time: 'じかん', past: 'かこ', future: 'みらい', eternity: 'えいえん', moment: 'いっしゅん',
+  morning: 'あさ', night: 'よる', spring: 'はる', summer: 'なつ', autumn: 'あき', winter: 'ふゆ', tomorrow: 'あした', holiday: 'やすみ',
+  weather: 'てんき', temperature: 'おんど', gravity: 'じゅうりょく', electricity: 'でんき', sound: 'おと', light: 'ひかり', air: 'くうき', smell: 'におい',
+  echo: 'やまびこ', music: 'おんがく', rhythm: 'りずむ', art: 'あーと', fashion: 'おしゃれ', cute: 'かわいい', cool: 'かっこいい', beautiful: 'きれい',
+  genius: 'てんさい', rich: 'おかねもち', poor: 'びんぼう', busy: 'いそがしい', lazy: 'なまけもの', diet: 'だいえっと', health: 'けんこう', illness: 'びょうき',
+  fever: 'ねつ', stress: 'すとれす', firstsight: 'ひとめぼれ', crush: 'かたおもい', heartbreak: 'しつれん', family: 'かぞく', friend: 'ともだち', rival: 'らいばる',
+  enemy: 'てき', ally: 'なかま', leader: 'りーだー', teamwork: 'ちーむわーく', fight: 'けんか', makeup: 'なかなおり', rule: 'るーる', reward: 'ごほうび',
+  free: 'むりょう', work: 'しごと', parttime: 'ばいと', overtime: 'ざんぎょう', salary: 'きゅうりょう', meeting: 'かいぎ', deadline: 'しめきり', interview: 'めんせつ',
+  pass: 'ごうかく', ranking: 'らんきんぐ', first: 'いちばん', last: 'びり', draw: 'ひきわけ', foul: 'はんそく', start: 'すたーと', goal: 'ごーる',
+  gameover: 'げーむおーばー', levelup: 'れべるあっぷ', bug: 'ばぐ', internet: 'いんたーねっと', virus: 'ういるす', password: 'ぱすわーど', news: 'にゅーす', rumor: 'うわさ',
+  ad: 'こうこく', trend: 'りゅうこう', world: 'せかい', country: 'くに', japan: 'にほん', city: 'とかい', countryside: 'いなか', hometown: 'ふるさと',
+  heaven: 'てんごく', hell: 'じごく', life: 'いのち', lifetime: 'じんせい', youth: 'せいしゅん', adult: 'おとな', child: 'こども', god: 'かみさま',
+  prayer: 'おいのり', wish: 'ねがい', curse: 'のろい', invisible: 'とうめい', infinity: 'むげん', zero: 'ぜろ', half: 'はんぶん', double: 'ばい',
+  perfectscore: 'ひゃくてん', math: 'さんすう', science: 'りか', history: 'れきし', english: 'えいご', language: 'ことば', name: 'なまえ', question: 'しつもん',
+  answer: 'こたえ', correct: 'せいかい', wrong: 'まちがい', idea: 'あいであ', imagination: 'そうぞう', commonsense: 'じょうしき', joke: 'じょうだん', pun: 'だじゃれ',
+  excuse: 'いいわけ', complaint: 'もんく', chaos: 'かおす', balance: 'ばらんす', opposite: 'はんたい', same: 'おなじ', different: 'ちがい', change: 'へんか',
+  evolution: 'しんか', extinction: 'ぜつめつ', recycle: 'りさいくる', eco: 'えこ', warming: 'おんだんか', savepower: 'せつでん', tax: 'ぜいきん', savings: 'ちょきん',
+  debt: 'しゃっきん',
+};
+const JA_ALT = {
+  cat: ['にゃんこ', 'ねこちゃん'], dog: ['わんこ', 'わんちゃん'], rabbit: ['うさちゃん', 'うさぎさん'], elephant: ['ぞうさん'], giraffe: ['きりんさん'], pig: ['ぶたさん', 'こぶた'],
+  fish: ['おさかな'], octopus: ['たこさん'], crab: ['かにさん'], penguin: ['ぺんぎんさん'], turtle: ['かめさん'], butterfly: ['ちょう', 'ちょうちょう', 'ちょうちょさん'],
+  chick: ['ひよこさん', 'ひよこちゃん'], onigiri: ['おむすび'], icecream: ['あいすくりーむ', 'そふとくりーむ'], donut: ['どーなっつ'], pizza: ['ぴっつぁ'], cherry: ['ちぇりー'],
+  car: ['じどうしゃ'], train: ['きしゃ', 'れっしゃ'], ship: ['おふね'], bicycle: ['ちゃり', 'ちゃりんこ'], bag: ['ばっぐ'], house: ['おうち', 'うち'],
+  castle: ['しろ'], mountain: ['おやま', 'ふじさん'], sun: ['おひさま'], moon: ['おつきさま', 'みかづき'], star: ['おほしさま', 'すたー'], lightning: ['いなずま', 'いなづま'],
+  ghost: ['ゆうれい', 'ごーすと'], flower: ['おはな'], tv: ['てれびじょん'], balloon: ['ばるーん'], letter: ['おてがみ', 'れたー'], key: ['きー'],
+  bear: ['くまさん'], monkey: ['おさる', 'おさるさん'], horse: ['おうま'], cow: ['うしさん'], frog: ['かえるさん'], bird: ['ことり'],
+  snail: ['でんでんむし'], bee: ['みつばち'], ant: ['ありさん'], stagbeetle: ['くわがたむし'], parrot: ['いんこ'], caterpillar: ['あおむし', 'けむし'],
+  shell: ['かい'], orange: ['おれんじ'], pineapple: ['ぱいん'], corn: ['こーん'], eggplant: ['なすび'], sweetpotato: ['やきいも'],
+  peanut: ['らっかせい'], bread: ['しょくぱん'], hamburger: ['ばーがー'], fries: ['ふらいどぽてと'], sushi: ['おすし'], curry: ['かれーらいす'],
+  dango: ['おだんご'], mochi: ['おもち'], chocolate: ['ちょこれーと'], candy: ['あめだま', 'ぺろぺろきゃんでぃ'], pancake: ['ぱんけーき'], milk: ['みるく'],
+  tea: ['りょくちゃ'], rice: ['らいす', 'しろごはん'], misosoup: ['おみそしる'], bento: ['べんとう'], sausage: ['ういんなー'], spaghetti: ['ぱすた'],
+  friedchicken: ['ふらいどちきん'], senbei: ['おせんべい'], helicopter: ['へり'], motorcycle: ['おーとばい'], airballoon: ['ねつききゅう'], skateboard: ['すけーとぼーど'],
+  door: ['とびら'], ruler: ['ものさし'], brush: ['えふで'], smartphone: ['すまーとふぉん', 'けいたい'], candle: ['きゃんどる'], ring: ['りんぐ'],
+  crown: ['かんむり'], tshirt: ['しゃつ'], boots: ['ぶーつ'], cup: ['かっぷ', 'まぐかっぷ'], pot: ['おなべ'], plate: ['さら'],
+  bath: ['ふろ', 'ばすたぶ'], hammer: ['かなづち', 'とんかち'], plushie: ['てでぃべあ'], drum: ['どらむ'], trumpet: ['らっぱ'], bell: ['べる'],
+  trophy: ['ゆうしょうかっぷ'], present: ['おくりもの'], stamp: ['すたんぷ'], money: ['こいん', 'かね'], magnifier: ['るーぺ'], trafficlight: ['しんごうき'],
+  vending: ['じはんき'], tower: ['とう'], clover: ['よつばのくろーばー'], leaf: ['このは'], rock: ['いわ'], fire: ['ひ', 'ふぁいやー'],
+  water: ['しずく', 'すいてき'], shootingstar: ['りゅうせい'], skeleton: ['どくろ'], princess: ['ひめ', 'ぷりんせす'], santa: ['さんたくろーす'], xmastree: ['つりー'],
+  doctor: ['いしゃ', 'どくたー'], nurse: ['かんごし'], police: ['おまわりさん', 'けいさつ'], teacher: ['きょうし'], chef: ['しぇふ', 'りょうりにん'], carpenter: ['だいくさん'],
+  painter: ['えかき'], magician: ['てじなし', 'てじな'], samurai: ['ぶし'], clown: ['どうけし'], hairdresser: ['とこや', 'りようし'], dentist: ['はいしゃさん'],
+  mailcarrier: ['ゆうびんや', 'はいたついん'], sumo: ['おすもうさん', 'りきし'], scientist: ['はかせ'], basketball: ['ばすけっとぼーる'], tabletennis: ['ぴんぽん'], swimming: ['およぐ'],
+  archery: ['あーちぇりー'], fishing: ['さかなつり'], climbing: ['とざん'], dance: ['おどり'], bungee: ['ばんじー'], papercrane: ['つる'],
+  sleep: ['ねむる', 'すいみん'], cry: ['なみだ'], laugh: ['えがお'], run: ['らんにんぐ', 'じょぎんぐ'], jump: ['とぶ'], hug: ['だっこ'],
+  kiss: ['ちゅー'], thumbsup: ['ぐっど'], tickle: ['こちょこちょ'], haircut: ['へあかっと'], shopping: ['おかいもの', 'しょっぴんぐ'], cooking: ['くっきんぐ'],
+  cleaning: ['おそうじ'], exam: ['しけん'], singing: ['うたう'], walk: ['おさんぽ'], wedding: ['けっこん', 'うぇでぃんぐ'], birthday: ['ばーすでー'],
+  travel: ['たび'], graduation: ['そつぎょう'], festival: ['まつり'], newyear: ['しょうがつ'], valentine: ['ばれんたいんでー'], hanami: ['はなみ'],
+  setsubun: ['まめまき'], sunset: ['ゆうひ'], sunrise: ['はつひので'], bakery: ['ぱんやさん', 'べーかりー'], flowershop: ['おはなやさん'], temple: ['てら'],
+  beach: ['びーち', 'うみべ'], museum: ['はくぶつかん'], construction: ['こうじ'], dragon: ['りゅう'], vampire: ['どらきゅら', 'ばんぱいあ'], knight: ['ないと'],
+  wand: ['つえ'], alarmclock: ['めざまし'], thermometer: ['おんどけい'], injection: ['ちゅうしゃき'], videogame: ['げーむき'], satellite: ['えいせい'],
+  bugnet: ['あみ'], backpack: ['りゅっくさっく'], suitcase: ['きゃりーけーす'], ticket: ['ちけっと'], dictionary: ['じてん'], zipper: ['ふぁすなー', 'じっぱー'],
+  raincoat: ['あまがっぱ'], lipstick: ['りっぷ'], nail: ['ねいる'], muscle: ['まっちょ'], cottoncandy: ['わたがし'], can: ['かん'],
+  shovel: ['しゃべる'], crane: ['くれーん'], dumptruck: ['だんぷ'], locomotive: ['えすえる'], boat: ['かぬー'],
+  moved: ['かんげき'], happy: ['よろこび'], sad: ['かなしみ'], anger: ['おこる', 'げきど'], fear: ['きょうふ'], surprise: ['おどろき', 'おどろく'],
+  love: ['あいじょう', 'らぶ'], romance: ['れんあい'], shy: ['てれる'], lonely: ['さみしい', 'こどく'], jealousy: ['やきもち'], nervous: ['どきどき'],
+  relief: ['ほっとする'], bored: ['たいくつ'], sleepy: ['ねむたい'], hungry: ['おなかすいた', 'くうふく'], tired: ['つかれ', 'ひろう'], pain: ['いたみ'],
+  hope: ['のぞみ'], kindness: ['やさしい', 'おもいやり'], thanks: ['ありがとう'], apology: ['ごめん', 'しゃざい'], lucky: ['こううん', 'うん'], unlucky: ['ふうん'],
+  secret: ['ないしょ'], truth: ['ほんとう'], memory: ['きおく'], farewell: ['わかれ', 'さようなら', 'ばいばい'], victory: ['かち', 'ゆうしょう'], defeat: ['まけ'],
+  effort: ['がんばる'], patience: ['にんたい'], failure: ['みす'], challenge: ['ちゃれんじ'], danger: ['あぶない'], mystery: ['ふしぎ', 'みすてりー'],
+  power: ['ちから', 'つよい'], speed: ['はやい', 'はやさ', 'そくど'], slow: ['ゆっくり'], heavy: ['おもさ'], hot: ['あつさ'], cold: ['つめたい', 'さむさ'],
+  big: ['でかい'], bright: ['まぶしい'], dark: ['やみ', 'くらやみ'], noisy: ['そうおん'], quiet: ['せいじゃく'], delicious: ['うまい'],
+  soft: ['ふわふわ'], sticky: ['べたべた'], slippery: ['すべる'], holiday: ['きゅうじつ'], smell: ['かおり'], echo: ['こだま'],
+  art: ['げいじゅつ'], fashion: ['ふぁっしょん'], beautiful: ['うつくしい'], lazy: ['だらだら'], ally: ['みかた'], teamwork: ['きょうりょく'],
+  free: ['ただ'], parttime: ['あるばいと'], first: ['いちい', 'なんばーわん'], last: ['どべ'], draw: ['どろー'], internet: ['ねっと'],
+  ad: ['しーえむ'], trend: ['ぶーむ', 'はやり'], japan: ['にっぽん'], city: ['まち'], life: ['せいめい'], god: ['かみ'],
+  prayer: ['いのり'], wish: ['おねがい', 'ねがいごと'], invisible: ['とうめいにんげん'], zero: ['れい'], perfectscore: ['まんてん'], math: ['すうがく'],
+  science: ['かがく'], language: ['げんご'], question: ['はてな', 'くえすちょん'], correct: ['あたり', 'まる'], wrong: ['はずれ', 'ばつ', 'ふせいかい'], idea: ['ひらめき'],
+  joke: ['ぎゃぐ'], complaint: ['くれーむ'], opposite: ['ぎゃく'], same: ['いっしょ'], different: ['ちがう'], warming: ['ちきゅうおんだんか'],
+  savepower: ['しょうえね'],
+};
+return { JA_WORDS, JA_ALT };
+})();
 // src/data/lang/ja.js
 __m["src/data/lang/ja.js"] = (function () {
+const { JA_WORDS, JA_ALT } = __m["src/data/lang/ja-words.js"];
 const JA = {
   name: 'にほんご',
   title: 'ギスるバトル',
@@ -1770,22 +1947,8 @@ const JA = {
   resetDone: 'セーブを消しました',
   creditsText: '字：端末の字\n音：コードで作った音\n絵：コードで描いた絵',
   rotate: '縦にしてね',
-  words: {
-    cat: 'ねこ', dog: 'いぬ', rabbit: 'うさぎ', elephant: 'ぞう', giraffe: 'きりん', pig: 'ぶた', fish: 'さかな', octopus: 'たこ', crab: 'かに', penguin: 'ぺんぎん',
-    snake: 'へび', turtle: 'かめ', butterfly: 'ちょうちょ', whale: 'くじら', chick: 'ひよこ', apple: 'りんご', watermelon: 'すいか', banana: 'ばなな', strawberry: 'いちご', carrot: 'にんじん',
-    onigiri: 'おにぎり', pudding: 'ぷりん', icecream: 'あいす', donut: 'どーなつ', mushroom: 'きのこ', pizza: 'ぴざ', friedegg: 'めだまやき', cherry: 'さくらんぼ', car: 'くるま', train: 'でんしゃ',
-    ship: 'ふね', airplane: 'ひこうき', rocket: 'ろけっと', bicycle: 'じてんしゃ', umbrella: 'かさ', scissors: 'はさみ', clock: 'とけい', glasses: 'めがね', pencil: 'えんぴつ', shoe: 'くつ',
-    hat: 'ぼうし', bag: 'かばん', house: 'いえ', castle: 'おしろ', mountain: 'やま', sun: 'たいよう', moon: 'つき', star: 'ほし', rainbow: 'にじ', snowman: 'ゆきだるま',
-    lightning: 'かみなり', ghost: 'おばけ', flower: 'はな', tree: 'き', cake: 'けーき', guitar: 'ぎたー', tv: 'てれび', balloon: 'ふうせん', letter: 'てがみ', key: 'かぎ',
-  },
-  alt: {
-    cat: ['にゃんこ', 'ねこちゃん'], dog: ['わんこ', 'わんちゃん'], rabbit: ['うさちゃん', 'うさぎさん'], elephant: ['ぞうさん'], giraffe: ['きりんさん'], pig: ['ぶたさん', 'こぶた'], fish: ['おさかな'],
-    octopus: ['たこさん'], crab: ['かにさん'], penguin: ['ぺんぎんさん'], turtle: ['かめさん'], butterfly: ['ちょう', 'ちょうちょう', 'ちょうちょさん'], chick: ['ひよこさん', 'ひよこちゃん'],
-    onigiri: ['おむすび'], icecream: ['あいすくりーむ', 'そふとくりーむ'], donut: ['どーなっつ'], pizza: ['ぴっつぁ'], cherry: ['ちぇりー'], car: ['じどうしゃ'], train: ['きしゃ', 'れっしゃ'],
-    ship: ['おふね'], bicycle: ['ちゃり', 'ちゃりんこ'], bag: ['ばっぐ'], house: ['おうち', 'うち'], castle: ['しろ'], mountain: ['おやま', 'ふじさん'], sun: ['おひさま'],
-    moon: ['おつきさま', 'みかづき'], star: ['おほしさま', 'すたー'], lightning: ['いなずま', 'いなづま'], ghost: ['ゆうれい', 'ごーすと'], flower: ['おはな'], tv: ['てれびじょん'],
-    balloon: ['ばるーん'], letter: ['おてがみ', 'れたー'], key: ['きー'],
-  },
+  words: JA_WORDS,
+  alt: JA_ALT,
 };
 return { JA };
 })();
@@ -1798,14 +1961,115 @@ return { LANGS, BASE_LANG };
 })();
 // src/data/words.js
 __m["src/data/words.js"] = (function () {
-const WORDS = [
-  'cat', 'dog', 'rabbit', 'elephant', 'giraffe', 'pig', 'fish', 'octopus', 'crab', 'penguin',
-  'snake', 'turtle', 'butterfly', 'whale', 'chick', 'apple', 'watermelon', 'banana', 'strawberry', 'carrot',
-  'onigiri', 'pudding', 'icecream', 'donut', 'mushroom', 'pizza', 'friedegg', 'cherry', 'car', 'train',
-  'ship', 'airplane', 'rocket', 'bicycle', 'umbrella', 'scissors', 'clock', 'glasses', 'pencil', 'shoe',
-  'hat', 'bag', 'house', 'castle', 'mountain', 'sun', 'moon', 'star', 'rainbow', 'snowman',
-  'lightning', 'ghost', 'flower', 'tree', 'cake', 'guitar', 'tv', 'balloon', 'letter', 'key',
+const BLOCKS = [
+  [1, [
+    'cat dog rabbit elephant giraffe pig fish octopus crab penguin',
+    'snake turtle butterfly whale chick apple watermelon banana strawberry carrot',
+    'onigiri pudding icecream donut mushroom pizza friedegg cherry car train',
+    'ship airplane rocket bicycle umbrella scissors clock glasses pencil shoe',
+    'hat bag house castle mountain sun moon star rainbow snowman',
+    'lightning ghost flower tree cake guitar tv balloon letter key',
+  ]],
+  [1, [
+    'lion tiger bear panda monkey horse cow sheep mouse frog',
+    'bird owl duck chicken squirrel fox raccoon deer koala kangaroo',
+    'hippo rhino zebra camel gorilla dolphin shark jellyfish squid shrimp',
+    'snail ladybug bee ant dragonfly beetle stagbeetle cicada hedgehog bat',
+    'crocodile dinosaur seal swan flamingo crow sparrow goldfish starfish hamster',
+    'goat wolf mole parrot caterpillar mantis grasshopper tadpole shell grape',
+    'orange peach pineapple lemon melon kiwi pear chestnut tomato corn',
+    'eggplant cucumber pumpkin potato sweetpotato onion radish broccoli greenpepper cabbage',
+    'bambooshoot peanut egg bread croissant hamburger hotdog fries sandwich sushi',
+    'ramen curry omurice takoyaki taiyaki dango mochi cookie chocolate candy',
+    'popcorn pancake shavedice parfait milk juice tea coffee rice misosoup',
+    'bento sausage cheese friedshrimp udon spaghetti steak friedchicken gyoza nikuman',
+    'senbei macaron honey bus taxi truck firetruck ambulance policecar shinkansen',
+    'helicopter motorcycle yacht submarine ufo airballoon tricycle excavator sled skateboard',
+    'unicycle chair desk bed door window stairs ladder book notebook',
+    'eraser ruler crayon brush schoolbag telephone smartphone computer camera lightbulb',
+    'candle flashlight battery magnet ring necklace crown ribbon tshirt pants',
+    'skirt sock glove scarf boots sandal cup spoon fork kitchenknife',
+    'fryingpan pot kettle plate toothbrush soap towel bath toilet broom',
+    'bucket hammer saw ball racket baseballbat spinningtop dice plushie doll',
+    'robot yoyo kendama slide swing seesaw jumprope drum piano trumpet',
+    'bell microphone headphones tent flag trophy medal present stamp money',
+    'wallet treasure map telescope magnifier globe calendar mirror comb uchiwa',
+    'electricfan vacuum washer fridge trashcan mailbox trafficlight vending bench fountain',
+    'lighthouse windmill bridge tower pyramid igloo tunnel swimring cloud rain',
+    'snow river sea island volcano waterfall tulip sunflower rose sakura',
+    'cactus bamboo pinecone acorn clover leaf mapleleaf dandelion morningglory rock',
+    'fire water earth saturn shootingstar eye ear mouth hand foot',
+    'tooth heart skeleton bone baby king princess ninja witch angel',
+    'devil mermaid santa alien scarecrow daruma xmastree koinobori fireworks lantern',
+    'windchime teruteru',
+  ]],
+  [2, [
+    'doctor nurse police firefighter teacher chef astronaut pilot fisherman carpenter',
+    'painter singer idol magician detective pirate samurai cowboy clown hairdresser',
+    'dentist referee conductor photographer mailcarrier sumo scientist soccer baseball basketball',
+    'tennis tabletennis volleyball swimming skiing skating surfing boxing judo karate',
+    'kendo archery golf bowling fishing camping climbing marathon relay tugofwar',
+    'dodgeball gymnastics ballet dance yoga horseriding diving skydiving bungee hideandseek',
+    'tag janken armwrestling karaoke picnic barbecue suikawari snowballfight kiteflying bubbles',
+    'origami papercrane ayatori sleep yawn sneeze hiccup cry laugh run',
+    'jump handshake clap hug kiss wink bow cheers highfive peacesign',
+    'thumbsup whistle pushup handstand somersault piggyback tickle toothbrushing handwash haircut',
+    'shopping cooking cleaning laundry reading studying homework exam singing oversleep',
+    'walk moving transform wedding birthday travel date proposal graduation entrance',
+    'sportsday festival newyear christmas halloween valentine hanami tanabata setsubun bonodori',
+    'hatsumode summervacation fieldtrip schooltrip rainyseason typhoon earthquake tornado wind sunset',
+    'sunrise aurora eclipse starrysky milkyway icicle bonfire school hospital park',
+    'zoo aquarium themepark library station airport convenience supermarket restaurant bakery',
+    'flowershop shrine temple onsen beach pool farm desert jungle cave',
+    'space southpole hauntedhouse ferriswheel coaster carousel cinema museum policebox postoffice',
+    'bank factory construction parking crosswalk railcrossing escalator elevator secretbase ricefield',
+    'field spiderweb seahorse peacock firefly unicorn dragon kappa tengu oni',
+    'vampire zombie mummy werewolf fairy wizard hero knight timemachine wand',
+    'crystalball hourglass alarmclock thermometer stethoscope injection bandaid mask medicine xray',
+    'wheelchair microscope calculator keyboard pcmouse remote videogame speaker radio record',
+    'drone satellite parachute fishingrod bugnet bugcage binoculars sleepingbag backpack suitcase',
+    'passport ticket receipt shoppingcart register barcode newspaper magazine dictionary comic',
+    'picturebook diary blackboard schoollunch abacus piggybank hanger clothespin iron sewingmachine',
+    'knitting button zipper pocket necktie kimono yukata apron pajamas swimsuit',
+    'sunglasses raincoat wig mustache perfume lipstick nail ponytail afro muscle',
+    'footprint shadow fingerprint tapioca yakitori oden okonomiyaki yakisoba tempura natto',
+    'umeboshi tofu edamame wasabi ketchup mayonnaise salt sugar butter salad',
+    'soup gratin cottoncandy candyapple crepe waffle marshmallow jelly yogurt straw',
+    'can petbottle toothpick cuttingboard ricecooker toaster blender microwave aircon kotatsu',
+    'futon pillow tatami bonsai chandelier fireplace chimney doghouse birdnest fishtank',
+    'flowerpot wateringcan hose shovel tractor crane bulldozer dumptruck ropeway monorail',
+    'locomotive boat stroller trafficjam flattire seed compass puzzle screwdriver needle',
+    'kagamimochi',
+  ]],
+  [3, [
+    'moved happy sad anger fun fear surprise love romance shy',
+    'lonely jealousy nervous relief regret frustrated excited bored sleepy hungry',
+    'tired pain itchy dizzy hope despair dream courage kindness thanks',
+    'apology trust friendship peace freedom justice lucky unlucky fate miracle',
+    'secret lie truth promise memory nostalgia farewell reunion betrayal victory',
+    'defeat effort patience growth success failure challenge adventure danger safety',
+    'mystery magic power weak speed slow heavy lightweight hot cold',
+    'big small long short high deep bright dark noisy quiet',
+    'sweet spicy sour bitter delicious smelly soft hard sticky slippery',
+    'sparkle time past future eternity moment morning night spring summer',
+    'autumn winter tomorrow holiday weather temperature gravity electricity sound light',
+    'air smell echo music rhythm art fashion cute cool beautiful',
+    'genius rich poor busy lazy diet health illness fever stress',
+    'firstsight crush heartbreak family friend rival enemy ally leader teamwork',
+    'fight makeup rule reward free work parttime overtime salary meeting',
+    'deadline interview pass ranking first last draw foul start goal',
+    'gameover levelup bug internet virus password news rumor ad trend',
+    'world country japan city countryside hometown heaven hell life lifetime',
+    'youth adult child god prayer wish curse invisible infinity zero',
+    'half double perfectscore math science history english language name question',
+    'answer correct wrong idea imagination commonsense joke pun excuse complaint',
+    'chaos balance opposite same different change evolution extinction recycle eco',
+    'warming savepower tax savings debt',
+  ]],
 ];
+const split = (b) => b[1].join(' ').split(' ');
+const WORDS = BLOCKS.flatMap(split);
+const WORD_LV = BLOCKS.flatMap((b) => split(b).map(() => b[0]));   // お題の番号 → 段
 const SAMPLES = {
   house: '110 135 240 34 370 135 110 135 145 135 145 265 335 265 335 135|212 265 212 188 268 188 268 265',
   star: '240 19 278 110 382 110 300 172 329 269 240 210 151 269 180 172 98 110 202 110 240 19',
@@ -1816,7 +2080,7 @@ const SAMPLES = {
   mountain: '45 245 204 44 370 245 45 245|152 112 187 142 214 106 236 139 268 122',
   cat: '125 130 130 40 192 90 288 90 350 40 355 130 368 194 320 245 240 262 160 245 112 194 125 130|182 151 186 151|294 151 298 151|220 193 240 206 260 193|150 184 64 164|330 184 416 164',
 };
-return { WORDS, SAMPLES };
+return { WORDS, WORD_LV, SAMPLES };
 })();
 // src/game/i18n.js
 __m["src/game/i18n.js"] = (function () {
@@ -1863,7 +2127,7 @@ return { pickLang, initLang, lang, fill, t, wordName, applyText };
 // src/data/net.js
 __m["src/data/net.js"] = (function () {
 const NET = {
-  ver: 'k8',
+  ver: 'k9',
   api: 'https://kakiate-api.juice-juice-0402.workers.dev',   // 部屋のサーバー（server/）。このページ自体がそこから出ているときは、同じ所を使う
   sendMs: 2000,        // 絵を送る間（約2秒ごと＝12/24 しょーくん「反映が少し遅い気がするから2秒くらいに」。はじめは5秒）
   firstMs: 1000,       // 描きはじめてから、はじめの絵を送るまで（点のような絵が届かないように）
@@ -2058,6 +2322,7 @@ __m["src/rules/match.js"] = (function () {
 const { newIce, scoreIce, ICE } = __m["src/rules/hockey.js"];
 const { applyArt } = __m["src/rules/art-sync.js"];
 const { readAnswer, soundKey, wordOf, hintOf } = __m["src/rules/answer.js"];
+const { WORDS, WORD_LV } = __m["src/data/words.js"];
 const MATCH_V = 4;   // 試合の形の版（サーバーに残っている古い形の部屋は閉じる）
 const RULE = {
   hockey: ICE,
@@ -2065,7 +2330,8 @@ const RULE = {
   idleGraceMs: 30e3,     // 確認後の猶予
   rounds: 5,          // セットの数
   leadMs: 3000,       // 1セット目だけ、始まる前の「よーい」
-  words: 60,          // お題の数（WORDS と同じ）
+  roundLv: [1, 1, 2, 2, 3],   // セットごとのお題の段（1＝見てすぐ描ける・2＝動きや場所・3＝気持ちや概念。2人は同じ段）
+  words: WORDS.length,   // お題の数
   W: 480, H: 300, colors: 6,   // 絵の大きさ・色の数（5 は消しゴム）
   firstInk: 55, inkLine: 10,       // 「描いた」と数える目安（ここから相手が答えられる）
   maxLines: 360, maxNums: 8000,   // 1枚の絵の線の数と、数字の数の上限
@@ -2106,8 +2372,8 @@ function inkOf(lines, measure = true) {
   }
   return n;
 }
-function newMatch(rand) {
-  return { v: MATCH_V, phase: 'wait', round: 0, hint: 0, deck: shuffle(range(RULE.words), rand), begin: 0, end: 0,
+function newMatch(rand, used = []) {
+  return { v: MATCH_V, phase: 'wait', round: 0, hint: 0, deck: [], used: used.slice(), begin: 0, end: 0,
     players: [], art: [[], []], history: [], gallery: [], loser: null,
     ready: [false, false], voted: [false, false], again: [false, false], gone: [false, false], off: [0, 0], fin: [false, false], finAt: 0 };
 }
@@ -2116,8 +2382,20 @@ function beginGame(M, t, rand, mode) {
   M.phase = 'hockey'; M.begin = t; M.ice = newIce(t, rand);
   M.deck = [];
 }
+function dealWords(rand, used = []) {
+  const set = new Set(used), deck = [];
+  for (let r = 0; r < RULE.rounds; r++) {
+    const lv = RULE.roundLv[r] || 1;
+    const all = range(RULE.words).filter((w) => WORD_LV[w] === lv && !deck.includes(w));
+    let pool = all.filter((w) => !set.has(w));
+    if (pool.length < 2) { for (const w of all) set.delete(w); pool = all; }
+    for (const w of shuffle(pool, rand).slice(0, 2)) { set.add(w); deck.push(w); }
+  }
+  return { deck, used: [...set] };
+}
 function startRound(M, t, rand) {
   M.round++;
+  if (M.round === 1 && !M.deck.length) Object.assign(M, dealWords(rand, M.used));
   M.phase = 'play';
   M.begin = t + (M.round === 1 ? RULE.leadMs : 0);
   M.end = 0;
@@ -2275,7 +2553,7 @@ function again(M, i, t, rand) {
   M.again[i] = true;
   if (!(M.again[0] && M.again[1])) return 'wait';
   const off = M.off;
-  Object.assign(M, newMatch(rand), { off });
+  Object.assign(M, newMatch(rand, M.used), { off });
   delete M.swap;
   beginGame(M, t, rand, M.ice ? 'hockey' : 'draw');
   return 'start';
@@ -2304,7 +2582,7 @@ function view(M, i, t) {
     reveal: !!M.reveal?.[i], peerReveal: !!M.reveal?.[1-i],
     history: M.history, loser: M.loser, ready: !!M.ready[i], peerReady: !!M.ready[1 - i], again: !!M.again[i], peerAgain: !!M.again[1 - i], peerGone: !!M.gone[1 - i] };
 }
-return { MATCH_V, RULE, shuffle, inkOf, newMatch, beginGame, startRound, finishRound, reveal, advance, tick, nextWake, setOnline, draw, finalArt, answer, vote, again, forfeit, walkout, view };
+return { MATCH_V, RULE, shuffle, inkOf, newMatch, beginGame, dealWords, startRound, finishRound, reveal, advance, tick, nextWake, setOnline, draw, finalArt, answer, vote, again, forfeit, walkout, view };
 })();
 // src/data/game.js
 __m["src/data/game.js"] = (function () {
@@ -2316,7 +2594,7 @@ return { PEN, SOLO, STAGE };
 // src/game/solo.js
 __m["src/game/solo.js"] = (function () {
 const { RULE, shuffle, newMatch, startRound, finishRound, finalArt, tick, draw, answer, advance, view } = __m["src/rules/match.js"];
-const { WORDS, SAMPLES } = __m["src/data/words.js"];
+const { WORDS, WORD_LV, SAMPLES } = __m["src/data/words.js"];
 const { SOLO } = __m["src/data/game.js"];
 function partial(lines, frac) {
   const total = lines.reduce((n, l) => n + (l.length - 1) / 2, 0);
@@ -2337,7 +2615,8 @@ function sampleLines(wordIndex) {
 function makeSolo(cb, { rand = Math.random, now = Date.now } = {}) {
   const M = newMatch(rand);
   const keys = shuffle(Object.keys(SAMPLES), rand).slice(0, RULE.rounds);
-  const mine = shuffle(WORDS.map((w, i) => i).filter((i) => !SAMPLES[WORDS[i]]), rand);
+  const rest = shuffle(WORDS.map((w, i) => i).filter((i) => !SAMPLES[WORDS[i]]), rand);
+  const mine = RULE.roundLv.map((lv) => rest.splice(rest.findIndex((i) => WORD_LV[i] === lv), 1)[0]);   // 自分のお題も、セットごとの段から
   M.deck = keys.flatMap((k, n) => [mine[n], WORDS.indexOf(k)]);   // 自分のお題・見本のお題 の順
   let shown = -1;
   const emit = () => cb.view({ ...view(M, 0, now()), solo: true });

@@ -1,9 +1,9 @@
 // 対戦のきまり（src/rules/match.js）。GPT の試作の rules.mjs の境界の確かめを移して、足した
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RULE, inkOf, newMatch, startRound, finishRound, finalArt, tick, reveal, advance, nextWake, setOnline, draw, answer, vote, again, forfeit, walkout, view } from '../src/rules/match.js';
+import { RULE, inkOf, dealWords, newMatch, startRound, finishRound, finalArt, tick, reveal, advance, nextWake, setOnline, draw, answer, vote, again, forfeit, walkout, view } from '../src/rules/match.js';
 import { readAnswer, soundKey, wordOf, answerText, hintOf } from '../src/rules/answer.js';
-import { WORDS, SAMPLES } from '../src/data/words.js';
+import { WORDS, WORD_LV, SAMPLES } from '../src/data/words.js';
 import { LANGS } from '../src/data/lang/index.js';
 
 const seq = (s = 1) => () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x80000000; };
@@ -38,7 +38,7 @@ test('答えの字：カタカナ・半角・空白はそろえる／漢字・�
 test('答えの字：のばす音のゆれと別の言い方も正解・表にない言葉は -1', () => {
   const at = (id) => WORDS.indexOf(id);
   for (const [x, id] of [['けえき', 'cake'], ['ケーキ', 'cake'], ['たいよー', 'sun'], ['おひさま', 'sun'], ['とけー', 'clock'], ['ひこーき', 'airplane'], ['どうなつ', 'donut'], ['チャリ', 'bicycle'], ['ふーせん', 'balloon'], ['き', 'tree']]) assert.equal(wordOf(readAnswer(x)), at(id), x);
-  assert.equal(wordOf(readAnswer('ばいおりん')), -1);
+  for (const x of ['ばいおりん', 'ひみつのことば', 'ぽぽちのえ']) assert.equal(wordOf(readAnswer(x)), -1, x);   // 確かめの道具が「表にない言葉」として使う字（お題に足さない）
   assert.equal(soundKey('こーひー'), soundKey('こうひい'));
 });
 
@@ -307,4 +307,52 @@ test('次の目ざましは部屋の期限とヒントの早い方。練習は�
   assert.equal(nextWake(M), Infinity);
   assert.equal(RULE.maxLines, 360);
   assert.equal(RULE.maxNums, 8000);
+});
+
+test('お題の段：どのお題にも段がある・見本の絵は段1・どの段も1試合ぶんより多い', () => {
+  assert.equal(WORD_LV.length, WORDS.length);
+  assert.equal(RULE.roundLv.length, RULE.rounds);
+  for (const lv of WORD_LV) assert.ok([1, 2, 3].includes(lv));
+  for (const k of Object.keys(SAMPLES)) assert.equal(WORD_LV[WORDS.indexOf(k)], 1, k);
+  for (const lv of new Set(RULE.roundLv)) {
+    const need = RULE.roundLv.filter((x) => x === lv).length * 2;
+    assert.ok(WORD_LV.filter((x) => x === lv).length >= need * 2, '段' + lv);
+  }
+  WORDS.slice(0, 60).forEach((id, w) => assert.equal(WORD_LV[w], 1, id));   // はじめの60は番号も段もそのまま
+  assert.equal(WORDS[0], 'cat'); assert.equal(WORDS[59], 'key');
+});
+
+test('お題をくばる：セットごとの段から2つずつ・同じ部屋では出しきるまで かぶらない', () => {
+  const rand = seq(11);
+  let used = [];
+  const seenLv = { 1: new Set(), 2: new Set(), 3: new Set() };
+  const total = (lv) => WORD_LV.filter((x) => x === lv).length;
+  for (let n = 0; n < 40; n++) {
+    const d = dealWords(rand, used);
+    assert.equal(d.deck.length, RULE.rounds * 2);
+    assert.equal(new Set(d.deck).size, d.deck.length);
+    d.deck.forEach((w, k) => {
+      const lv = RULE.roundLv[Math.floor(k / 2)];
+      assert.equal(WORD_LV[w], lv);
+      if (seenLv[lv].has(w)) { assert.ok(seenLv[lv].size >= total(lv) - 1, `段${lv} は出しきる前にかぶった`); seenLv[lv].clear(); }
+      seenLv[lv].add(w);
+    });
+    used = d.used;
+    assert.ok(used.length <= WORDS.length);
+  }
+});
+
+test('もう一度：前の試合のお題は出ない・ホッケーではお題をくばらない', () => {
+  const { M, rand } = init(0);
+  const first = M.used.slice();
+  assert.equal(first.length, RULE.rounds * 2);
+  M.phase = 'done'; M.deck = [];
+  assert.equal(again(M, 0, 5000, rand), 'wait');
+  assert.equal(again(M, 1, 5000, rand), 'start');
+  assert.equal(M.round, 1);
+  assert.equal(M.used.length, RULE.rounds * 4);
+  for (const w of [...M.deck, ...M.players.map((p) => p.word)]) assert.ok(!first.includes(w));
+  const H = newMatch(rand, first);
+  assert.deepEqual(H.deck, []);
+  assert.deepEqual(H.used, first);
 });

@@ -126,7 +126,7 @@ await b.until((c) => c.s.miss === 1, 3000, 'まちがい');
 await a.until((c) => c.s.peerTries.length === 1, 3000, '相手のまちがいが見える');
 assert.deepEqual(a.s.peerTries, [wrongW]); assert.deepEqual(b.s.said, [wrong]);
 await sleep(1100);   // 1秒に20通までの守りをまたぐ
-b.tx({ t: 'ans', r: 1, x: 'ひみつのことば' }); b.tx({ t: 'ans', r: 1, x: 'ヒミツノコトバ' }); b.tx({ t: 'ans', r: 1, x: 'ぴあの' });
+b.tx({ t: 'ans', r: 1, x: 'ひみつのことば' }); b.tx({ t: 'ans', r: 1, x: 'ヒミツノコトバ' }); b.tx({ t: 'ans', r: 1, x: 'ぽぽちのえ' });
 await b.until((c) => c.s.miss === 3 && c.s.lock > 1000, 3000, '3回目のまちがいで待ち');
 await a.until((c) => c.s.peerTries.length === 3, 3000);
 assert.deepEqual(a.s.peerTries, [wrongW, -1, -1]); assert.equal(JSON.stringify(a.s).includes('ひみつ'), false);
@@ -137,7 +137,7 @@ ok('字の答え：同じ言葉の連打は1回・かなでない字は数えな
 b.close(); await a.until((c) => c.room.on[1] === false, 3000, '相手が切れた');
 const b2 = await new Client(code, key('b')).open();
 await b2.until((c) => c.s && c.art && c.room, 3000, '入り直し');
-assert.equal(b2.s.round, 1); assert.equal(b2.s.miss, 3); assert.deepEqual(b2.s.said, [wrong, 'ひみつのことば', 'ぴあの']); assert.deepEqual(b2.art, MORE); assert.deepEqual(b2.mine, []);
+assert.equal(b2.s.round, 1); assert.equal(b2.s.miss, 3); assert.deepEqual(b2.s.said, [wrong, 'ひみつのことば', 'ぽぽちのえ']); assert.deepEqual(b2.art, MORE); assert.deepEqual(b2.mine, []);
 await a.until((c) => c.room.on[1] === true);
 b = b2;
 ok('切れても同じ席にもどれる（絵とまちがいも もどる）');
