@@ -45,7 +45,7 @@ jobs:
       - name: 部屋のサーバーを手元で動かす（対戦の確かめ用）
         run: |
           cd server && npm ci && npm run public
-          (npx wrangler dev --port 8799 --ip 127.0.0.1 > ../tools/out/wrangler.log 2>&1 &)
+          (npx wrangler dev --port 8799 --ip 127.0.0.1 --var ADMIN_KEY:devkey > ../tools/out/wrangler.log 2>&1 &)
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8799/v1/health && break; sleep 2; done
       - name: 部屋の確かめ（2つのつなぎで1試合・切断と復帰・連打）
         run: node tools/roomtest.mjs

@@ -6,7 +6,7 @@
 ## 持ち場（さわっている所・1行ずつ足す。終わったら自分の行を消す）
 | だれ | 何 | さわるファイル | 枝・PR | いつから |
 |---|---|---|---|---|
-| Claude | 絵が届く間を2秒に・デバッグの直し | src/rules・src/game・server・tools | claude/debug | 12/24 |
+| Claude | 通報とブロック・部屋を作る回数の上限 | server・src/game・src/rules・tools | claude/report | 12/24 |
 
 ## 受けわたし（次の人へ・1行ずつ足す）
 - 12/24 Claude：GPT の試作（public/game.js）のきまりは src/rules/match.js に移した。変えた所は docs/MAP.md の「試作から変えた所」

@@ -1,7 +1,7 @@
 // 対戦のきまり（src/rules/match.js）。GPT の試作の rules.mjs の境界の確かめを移して、足した
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RULE, inkOf, newMatch, startRound, finishRound, finalArt, tick, nextWake, setOnline, draw, answer, vote, again, forfeit, view } from '../src/rules/match.js';
+import { RULE, inkOf, newMatch, startRound, finishRound, finalArt, tick, nextWake, setOnline, draw, answer, vote, again, forfeit, walkout, view } from '../src/rules/match.js';
 import { WORDS, SAMPLES } from '../src/data/words.js';
 
 const seq = (s = 1) => () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x80000000; };
@@ -202,4 +202,15 @@ test('さいごの絵：セットが終わって2秒までに1回だけ・点は
   assert.equal(finalArt(M, 1, 1, more, b + 3000 + RULE.finMs + 1), false);   // おそすぎ
   assert.deepEqual(M.gallery[0], [more, LINE]);
   assert.deepEqual(M.score, score);
+});
+
+test('通報して出る：その場で終わり・勝ち負けなし・とちゅうのセットの点は入らない・もう一度はできない', () => {
+  const { M, rand, b } = init();
+  draw(M, 0, LINE, b + 100); draw(M, 1, LINE, b + 100);
+  answer(M, 0, M.players[1].word, b + 2000);
+  walkout(M, 0, b + 3000);
+  assert.equal(M.phase, 'done'); assert.equal(M.loser, null); assert.deepEqual(M.score, [0, 0]); assert.equal(M.history.length, 0);
+  assert.equal(view(M, 1, b + 3000).peerGone, true);
+  assert.equal(again(M, 1, b + 4000, rand), null);
+  assert.equal(tick(M, b + 99999, rand), false);
 });

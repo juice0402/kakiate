@@ -26,5 +26,6 @@ export const OPT_SHAPE = {
   mute: bool(false),
   bgm: int(0, 100, 60),
   se: int(0, 100, 80),
+  seat: str(64, ''),                     // 席の合鍵（この端末のしるし。「最初から」でも変えない＝ブロックがはずれないように）
   lang: str(12, ''),                     // 言語（''＝端末の言語）
 };

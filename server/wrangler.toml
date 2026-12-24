@@ -13,6 +13,15 @@ run_worker_first = ["/v1/*"]
 name = "ROOM"
 class_name = "Room"
 
+[[durable_objects.bindings]]
+name = "GUARD"
+class_name = "Guard"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Room"]
+
+# 見張り番（通報・ブロック・部屋を作る回数）。管理の合言葉は Worker の秘密 ADMIN_KEY（入れるまで管理の入口は閉じている）
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Guard"]

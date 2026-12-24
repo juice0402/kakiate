@@ -1,7 +1,7 @@
 // 部屋のきまり（server/src/logic.js）と招待コード（src/rules/code.js）
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newRoom, join, drop, roomView, stale, LIMIT } from '../server/src/logic.js';
+import { newRoom, join, drop, report, roomView, stale, LIMIT } from '../server/src/logic.js';
 import { CODE_LEN, CODE_CHARS, makeCode, cleanCode, validCode } from '../src/rules/code.js';
 import { RULE, tick } from '../src/rules/match.js';
 
@@ -91,4 +91,20 @@ test('だれもいないまま15分で片づける', () => {
   drop(R, 0, 1000);
   assert.equal(stale(R, 1000 + LIMIT.idleMs), false);
   assert.equal(stale(R, 1000 + LIMIT.idleMs + 1), true);
+});
+
+test('通報：試合が終わる・通報した席にはもどれない・1つの席から1回・合鍵のハッシュを席に持つ', () => {
+  const rand = seq(5), R = newRoom('ABCDE', 0);
+  join(R, { key: KA, ver: V, h: 'ha' }, 10, rand);
+  assert.equal(report(R, 0, 15), false);   // 試合の前は通報できない
+  join(R, { key: KB, ver: V, h: 'hb' }, 20, rand);
+  assert.deepEqual(R.seats.map((s) => s.h), ['ha', 'hb']);
+  assert.equal(report(R, 1, 5000), true);
+  assert.equal(R.M.phase, 'done'); assert.equal(R.M.loser, null); assert.deepEqual(R.M.gone, [false, true]);
+  assert.equal(report(R, 1, 5100), false);
+  assert.deepEqual(join(R, { key: KB, ver: V, h: 'hb' }, 6000, rand), { err: 'none' });
+  assert.equal(R.closed, false);
+  assert.ok(!JSON.stringify(roomView(R, 0)).includes('hb'));
+  drop(R, 0, 7000, true);
+  assert.equal(R.closed, true);
 });

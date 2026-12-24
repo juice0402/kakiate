@@ -193,6 +193,13 @@ export function forfeit(M, i, t) {
   else if (M.phase === 'judge') { M.phase = 'done'; M.end = t; }
 }
 
+// 通報して出る：試合をその場で終わりにする（勝ち負けはつけない・とちゅうのセットの点は入らない）
+export function walkout(M, i, t) {
+  if (M.gone[i]) return;
+  M.gone[i] = true;
+  if (M.phase !== 'done') { M.phase = 'done'; M.end = t; }
+}
+
 // 席 i の人に見せる形（相手のお題は、セットが終わるまで出さない）
 export function view(M, i, t) {
   const p = M.players[i] || {}, q = M.players[1 - i] || {};

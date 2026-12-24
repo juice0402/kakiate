@@ -3,14 +3,15 @@
 // つながっているかは ping で見る：'{"t":"ping"}' には部屋を起こさずに自動で返事（setWebSocketAutoResponse）。その時刻と入った時刻で「さいごに便りが来た時」を知る
 // 保存は3つに分ける（毎回ぜんぶ書かない）：room＝部屋と試合の数字／art＝いまのセットの絵／gal＝終わったセットの絵
 import { tick, nextWake, draw, finalArt, answer, vote, again, view } from '../../src/rules/match.js';
-import { newRoom, join, drop, roomView, stale, empty, LIMIT } from './logic.js';
+import { newRoom, join, drop, report, roomView, stale, empty, LIMIT } from './logic.js';
+import { hash } from './hash.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } });
 const ERR = ['key', 'ver', 'full', 'none'];
 
 export class Room {
-  constructor(state) {
-    this.state = state; this.room = null; this.rate = new WeakMap();
+  constructor(state, env) {
+    this.state = state; this.env = env; this.room = null; this.rate = new WeakMap();
     state.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}'));
     state.blockConcurrencyWhile(async () => {
       const m = await state.storage.get(['room', 'art', 'gal']);
@@ -23,6 +24,12 @@ export class Room {
     if (M && what !== 'core') puts.art = M.art;
     if (M && what === 'all') puts.gal = M.gallery;
     return this.state.storage.put(puts);
+  }
+  // 見張り番（通報・ブロック）にきく。答えないときは null
+  ask(path, body) {
+    const g = this.env && this.env.GUARD;
+    if (!g) return Promise.resolve(null);
+    return g.get(g.idFromName('guard')).fetch(`https://guard${path}`, { method: 'POST', body: JSON.stringify(body) }).then((r) => r.json()).catch(() => null);
   }
   seatOf(ws) { const a = ws.deserializeAttachment(); return a ? a.seat : -1; }
   socks(seat) { return this.state.getWebSockets().filter((w) => (seat == null ? this.seatOf(w) >= 0 : this.seatOf(w) === seat)); }
@@ -120,8 +127,15 @@ export class Room {
 
     if (m.t === 'hello') {
       if (seat !== -1) return;
+      // はじめて入る人：先にいる人とブロックの間がらなら入れない（「いっぱい」と同じ知らせ）
+      const h = typeof m.key === 'string' ? await hash(m.key) : '';
+      const other = R.seats.find((s) => s && s.h && s.h !== h);
+      if (other && !R.seats.some((s) => s && s.key === m.key)) {
+        const q = await this.ask('/blocked', { a: h, b: other.h });
+        if (q && q.blocked) { this.send(ws, { t: 'err', err: 'full' }); try { ws.close(4002, 'full'); } catch { /* もう閉じている */ } return; }
+      }
       const hist = R.M ? R.M.history.length : 0;
-      const r = join(R, m, now, Math.random);
+      const r = join(R, { key: m.key, ver: m.ver, h }, now, Math.random);
       if (r.err) { this.send(ws, { t: 'err', err: r.err }); try { ws.close(4000 + ERR.indexOf(r.err), r.err); } catch { /* もう閉じている */ } return; }
       for (const old of this.socks(r.seat)) { this.retire(old); try { old.close(4009, 'moved'); } catch { /* もう閉じている */ } }   // 同じ席の古いつなぎは切る
       ws.serializeAttachment({ seat: r.seat, at: now });
@@ -148,6 +162,21 @@ export class Room {
     }
     const M = R.M;
     if (!M) return;
+    if (m.t === 'report') {   // 通報：相手の絵だけを見張り番に残し、2人をブロックにして、試合を終える。通報した人はここで部屋を出る
+      const me = R.seats[seat], peer = R.seats[1 - seat];
+      if (!me || !peer || me.told) { this.send(ws, { t: 'reported' }); return; }
+      const art = { now: M.art[1 - seat], word: M.players[1 - seat] ? M.players[1 - seat].word : null,
+        sets: M.gallery.map((g, k) => ({ word: M.history[k] ? M.history[k].words[1 - seat] : null, lines: g[1 - seat] })) };
+      await this.ask('/report', { code: R.code, by: me.h, who: peer.h, round: M.round, art });
+      const hist0 = M.history.length;
+      report(R, seat, Date.now());
+      this.send(ws, { t: 'reported' });
+      this.retire(ws);
+      try { ws.close(1000, 'report'); } catch { /* もう閉じている */ }
+      this.castRoom();
+      await this.after(Date.now(), hist0);
+      return;
+    }
     const hist = M.history.length, round = M.round;
     let changed = false, what = 'core';
     if (m.t === 'draw' && m.r === M.round) {

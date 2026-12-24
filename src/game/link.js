@@ -1,6 +1,6 @@
 // 部屋とのつなぎ（WebSocket）。切れたらつなぎ直す（同じ合鍵で同じ席にもどる）。便りの形は server/src/room.js と同じ
 // 受ける：room（部屋のようす）・s（試合の見せる形）・art（相手の絵：足した線だけ。入り直したときは full と自分の mine）・gal（作品）・err
-// 送る：hello・ping・draw（絵まるごと・約2秒ごと）・fin（セットの終わりの絵）・ans・vote・again・leave
+// 送る：hello・ping・draw（絵まるごと・約2秒ごと）・fin（セットの終わりの絵）・ans・vote・again・leave・report（通報。返事は reported）
 import { NET } from '../data/net.js';
 import { note } from '../core/log.js';
 
@@ -22,24 +22,26 @@ export function inviteUrl(code) {
   return `${web ? location.origin + location.pathname : `${NET.api}/`}?room=${code}`;
 }
 
+// 部屋を作る。{ code } か { err：言葉の表の名前 }
 export async function createRoom() {
-  if (!apiBase()) return '';
+  if (!apiBase()) return { err: 'errNet' };
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), 7000);
   try {
     const r = await fetch(`${apiBase()}/v1/rooms`, { method: 'POST', signal: ac.signal });
-    if (!r.ok) return '';
+    if (r.status === 429) return { err: 'errMany' };   // 1つの IP から作りすぎ
+    if (!r.ok) return { err: 'errNet' };
     const j = await r.json();
-    return typeof j.code === 'string' ? j.code : '';
+    return typeof j.code === 'string' ? { code: j.code } : { err: 'errNet' };
   } catch (e) {
-    return '';
+    return { err: 'errNet' };
   } finally {
     clearTimeout(timer);
   }
 }
 
 export function makeLink(code, key, cb) {
-  const st = { ws: null, closed: false, ever: false, tries: 0, last: 0, pinged: 0, downAt: 0, timer: null, beat: null, peer: [], artRound: 0, round: 0, gal: [] };
+  const st = { told: null, ws: null, closed: false, ever: false, tries: 0, last: 0, pinged: 0, downAt: 0, timer: null, beat: null, peer: [], artRound: 0, round: 0, gal: [] };
   const url = `${apiBase().replace(/^http/, 'ws')}/v1/rooms/${code}/ws`;
   const now = () => performance.now();
   const isOpen = () => st.ws && st.ws.readyState === 1;
@@ -88,6 +90,7 @@ export function makeLink(code, key, cb) {
   function on(m) {
     if (!m || typeof m.t !== 'string') return;
     if (m.t === 'err') { fail(m.err); return; }
+    if (m.t === 'reported') { if (st.told) st.told(true); return; }
     if (m.t === 'room') {
       st.ever = true; st.tries = 0;
       if (st.downAt) { st.downAt = 0; }
@@ -137,5 +140,13 @@ export function makeLink(code, key, cb) {
     vote: (star) => tx({ t: 'vote', r: st.round, star: !!star }),
     again: () => tx({ t: 'again' }),
     leave() { tx({ t: 'leave' }); close(); },
+    // 通報：サーバーの返事（reported）を4秒まで待つ。届いたら true（サーバーがこのつなぎを閉じる）
+    report() {
+      return new Promise((resolve) => {
+        if (!tx({ t: 'report' })) { resolve(false); return; }
+        const timer = setTimeout(() => { st.told = null; resolve(false); }, 4000);
+        st.told = (ok) => { clearTimeout(timer); st.told = null; st.closed = true; close(); resolve(ok); };
+      });
+    },
   };
 }

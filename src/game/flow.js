@@ -2,7 +2,7 @@
 // 場面（wait・play・result）は、毎こま game.rev を見て、変わっていたら描きなおす
 import { go, current } from '../core/scene.js';
 import { onTick } from '../core/loop.js';
-import { data, markDirty, flush } from '../core/save.js';
+import { data, opt, markDirty, flush, saveOpt } from '../core/save.js';
 import { NET } from '../data/net.js';
 import { makeSolo } from './solo.js';
 import { makeLink, createRoom } from './link.js';
@@ -58,15 +58,16 @@ export function startSolo(opts) {
   route();
 }
 
+// 席の合鍵（この端末のしるし）。設定のほうに持つ（「最初から」で消えない＝ブロックがはずれない）。前の版はセーブに入れていた
 function seatKey() {
-  if (!data.seatKey) {
+  if (!opt.seat) {
     const a = new Uint8Array(16);
     crypto.getRandomValues(a);
-    data.seatKey = Array.from(a, (x) => x.toString(16).padStart(2, '0')).join('');
-    markDirty();
+    opt.seat = data.seatKey || Array.from(a, (x) => x.toString(16).padStart(2, '0')).join('');
+    saveOpt();
   }
   const p = new URLSearchParams(location.search).get('p');   // 同じブラウザの2つのタブでためすとき：?p=2
-  return p ? `${data.seatKey}-${p.replace(/[^\w]/g, '').slice(0, 8)}` : data.seatKey;
+  return p ? `${opt.seat}-${p.replace(/[^\w]/g, '').slice(0, 8)}` : opt.seat;
 }
 
 // 部屋に入る。入れたら ''、だめなら言葉の表の名前（errNone など）を返す
@@ -91,9 +92,9 @@ export function enterRoom(code) {
 }
 
 export async function hostRoom() {
-  const code = await createRoom();
-  if (!code) return 'errNet';
-  return enterRoom(code);
+  const r = await createRoom();
+  if (!r.code) return r.err;
+  return enterRoom(r.code);
 }
 
 // もどれる部屋（リロードやアプリを閉じたあと）
@@ -116,6 +117,15 @@ export function demo(scene) {
   t = M.begin + 6000; s.pump();
   if (scene === 'result') { for (let n = 0; n < 5; n++) { guess(); t = M.end + 1; s.pump(); t = M.begin + 6000; s.pump(); } }
   game.at = now(); game.rev++;
+}
+
+// 相手を通報する：届いたら試合を出てホームへ（true）。届かなければ何もしない（false）
+export async function reportPeer() {
+  const s = game.s;
+  if (!s || game.kind !== 'net' || game.net !== 'ok') return false;
+  if (!(await s.report())) return false;
+  if (game.s === s) { game.s = null; reset('', ''); forget(); }   // つなぎは、返事が来た時にもう閉じている
+  return true;
 }
 
 export const sendDraw = (lines) => (game.s ? game.s.draw(lines) : false);
