@@ -33,7 +33,7 @@ async def main(webkit):
     async with async_playwright() as p:
         browser = await launch(p, webkit)
         probe = await open_page(browser, port, '', *SIZES['phone'], 1, errs); await probe.close()
-        context = await browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True)
+        context = await browser.new_context(locale='ja-JP', viewport={'width': 390, 'height': 844}, has_touch=True)
         first = await page(context, port, errs, '開きなおし A'); await first.evaluate(MASH, [10000, 7])
         await first.evaluate('() => __hina.saveNow()'); snap_a = await first.evaluate('() => __hina.snap()'); await first.close()
         second = await page(context, port, errs, '開きなおし B'); snap_b = await second.evaluate('() => __hina.snap()'); await second.close()
@@ -42,7 +42,7 @@ async def main(webkit):
         fixtures = sorted((ROOT / 'tests' / 'fixtures').glob('save-v*.json')); old_bad = []
         for fixture in fixtures:
             version = int(fixture.stem.removeprefix('save-v')); data = fixture.read_text()
-            c = await browser.new_context(viewport={'width': 390, 'height': 844})
+            c = await browser.new_context(locale='ja-JP', viewport={'width': 390, 'height': 844})
             # cfg.id はページが持つ約束から読み、同じ origin を一度作ってからセーブを入れる。
             pg = await c.new_page(); await pg.goto(f'http://127.0.0.1:{port}/index.html?seed=7'); await pg.wait_for_function('window.__hina && __hina.ready')
             cfg = await pg.evaluate('() => __hina.cfg'); await pg.close()
@@ -52,7 +52,7 @@ async def main(webkit):
             if status not in ('loaded', 'migrated') or bad or hook_errs: old_bad.append(f'v{version}({status}' + (':' + '・'.join(bad) if bad else '') + ')')
             await pg.close(); await c.close()
         failed |= bool(old_bad); print('前の版 ' + ('OK' if not old_bad else 'だめ ' + '・'.join(old_bad)))
-        c = await browser.new_context(viewport={'width': 390, 'height': 844}); probe = await c.new_page()
+        c = await browser.new_context(locale='ja-JP', viewport={'width': 390, 'height': 844}); probe = await c.new_page()
         await probe.goto(f'http://127.0.0.1:{port}/index.html?seed=7'); await probe.wait_for_function('window.__hina && __hina.ready'); cfg = await probe.evaluate('() => __hina.cfg'); await probe.close()
         await c.add_init_script(f"localStorage.setItem({json.dumps(cfg['id'] + '.v' + str(cfg['saveVersion']))}, {json.dumps('{"v":1,"data":{')});")
         pg = await page(c, port, errs, 'こわれたセーブ'); status = await pg.evaluate('() => __hina.saveStatus()'); hook_errs = await page_errors(pg, '')

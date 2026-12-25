@@ -172,6 +172,7 @@ html[lang=ko] .logo-text, html[lang^=zh] .logo-text { font-size: clamp(2.2rem, 1
 .fuda .mark :first-child { stroke: #fff; stroke-width: 11.5; }
 .fuda .mark :last-child { stroke-width: 7; }
 .fuda .mark.o { left: -0.8em; top: -0.75em; width: calc(100% + 1.6em); height: calc(100% + 1.5em); margin: 0; }
+.fuda.long .mark.o { left: calc(-21.5% - 0.8em); width: calc(143% + 1.6em); }   
 .fuda .mark.o circle { vector-effect: non-scaling-stroke; }
 .fuda .mark.o :first-child { stroke-width: 0.6em; }
 .fuda .mark.o :last-child { stroke-width: 0.36em; }
@@ -6705,6 +6706,7 @@ function makeFuda(box, el, { onMark = () => {}, rand = Math.random, conf = FUDA 
   const art = box.querySelector('canvas'), base = el.className;
   let state = 'idle', slamAt = 0, timers = [], at = null;
   const later = (fn, ms) => { timers.push(setTimeout(fn, ms)); };
+  let shrink = 1;
   const stop = () => { timers.forEach(clearTimeout); timers = []; };
   const between = (a, b) => a + (b - a) * rand();
   const hide = () => { stop(); state = 'idle'; el.hidden = true; el.className = base; box.classList.remove('hit'); };
@@ -6712,7 +6714,7 @@ function makeFuda(box, el, { onMark = () => {}, rand = Math.random, conf = FUDA 
   const place = () => {
     if (!at) return;
     const x = art.offsetLeft, y = art.offsetTop, w = art.offsetWidth, h = art.offsetHeight, side = Math.round(at.side * w);
-    const fs = Math.round(Math.min(conf.font[1], Math.max(conf.font[0], w * conf.font[2])));   // 絵が大きい画面では、札も大きく
+    const fs = Math.round(Math.min(conf.font[1], Math.max(conf.font[0], w * conf.font[2])) * shrink);   // 絵が大きい画面では、札も大きく（長い答えは字を小さく）
     const v = Math.max(Math.round(at.top * h), fs);   // ○ は札より大きい：絵のふちで切れないだけ はなす
     el.style.left = at.right ? 'auto' : `${x + side}px`;
     el.style.right = at.right ? `${box.clientWidth - x - w + side}px` : 'auto';
@@ -6724,6 +6726,9 @@ function makeFuda(box, el, { onMark = () => {}, rand = Math.random, conf = FUDA 
   return {
     slam(kana) {
       hide();
+      const len = [...String(kana)].length;
+      shrink = len > 16 ? 0.62 : len > 10 ? 0.78 : 1;   // 長い答え（ほかの言語の2語など）は、札が絵からはみ出ないように
+      el.classList.toggle('long', len > 5);                // ○ を札の長さに合わせて横にのばす
       at = { right: rand() < 0.5, bottom: conf.corners === 4 && rand() < 0.5, side: between(conf.side[0], conf.side[1]) / 100, top: between(conf.top[0], conf.top[1]) / 100 };
       place();
       el.style.setProperty('--rot', `${(rand() < 0.5 ? -1 : 1) * between(conf.tilt[0], conf.tilt[1])}deg`);

@@ -13,7 +13,7 @@ from solocheck import stroke, wait_for
 K = '() => __hina.kaki()'
 
 async def boot(b, base, w, h, more=''):
-    cx = await b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2, has_touch=True)
+    cx = await b.new_context(locale='ja-JP', viewport={'width': w, 'height': h}, device_scale_factor=2, has_touch=True)
     pg = await cx.new_page()
     await pg.goto(base + '/index.html?api=' + base + more)
     await wait_for(pg, '() => window.__hina && __hina.ready'); await pg.wait_for_timeout(350)

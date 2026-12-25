@@ -95,6 +95,7 @@ html[lang=ko] .logo-text, html[lang^=zh] .logo-text { font-size: clamp(2.2rem, 1
 .fuda .mark :last-child { stroke-width: 7; }
 /* ○ は、札をぐるっと囲む形（札の長さに合わせてのびる＝字が読める）。線の太さはのばさない */
 .fuda .mark.o { left: -0.8em; top: -0.75em; width: calc(100% + 1.6em); height: calc(100% + 1.5em); margin: 0; }
+.fuda.long .mark.o { left: calc(-21.5% - 0.8em); width: calc(143% + 1.6em); }   /* 長い答え：だ円が字にかからない はば（だ円は枠の7割） */
 .fuda .mark.o circle { vector-effect: non-scaling-stroke; }
 .fuda .mark.o :first-child { stroke-width: 0.6em; }
 .fuda .mark.o :last-child { stroke-width: 0.36em; }

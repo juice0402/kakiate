@@ -48,7 +48,7 @@ FINITE = r"""() => {
 }"""
 
 async def normal_page(browser, port, scene, width, height, errs, tag):
-    pg = await browser.new_page(viewport={'width': width, 'height': height}, has_touch=True,
+    pg = await browser.new_page(locale='ja-JP', viewport={'width': width, 'height': height}, has_touch=True,
                                 is_mobile=width < 900 and browser.browser_type.name != 'firefox')
     pg.on('pageerror', lambda e: errs.append(f'{tag}: {e}'))
     pg.on('console', lambda m: errs.append(f'{tag}: {m.text}') if m.type == 'error' else None)

@@ -38,7 +38,7 @@ async def main(strict, tablet):
     srv = serve(); port = srv.server_address[1]
     async with async_playwright() as p:
         browser = await launch(p, False)
-        cx = await browser.new_context(viewport={'width': w, 'height': h}, device_scale_factor=dpr)
+        cx = await browser.new_context(locale='ja-JP', viewport={'width': w, 'height': h}, device_scale_factor=dpr)
         pg = await cx.new_page(); await pg.add_init_script(LONG)
         cdp = await cx.new_cdp_session(pg)
         await cdp.send('Performance.enable'); await cdp.send('Emulation.setCPUThrottlingRate', {'rate': 4})

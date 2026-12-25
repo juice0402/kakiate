@@ -65,7 +65,7 @@ async def launch(p, webkit):
 
 
 async def open_page(b, port, scene, w, h, steps, errs):
-    pg = await b.new_page(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=w < 900 and not b.browser_type.name == 'firefox')
+    pg = await b.new_page(locale='ja-JP', viewport={'width': w, 'height': h}, has_touch=True, is_mobile=w < 900 and not b.browser_type.name == 'firefox')
     pg.on('pageerror', lambda e: errs.append(f'{scene} {w}x{h}: {e}'))
     pg.on('console', lambda m: errs.append(f'{scene} {w}x{h}: {m.text}') if m.type == 'error' else None)
     await pg.goto(f'http://127.0.0.1:{port}/index.html?scene={scene}&seed=7{LANG}')
