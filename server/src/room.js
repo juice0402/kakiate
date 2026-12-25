@@ -71,11 +71,13 @@ export class Room {
   }
   // ぜんぶ消す。目ざましもいっしょに消えることがあるので、おぼえている時刻をすてる（次の arm で本物を読む）
   wipe() { this.alarmAt = undefined; return this.state.storage.deleteAll(); }
-  // 見張り番（通報・ブロック）にきく。答えないときは null
-  ask(path, body) {
+  // 見張り番（通報・ブロック）にきく。答えないときは1回だけ聞きなおして、それでもだめなら null
+  // 見張り番をつないでいない所（手元のテスト）は { off: true }
+  async ask(path, body) {
     const g = this.env && this.env.GUARD;
-    if (!g) return Promise.resolve(null);
-    return g.get(g.idFromName('guard')).fetch(`https://guard${path}`, { method: 'POST', body: JSON.stringify(body) }).then((r) => r.json()).catch(() => null);
+    if (!g) return { off: true };
+    const once = () => g.get(g.idFromName('guard')).fetch(`https://guard${path}`, { method: 'POST', body: JSON.stringify(body) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    return (await once()) || (await once());
   }
   seatOf(ws) { const a = ws.deserializeAttachment(); return a ? a.seat : -1; }
   socks(seat) { return this.state.getWebSockets().filter((w) => (seat == null ? this.seatOf(w) >= 0 : this.seatOf(w) === seat)); }
@@ -218,7 +220,10 @@ export class Room {
       const other = R.seats.find((s) => s && s.h && s.h !== h);
       if (other && !R.seats.some((s) => s && s.key === m.key)) {
         const q = await this.ask('/blocked', { a: h, b: other.h });
-        if (q && q.blocked) { this.send(ws, { t: 'err', err: 'full' }); try { ws.close(4002, 'full'); } catch { /* もう閉じている */ } return; }
+        if (this.room !== R) return;
+        // 見張り番が答えない：ブロックの間がらか確かめられないまま、2人を合わせない（「いまは部屋が使えない」と伝える・待っている人はそのまま）
+        if (!q) { this.send(ws, { t: 'err', err: 'busy' }); try { ws.close(4012, 'busy'); } catch { /* もう閉じている */ } return; }
+        if (q.blocked) { this.send(ws, { t: 'err', err: 'full' }); try { ws.close(4002, 'full'); } catch { /* もう閉じている */ } return; }
       }
       if (this.room !== R) return;
       const hist = R.M ? R.M.history.length : 0;
@@ -316,6 +321,8 @@ export class Room {
       }
       return;
     }
+    // g＝部屋の中の試合の番号：「もう一度」の前の試合の便り（セットと絵の版が同じ数にもどる）を受けとらない。古い版の端末は g を送らない
+    if (m.g !== undefined && m.g !== (M.g || 1)) return;
     const hist = M.history.length;
     let changed = false, what = 'core';
     if (m.t === 'draw' && m.r === M.round) {

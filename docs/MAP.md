@@ -98,7 +98,9 @@ ready・bootMs（起動の時間）・kaki()（試合のようす）・cfg（{ i
 ## 場面
 title（ホーム）・wait（待合・遊びをえらぶ）・play（お絵描きバトル）・hockey（お絵描きホッケー）・result（途中結果・最終審査・終わり）・settings
 - 試合のようすは flow.js の game に入り、場面は毎こま game.rev を見て描きなおす。場面の切りかえは flow.js の route（届いた phase で決まる）
-- `?scene=play` などで開くと、通信なしの見本の試合（flow.js の demo）を見せる
+- `?scene=play` などで開くと、通信なしの見本の試合（flow.js の demo）を見せる。`?scene=hockey` は、サーブの前の止まった盤面（時計は進めない）
+- **試合の番号 g（k13〜）**：部屋の中で何回目の試合か（match.js の newMatch・「もう一度」でふえる・view に入る）。端末は試合の便り（draw・fin・ans・reveal・next・vote）に g をつけ、サーバーは g がちがう便りを受けとらない（前の試合の線が、次の試合の1セット目に入らない）
+- **見張り番が答えないとき**：room.js の ask が1回だけ聞きなおす。入るときにブロックを確かめられなければ 2人を合わせない（err busy →「いまは対戦の部屋が使えないみたい」）
 - 道具との約束に足した物：`__hina.kaki()`（試合のようす。ひとり練習のときだけ answer＝見本のお題の字。myText＝自分のお題の字）
 
 ## 通信（WORLD REROLL と同じ形：Cloudflare Workers＋Durable Objects）
@@ -156,4 +158,5 @@ title（ホーム）・wait（待合・遊びをえらぶ）・play（お絵描�
 - `python3 tools/shot.py --sizes all`・`python3 tools/mash.py 20`・`python3 tools/savecheck.py`・`python3 tools/perf.py`
 - `python3 tools/langlook.py`：9つの言語の見た目（長い言葉・2人の場面・約2分。まだ CI には入れていない）
 - `python3 tools/solocheck.py`：ひとり練習の通し（約1分）
+- `python3 tools/fixcheck.py`：総点検（codex-irai #46）と たしかめの回（#48）で直した所の確かめ 14こ（手元の部屋のサーバーがいる・約6分〔reconnect が約2分〕。名前をならべると、その確かめだけ。main〔a49809a〕では はじめの11こ とも起きる。つなぎの間に入って おくらせる・切るのは boot_proxy。にせのつなぎ〔route_web_socket〕は、かけたあとにページを開きなおしてから効く）
 - 通信：`cd server && npm i && npm run public && npx wrangler dev --port 8799`（run_in_background で・ゲームを直したら npm run public をもう一度）→ `node tools/roomtest.mjs`（約1分。手元のサーバーを `--var ADMIN_KEY:devkey` つきで動かすと管理の入口も見る。`--slow` をつけると、75秒経過後の答え・大きな絵の通信の量・電波が切れたふり・部屋を作る回数の上限も＝約3分。そのあと1分は部屋を作れない）・`python3 tools/paircheck.py`（2つの画面）

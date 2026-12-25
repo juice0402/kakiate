@@ -106,7 +106,7 @@ export function playScene(el) {
     if (!v.available) { flash('stWait'); return; }
     if (lockLeft() > 0) return;   // 待ちの間：字は残しておく
     if (s.q.length && performance.now() - s.q[s.q.length - 1].at < ANS_WAIT) return;   // 前の答えの返事を待つ間：字は残しておく
-    if (raw.length > ANS_RAW) { clearBox(); flash('ansKana'); se('ng'); return; }
+    if (raw.length > ANS_RAW) { flash('ansLong'); se('ng'); return; }   // 長すぎる：字は残す（短く直せるように）
     // ほかの言語：確かめる字・送る字は同じ（打った全部）。札に出すときだけ短くする（前は送る字も切っていて、長い字の末尾が落ちて ちがう答えが当たりになった）
     const L = lang(), typed = L === 'ja' ? raw : raw.normalize('NFKC').trim().replace(/\s+/g, ' ');
     const kana = readAnswer(typed, L);   // そろえた字（日本語は かな）
@@ -260,7 +260,9 @@ export function playScene(el) {
       if (ui.ans.disabled !== shut) ui.ans.disabled = shut;
       const dot = t('hintDot'), hint = v.hint ? t('stHint', (v.hint.head || dot) + dot.repeat(Math.max(0, v.hint.n - 1))) : '';
       // ヒントの行は いつも1行（長いヒントは字を小さく＝紙の大きさを変えない）
-      if (put('status', ui.status, performance.now() < s.flashEnd ? s.flash : v.hit ? t(v.solved || v.solo ? 'stHitBoth' : 'stHit') : lock > 0 ? t('stLock') : !v.available ? t('stWait') : hint || (v.solved ? t('stSolved') : t('stGuess')))) fitText(ui.status, 0.56);
+      // 待ちの間は「あと○秒」（待てばよいと分かるように）。ひとり練習で当てたあと、自分の絵がまだなら「下の紙にも描いてね」（描くと次へ進む）
+      const hitKey = !v.solo ? (v.solved ? 'stHitBoth' : 'stHit') : v.sent || pad.ink() >= RULE.firstInk ? 'stHitBoth' : 'stHitDraw';
+      if (put('status', ui.status, lock > 0 && !v.hit ? t('stLockSec', Math.ceil(lock / 1000)) : performance.now() < s.flashEnd ? s.flash : v.hit ? t(hitKey) : !v.available ? t('stWait') : hint || (v.solved ? t('stSolved') : t('stGuess')))) fitText(ui.status, 0.56);
       const peerOff = game.kind === 'net' && game.room && game.room.on && game.room.on[1 - v.i] === false;
       const blocked = lead > 0 || game.net !== 'ok' || !!peerOff;
       if (ui.reveal.disabled !== blocked) ui.reveal.disabled = blocked;

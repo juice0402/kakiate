@@ -2004,6 +2004,7 @@ const JA = {
   stWait: '相手の絵を待ってね',
   stGuess: '何を描いているかな？',
   stLock: 'ちがうみたい…',
+  stLockSec: 'ちがうみたい… あと{0}秒',
   stHint: 'ヒント：{0}',
   hintDot: '○',
   ansPh: 'ひらがなで答えてね',
@@ -2011,11 +2012,13 @@ const JA = {
   ansSend: '答える',
   ansKana: 'ひらがなかカタカナで答えてね',
   ansDup: 'それはもう答えたよ',
+  ansLong: '長すぎるよ。短くしてね',
   peerSaid: '相手の答え：{0}',
   peerSaidWord: '{0}？',
   peerSaidOther: '？？？',
   stHit: '正解！ 絵を仕上げよう',
   stHitBoth: '正解！',
+  stHitDraw: '正解！ 下の紙にも描いてね',
   stSolved: '相手が正解！ つぎはあなたの番',
   hintFull: '絵のデータがいっぱい。戻すか消してね',
   netRetry: 'つなぎ直しています…',
@@ -5453,7 +5456,7 @@ return { fitText, fitPh };
 // src/data/net.js
 __m["src/data/net.js"] = (function () {
 const NET = {
-  ver: 'k12',
+  ver: 'k13',
   api: 'https://kakiate-api.juice-juice-0402.workers.dev',   // 部屋のサーバー（server/）。このページ自体がそこから出ているときは、同じ所を使う
   sendMs: 2000,        // 絵を送る間（約2秒ごと＝12/24 しょーくん「反映が少し遅い気がするから2秒くらいに」。はじめは5秒）
   firstMs: 1000,       // 描きはじめてから、はじめの絵を送るまで（点のような絵が届かないように）
@@ -5469,7 +5472,7 @@ return { NET };
 __m["src/rules/hockey.js"] = (function () {
 const len = (x, y) => Math.sqrt(x * x + y * y);
 const ICE = { w: 360, h: 560, radius: 10, step: 8, length: 132, life: 1450, gap: 300,
-  speed: 225, top: 455, boost: 22, lead: 1800, points: 3, margin: 12 };
+  speed: 225, top: 455, boost: 22, lead: 1800, first: 2800, points: 3, margin: 12 };   // first＝試合の最初の1球だけ、はじまるまでを長く（線の引き方をさがす間）
 function serve(h, now, direction, rand) {
   h.at = now + ICE.lead;
   h.start = h.at;
@@ -5481,6 +5484,7 @@ function serve(h, now, direction, rand) {
 function newIce(now, rand) {
   const h = { id: now, turn: 0, score: [0, 0], seq: 0 };
   serve(h, now, rand() < 0.5 ? -1 : 1, rand);
+  h.at = h.start = now + ICE.first;
   return h;
 }
 function hit(h, i, l) {
@@ -5749,8 +5753,8 @@ function inkOf(lines, measure = true) {
   }
   return n;
 }
-function newMatch(rand, used = []) {
-  return { v: MATCH_V, phase: 'wait', round: 0, hint: 0, deck: [], used: used.slice(), begin: 0, end: 0,
+function newMatch(rand, used = [], g = 1) {
+  return { v: MATCH_V, g, phase: 'wait', round: 0, hint: 0, deck: [], used: used.slice(), begin: 0, end: 0,
     players: [], art: [[], []], history: [], gallery: [], loser: null,
     ready: [false, false], voted: [false, false], again: [false, false], gone: [false, false], off: [0, 0], fin: [false, false], finAt: 0 };
 }
@@ -5930,7 +5934,7 @@ function again(M, i, t, rand) {
   M.again[i] = true;
   if (!(M.again[0] && M.again[1])) return had ? null : 'wait';
   const off = M.off;
-  Object.assign(M, newMatch(rand, M.used), { off });
+  Object.assign(M, newMatch(rand, M.used, (M.g || 1) + 1), { off });
   delete M.swap;
   beginGame(M, t, rand, M.ice ? 'hockey' : 'draw');
   return 'start';
@@ -5949,10 +5953,10 @@ function walkout(M, i, t) {
 }
 function view(M, i, t, lang) {
   const swap = M.swap ? { swap: M.swap[i], peerSwap: M.swap[1 - i] } : {};
-  if (M.ice) return { phase: M.phase, i, round: 0, ice: M.ice, now: t, loser: M.loser,
+  if (M.ice) return { phase: M.phase, g: M.g || 1, i, round: 0, ice: M.ice, now: t, loser: M.loser,
     again: M.again[i], peerAgain: M.again[1 - i], peerGone: M.gone[1 - i], ...swap };
   const p = M.players[i] || {}, q = M.players[1 - i] || {};
-  return { ...swap, phase: M.phase, i, round: M.round, lead: Math.max(0, M.begin - t),
+  return { ...swap, phase: M.phase, g: M.g || 1, i, round: M.round, lead: Math.max(0, M.begin - t),
     word: p.word, miss: p.miss || 0, said: p.said || [], peerTries: q.tries || [], peerMiss: q.miss || 0, lock: Math.max(0, (p.lock || 0) - t),
     artRev: p.rev || 0, hit: !!p.hit, sent: !!p.first, available: !!q.first, solved: !!q.hit,
     hint: M.phase === 'play' && M.hint && !p.hit && q.first ? hintOf(q.word, M.hint, lang) : null, gotStar: M.phase === 'done' && !!M.voted[1 - i],
@@ -5964,7 +5968,7 @@ return { MATCH_V, RULE, shuffle, inkOf, newMatch, beginGame, dealWords, startRou
 // src/data/game.js
 __m["src/data/game.js"] = (function () {
 const PEN = { colors: ['#20264a', '#ff496c', '#3f7dff', '#14b78b', '#ffb522', '#ffffff'], width: 6, eraser: 24, minMove: 3 };
-const SOLO = { stepMs: 2000, steps: 6 };
+const SOLO = { stepMs: 2000, steps: 6, delayMs: 4000 };
 const STAGE = { curtainMs: 10000 };
 const FUDA_MINE = { side: [1, 5], top: [2, 6], tilt: [4, 13], font: [14, 22, 0.046], corners: 4, markMs: 340, showMs: 950, waitMs: 2600, outMs: 280 };
 const FUDA = { shake: true, side: [3, 14], top: [13, 25], tilt: [5, 15], font: [19, 30, 0.062], markMs: 340, showMs: 950, waitMs: 2600, outMs: 280 };
@@ -5992,9 +5996,12 @@ function sampleLines(wordIndex) {
   const s = SAMPLES[WORDS[wordIndex]] || '';
   return s ? s.split('|').map((a) => [0, ...a.split(' ').map(Number)]) : [];
 }
-function makeSolo(cb, { rand = Math.random, now = Date.now } = {}) {
+let lastKeys = [];
+function makeSolo(cb, { rand = Math.random, now = Date.now, demo = false } = {}) {
   const M = newMatch(rand);
-  const keys = shuffle(Object.keys(SAMPLES), rand).slice(0, RULE.rounds);
+  const all = Object.keys(SAMPLES), fresh = all.filter((k) => !lastKeys.includes(k));
+  const keys = lastKeys.length && !demo ? shuffle([...shuffle(fresh, rand), ...shuffle(lastKeys, rand)].slice(0, RULE.rounds), rand) : shuffle(all, rand).slice(0, RULE.rounds);
+  if (!demo) lastKeys = keys;
   const rest = shuffle(WORDS.map((w, i) => i).filter((i) => !SAMPLES[WORDS[i]]), rand);
   const mine = RULE.roundLv.map((lv) => rest.splice(rest.findIndex((i) => WORD_LV[i] === lv), 1)[0]);   // 自分のお題も、セットごとの段から
   M.deck = keys.flatMap((k, n) => [mine[n], WORDS.indexOf(k)]);   // 自分のお題・見本のお題 の順
@@ -6012,7 +6019,7 @@ function makeSolo(cb, { rand = Math.random, now = Date.now } = {}) {
       if (M.phase === 'play' && t >= M.begin) {
         const p = M.players[0], q = M.players[1];
         if (!q.first) { q.first = 1; ch = true; }
-        const step = Math.min(SOLO.steps, Math.floor((t - M.begin) / SOLO.stepMs) + 1);
+        const step = Math.max(0, Math.min(SOLO.steps, Math.floor((t - M.begin - SOLO.delayMs) / SOLO.stepMs) + 1));
         if (step !== shown) { shown = step; M.art[1] = partial(sampleLines(q.word), step / SOLO.steps); cb.peer(M.art[1]); }
         if (p.hit && p.first) { M.art[1] = sampleLines(q.word); finishRound(M, t); ch = true; }
       }
@@ -6054,7 +6061,7 @@ const { simulateIce, placeIce } = __m["src/rules/hockey.js"];
 const { applyArt, artSender } = __m["src/rules/art-sync.js"];
 const { NET } = __m["src/data/net.js"];
 const { note } = __m["src/core/log.js"];
-const FATAL = { idle: 'errIdle', lifetime: 'errLifetime', none: 'errNone', full: 'errFull', ver: 'errVer', key: 'errNet', moved: 'errMoved', closed: 'errNone' };
+const FATAL = { idle: 'errIdle', lifetime: 'errLifetime', none: 'errNone', full: 'errFull', ver: 'errVer', key: 'errNet', moved: 'errMoved', closed: 'errNone', busy: 'errBusy' };
 function apiBase() {
   const q = new URLSearchParams(location.search).get('api');
   if (q && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(q)) return q;
@@ -6105,6 +6112,7 @@ function makeLink(code, key, cb, lang) {
   const now = () => performance.now();
   const isOpen = () => st.ws && st.ws.readyState === 1;
   const tx = (o) => { if (!isOpen()) return false; try { st.ws.send(JSON.stringify(o)); return true; } catch (e) { return false; } };
+  const txg = (o) => tx(st.g ? { ...o, g: st.g } : o);   // 試合の便りには試合の番号をつける（「もう一度」の前の試合の便りを、サーバーが見分ける）
   function fail(err) {
     if (st.closed) return;
     close();
@@ -6164,11 +6172,11 @@ function makeLink(code, key, cb, lang) {
       return;
     }
     if (m.t === 's') {
-      if (m.round !== st.round) {
+      if (m.round !== st.round || (st.g !== undefined && m.g !== st.g)) {
         sender.reset(m.round, [], 0);
         cb.mine([], m.round);
       }
-      st.round = m.round; st.confirmed = m.artRev;
+      st.round = m.round; st.g = m.g; st.confirmed = m.artRev;
       if (m.phase === 'play' && st.artRound !== m.round) setPeer([], m.round);
       if (m.phase === 'play' && m.round === 1 && st.gal.length) { st.gal = []; cb.gallery([]); }   // もう一度：前の試合の作品をかたづける
       iceView = m.ice ? m : null;
@@ -6210,17 +6218,17 @@ function makeLink(code, key, cb, lang) {
     code,
     pump() {},
     activity: (here) => tx({ t: here ? 'here' : 'button' }),
-    draw: (lines) => !st.downAt && sender.draw(st.round, lines, tx),
-    final: (lines) => sender.final(st.round, lines, st.confirmed, tx),
-    answer: (x) => tx({ t: 'ans', r: st.round, x }),
+    draw: (lines) => !st.downAt && sender.draw(st.round, lines, txg),
+    final: (lines) => sender.final(st.round, lines, st.confirmed, txg),
+    answer: (x) => txg({ t: 'ans', r: st.round, x }),
     mode: (mode, lobby) => tx({ t: 'mode', mode, lobby }),
     swap: lobby => tx({ t: 'swap', lobby }),
     stroke: (id, turn, line) => tx({ t: 'stroke', id, turn, line }),
     goal: () => tx({ t: 'goal' }),
     ready: (ok, lobby) => tx({ t: 'ready', ok, lobby }),
-    reveal: (ok) => tx({ t: 'reveal', r: st.round, ok }),
-    next: (ok) => tx({ t: 'next', r: st.round, ok }),
-    vote: (star) => tx({ t: 'vote', r: st.round, star: !!star }),
+    reveal: (ok) => txg({ t: 'reveal', r: st.round, ok }),
+    next: (ok) => txg({ t: 'next', r: st.round, ok }),
+    vote: (star) => txg({ t: 'vote', r: st.round, star: !!star }),
     again: () => tx({ t: 'again' }),
     leave() { tx({ t: 'leave' }); close(); },
     report() {
@@ -6243,6 +6251,7 @@ const { NET } = __m["src/data/net.js"];
 const { makeSolo } = __m["src/game/solo.js"];
 const { makeLink, createRoom, whyDown } = __m["src/game/link.js"];
 const { answerText } = __m["src/rules/answer.js"];
+const { newIce } = __m["src/rules/hockey.js"];
 const { lang } = __m["src/game/i18n.js"];
 const game = { retryRev: 0, s: null, kind: '', code: '', view: null, at: 0, peer: [], peerRev: 0, mine: null, mineRound: 0, mineRev: 0, gallery: [], galRev: 0, room: null, net: 'ok', rev: 0, counted: false, demo: false, hold: 0 };
 const idleCheck = document.getElementById('idle-check');
@@ -6370,6 +6379,18 @@ function leaveGame() {
 }
 function demo(scene) {
   let t = 1000;
+  if (scene === 'hockey') {   // ホッケーの見本：サーブの前の止まった盤面（線を1本ずつ）。通信なし・時計は進めない
+    cancelEnter();
+    reset('solo', '');
+    game.demo = true;
+    game.s = { kind: 'solo', pump() {}, leave() {}, stroke: () => false, goal() {}, again() {}, swap() {} };
+    game.room = { on: [true, true], lobby: 0 };
+    const ice = newIce(t, Math.random), at = ice.start - 900;
+    ice.lines = [[108, 446, 236, 418, at + 5000], [124, 58, 252, 84, at + 5000]];
+    game.view = { phase: 'hockey', g: 1, i: 0, round: 0, ice, now: at, loser: null, again: false, peerAgain: false, peerGone: false };
+    game.at = now(); game.rev++;
+    return;
+  }
   startSolo({ rand: Math.random, now: () => t, demo: true });
   const s = game.s, M = s.match;
   const guess = () => { s.draw([[0, 60, 60, 200, 180, 300, 90], [1, 320, 60, 380, 200]]); s.answer(answerText(M.players[1].word, lang())); t += 200; s.pump(); };
@@ -6500,7 +6521,7 @@ const { keepAwake } = __m["src/core/app.js"];
 const { bgm } = __m["src/core/sound.js"];
 const { ask, closeAsk, toast } = __m["src/core/ui.js"];
 const { ICE, simulateIce, iceLine } = __m["src/rules/hockey.js"];
-const { game, leaveGame, reportPeer, sendAgain } = __m["src/game/flow.js"];
+const { game, leaveGame, reportPeer, sendAgain, demo } = __m["src/game/flow.js"];
 const { onLetGo } = __m["src/game/pad.js"];
 const { t } = __m["src/game/i18n.js"];
 const ink = '#203356', teal = '#00897f', coral = '#e65a40';
@@ -6591,7 +6612,7 @@ function hockeyScene(el) {
   function tick() {
     const v = game.view;
     if (!v?.ice) return;
-    const i = v.i, done = v.phase === 'done', now = v.now + performance.now() - game.at;
+    const i = v.i, done = v.phase === 'done', now = game.demo ? v.now : v.now + performance.now() - game.at;   // 見本（?scene=hockey）は時計を進めない
     if (v !== seen) {
       if (h?.id !== v.ice.id || h.turn !== v.ice.turn) {
         pending = drag = null; trail = []; last = -Infinity;
@@ -6631,7 +6652,11 @@ function hockeyScene(el) {
     put(note, game.net !== 'ok' ? t('netRetry') : v.peerGone ? t('peerGone') : !game.room?.on[1 - i] ? t('peerOff') :
       done ? (v.peerAgain ? t('againPeer') : '') : h.hits ? t('iceRally', h.hits) : t('iceHint'));
   }
-  return { el, enter() { seen = h = null; rev = -1; keepAwake(true); bgm('hockey'); tick(); },
+  return { el,
+    enter(p) {
+      if (!game.s && p && p.fixed) demo('hockey');   // 見本：止まった盤面を出す（試合がなくても「ホーム」でもどれる）
+      seen = h = null; rev = -1; keepAwake(true); bgm('hockey'); tick();
+    },
     leave() { keepAwake(false); closeAsk(); drag = null; }, tick };
 }
 return { hockeyScene };
@@ -6955,7 +6980,7 @@ function playScene(el) {
     if (!v.available) { flash('stWait'); return; }
     if (lockLeft() > 0) return;   // 待ちの間：字は残しておく
     if (s.q.length && performance.now() - s.q[s.q.length - 1].at < ANS_WAIT) return;   // 前の答えの返事を待つ間：字は残しておく
-    if (raw.length > ANS_RAW) { clearBox(); flash('ansKana'); se('ng'); return; }
+    if (raw.length > ANS_RAW) { flash('ansLong'); se('ng'); return; }   // 長すぎる：字は残す（短く直せるように）
     const L = lang(), typed = L === 'ja' ? raw : raw.normalize('NFKC').trim().replace(/\s+/g, ' ');
     const kana = readAnswer(typed, L);   // そろえた字（日本語は かな）
     if (!kana) { flash('ansKana'); se('ng'); return; }
@@ -7088,7 +7113,8 @@ function playScene(el) {
       const shut = lead > 0 || veil || v.hit;
       if (ui.ans.disabled !== shut) ui.ans.disabled = shut;
       const dot = t('hintDot'), hint = v.hint ? t('stHint', (v.hint.head || dot) + dot.repeat(Math.max(0, v.hint.n - 1))) : '';
-      if (put('status', ui.status, performance.now() < s.flashEnd ? s.flash : v.hit ? t(v.solved || v.solo ? 'stHitBoth' : 'stHit') : lock > 0 ? t('stLock') : !v.available ? t('stWait') : hint || (v.solved ? t('stSolved') : t('stGuess')))) fitText(ui.status, 0.56);
+      const hitKey = !v.solo ? (v.solved ? 'stHitBoth' : 'stHit') : v.sent || pad.ink() >= RULE.firstInk ? 'stHitBoth' : 'stHitDraw';
+      if (put('status', ui.status, lock > 0 && !v.hit ? t('stLockSec', Math.ceil(lock / 1000)) : performance.now() < s.flashEnd ? s.flash : v.hit ? t(hitKey) : !v.available ? t('stWait') : hint || (v.solved ? t('stSolved') : t('stGuess')))) fitText(ui.status, 0.56);
       const peerOff = game.kind === 'net' && game.room && game.room.on && game.room.on[1 - v.i] === false;
       const blocked = lead > 0 || game.net !== 'ok' || !!peerOff;
       if (ui.reveal.disabled !== blocked) ui.reveal.disabled = blocked;

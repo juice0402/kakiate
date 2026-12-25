@@ -6,7 +6,7 @@ import { applyArt, artSender } from '../rules/art-sync.js';
 import { NET } from '../data/net.js';
 import { note } from '../core/log.js';
 
-const FATAL = { idle: 'errIdle', lifetime: 'errLifetime', none: 'errNone', full: 'errFull', ver: 'errVer', key: 'errNet', moved: 'errMoved', closed: 'errNone' };
+const FATAL = { idle: 'errIdle', lifetime: 'errLifetime', none: 'errNone', full: 'errFull', ver: 'errVer', key: 'errNet', moved: 'errMoved', closed: 'errNone', busy: 'errBusy' };
 
 // 部屋のサーバーの場所。このページがサーバー（workers.dev）や手元（localhost）から出ているときは同じ所
 export function apiBase() {
@@ -67,6 +67,7 @@ export function makeLink(code, key, cb, lang) {
   const now = () => performance.now();
   const isOpen = () => st.ws && st.ws.readyState === 1;
   const tx = (o) => { if (!isOpen()) return false; try { st.ws.send(JSON.stringify(o)); return true; } catch (e) { return false; } };
+  const txg = (o) => tx(st.g ? { ...o, g: st.g } : o);   // 試合の便りには試合の番号をつける（「もう一度」の前の試合の便りを、サーバーが見分ける）
 
   function fail(err) {
     if (st.closed) return;
@@ -130,11 +131,12 @@ export function makeLink(code, key, cb, lang) {
       return;
     }
     if (m.t === 's') {
-      if (m.round !== st.round) {
+      // 新しいセット・新しい試合（1セット目で終わった試合の「もう一度」は、セットの数が同じまま）。入り直したとき（st.g がまだない）は、先に届いた自分の絵を消さない
+      if (m.round !== st.round || (st.g !== undefined && m.g !== st.g)) {
         sender.reset(m.round, [], 0);
         cb.mine([], m.round);
       }
-      st.round = m.round; st.confirmed = m.artRev;
+      st.round = m.round; st.g = m.g; st.confirmed = m.artRev;
       if (m.phase === 'play' && st.artRound !== m.round) setPeer([], m.round);
       if (m.phase === 'play' && m.round === 1 && st.gal.length) { st.gal = []; cb.gallery([]); }   // もう一度：前の試合の作品をかたづける
       iceView = m.ice ? m : null;
@@ -180,17 +182,17 @@ export function makeLink(code, key, cb, lang) {
     code,
     pump() {},
     activity: (here) => tx({ t: here ? 'here' : 'button' }),
-    draw: (lines) => !st.downAt && sender.draw(st.round, lines, tx),
-    final: (lines) => sender.final(st.round, lines, st.confirmed, tx),
-    answer: (x) => tx({ t: 'ans', r: st.round, x }),
+    draw: (lines) => !st.downAt && sender.draw(st.round, lines, txg),
+    final: (lines) => sender.final(st.round, lines, st.confirmed, txg),
+    answer: (x) => txg({ t: 'ans', r: st.round, x }),
     mode: (mode, lobby) => tx({ t: 'mode', mode, lobby }),
     swap: lobby => tx({ t: 'swap', lobby }),
     stroke: (id, turn, line) => tx({ t: 'stroke', id, turn, line }),
     goal: () => tx({ t: 'goal' }),
     ready: (ok, lobby) => tx({ t: 'ready', ok, lobby }),
-    reveal: (ok) => tx({ t: 'reveal', r: st.round, ok }),
-    next: (ok) => tx({ t: 'next', r: st.round, ok }),
-    vote: (star) => tx({ t: 'vote', r: st.round, star: !!star }),
+    reveal: (ok) => txg({ t: 'reveal', r: st.round, ok }),
+    next: (ok) => txg({ t: 'next', r: st.round, ok }),
+    vote: (star) => txg({ t: 'vote', r: st.round, star: !!star }),
     again: () => tx({ t: 'again' }),
     leave() { tx({ t: 'leave' }); close(); },
     // 通報：サーバーの返事（reported）を4秒まで待つ。届いたら 'done'・'block'・'weak'（サーバーがこのつなぎを閉じる）・届かなければ ''

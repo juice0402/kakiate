@@ -54,6 +54,7 @@ export function swapGame(R, seat, lobby) {
   if (M.swap.every(Boolean)) {
     R.mode = M.ice ? 'draw' : 'hockey';
     R.used = M.used || R.used;   // 出たお題は、遊びを変えても おぼえておく
+    R.games = M.g || 1;          // 試合の番号も続きから（遊びを変えたあとの試合が、前の試合と同じ番号にならないように）
     R.M = null; resetLobby(R);
   }
   return true;
@@ -66,7 +67,7 @@ export function setReady(room, seat, ready, lobby, now, rand) {
   room.seats[seat].ready = ready;
   room.seen = now;
   if (!room.seats.every((s) => s.ready)) return true;
-  room.M = newMatch(rand, room.used || []);
+  room.M = newMatch(rand, room.used || [], (room.games || 0) + 1);
   beginGame(room.M, now, rand, room.mode);
   room.from = now;
   return true;

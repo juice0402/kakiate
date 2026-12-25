@@ -64,8 +64,9 @@ export function inkOf(lines, measure = true) {
 
 // 試合。phase：wait（始まる前）→ play ⇄ result → judge（最終審査）→ done
 // used＝この部屋でもう出たお題（「もう一度」でも かぶらせない）。お題は、お絵描きの1セット目でくばる（ホッケーではくばらない）
-export function newMatch(rand, used = []) {
-  return { v: MATCH_V, phase: 'wait', round: 0, hint: 0, deck: [], used: used.slice(), begin: 0, end: 0,
+// g＝部屋の中で何回目の試合か（「もう一度」でふえる。前の試合の便りを見分ける）
+export function newMatch(rand, used = [], g = 1) {
+  return { v: MATCH_V, g, phase: 'wait', round: 0, hint: 0, deck: [], used: used.slice(), begin: 0, end: 0,
     players: [], art: [[], []], history: [], gallery: [], loser: null,
     ready: [false, false], voted: [false, false], again: [false, false], gone: [false, false], off: [0, 0], fin: [false, false], finAt: 0 };
 }
@@ -278,7 +279,7 @@ export function again(M, i, t, rand) {
   M.again[i] = true;
   if (!(M.again[0] && M.again[1])) return had ? null : 'wait';
   const off = M.off;
-  Object.assign(M, newMatch(rand, M.used), { off });
+  Object.assign(M, newMatch(rand, M.used, (M.g || 1) + 1), { off });
   delete M.swap;
   beginGame(M, t, rand, M.ice ? 'hockey' : 'draw');
   return 'start';
@@ -303,10 +304,10 @@ export function walkout(M, i, t) {
 // 席 i の人に見せる形（相手のお題は、セットが終わるまで出さない。相手のまちがいは、お題の表にある言葉の番号だけ＝打った字は相手へ行かない）
 export function view(M, i, t, lang) {
   const swap = M.swap ? { swap: M.swap[i], peerSwap: M.swap[1 - i] } : {};
-  if (M.ice) return { phase: M.phase, i, round: 0, ice: M.ice, now: t, loser: M.loser,
+  if (M.ice) return { phase: M.phase, g: M.g || 1, i, round: 0, ice: M.ice, now: t, loser: M.loser,
     again: M.again[i], peerAgain: M.again[1 - i], peerGone: M.gone[1 - i], ...swap };
   const p = M.players[i] || {}, q = M.players[1 - i] || {};
-  return { ...swap, phase: M.phase, i, round: M.round, lead: Math.max(0, M.begin - t),
+  return { ...swap, phase: M.phase, g: M.g || 1, i, round: M.round, lead: Math.max(0, M.begin - t),
     word: p.word, miss: p.miss || 0, said: p.said || [], peerTries: q.tries || [], peerMiss: q.miss || 0, lock: Math.max(0, (p.lock || 0) - t),
     artRev: p.rev || 0, hit: !!p.hit, sent: !!p.first, available: !!q.first, solved: !!q.hit,
     hint: M.phase === 'play' && M.hint && !p.hit && q.first ? hintOf(q.word, M.hint, lang) : null, gotStar: M.phase === 'done' && !!M.voted[1 - i],

@@ -5,7 +5,7 @@ import { keepAwake } from '../core/app.js';
 import { bgm } from '../core/sound.js';
 import { ask, closeAsk, toast } from '../core/ui.js';
 import { ICE, simulateIce, iceLine } from '../rules/hockey.js';
-import { game, leaveGame, reportPeer, sendAgain } from './flow.js';
+import { game, leaveGame, reportPeer, sendAgain, demo } from './flow.js';
 import { onLetGo } from './pad.js';
 import { t } from './i18n.js';
 
@@ -101,7 +101,7 @@ export function hockeyScene(el) {
   function tick() {
     const v = game.view;
     if (!v?.ice) return;
-    const i = v.i, done = v.phase === 'done', now = v.now + performance.now() - game.at;
+    const i = v.i, done = v.phase === 'done', now = game.demo ? v.now : v.now + performance.now() - game.at;   // 見本（?scene=hockey）は時計を進めない
     if (v !== seen) {
       if (h?.id !== v.ice.id || h.turn !== v.ice.turn) {
         pending = drag = null; trail = []; last = -Infinity;
@@ -142,6 +142,10 @@ export function hockeyScene(el) {
     put(note, game.net !== 'ok' ? t('netRetry') : v.peerGone ? t('peerGone') : !game.room?.on[1 - i] ? t('peerOff') :
       done ? (v.peerAgain ? t('againPeer') : '') : h.hits ? t('iceRally', h.hits) : t('iceHint'));
   }
-  return { el, enter() { seen = h = null; rev = -1; keepAwake(true); bgm('hockey'); tick(); },
+  return { el,
+    enter(p) {
+      if (!game.s && p && p.fixed) demo('hockey');   // 見本：止まった盤面を出す（試合がなくても「ホーム」でもどれる）
+      seen = h = null; rev = -1; keepAwake(true); bgm('hockey'); tick();
+    },
     leave() { keepAwake(false); closeAsk(); drag = null; }, tick };
 }

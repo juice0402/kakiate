@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newMatch, beginGame, again, tick, RULE, setOnline, nextWake, view } from '../src/rules/match.js';
-import { ICE, iceLine, placeIce, simulateIce } from '../src/rules/hockey.js';
+import { ICE, newIce, iceLine, placeIce, simulateIce } from '../src/rules/hockey.js';
 import { newRoom, join, setReady, chooseMode, swapGame, drop, midMatch } from '../server/src/logic.js';
 import { NET } from '../src/data/net.js';
 
@@ -99,16 +99,22 @@ test('異なる描画間隔でも軌道と得点が一致。ゴールの重複�
 });
 
 test('切断中は停止し、復帰時に線の残り時間とパックを保つ。長い切断は終了', () => {
-  const M=start(), h=M.ice;
-  tick(M,3200,rand); placeIce(M,0,shot(M),3200);
+  const M=start(), h=M.ice;   // 最初の1球は ICE.first（2.8秒）待つ → 動きだしたあとの時刻で見る
+  tick(M,4200,rand); placeIce(M,0,shot(M),4200);
   const y=h.y;
-  setOnline(M,1,false,3200);
-  assert.equal(nextWake(M),3200+RULE.offMs);
-  assert.equal(tick(M,12000,rand),false); assert.equal(h.y,y);
-  assert.equal(placeIce(M,0,shot(M),12000),false);
-  setOnline(M,1,true,13200);
-  assert.equal(h.lines[0][4],13200+ICE.life);
-  tick(M,13200,rand); assert.equal(h.y,y);
-  setOnline(M,0,false,14000);
-  assert.ok(tick(M,14000+RULE.offMs,rand)); assert.equal(M.loser,0);
+  setOnline(M,1,false,4200);
+  assert.equal(nextWake(M),4200+RULE.offMs);
+  assert.equal(tick(M,13000,rand),false); assert.equal(h.y,y);
+  assert.equal(placeIce(M,0,shot(M),13000),false);
+  setOnline(M,1,true,14200);
+  assert.equal(h.lines[0][4],14200+ICE.life);
+  tick(M,14200,rand); assert.equal(h.y,y);
+  setOnline(M,0,false,15000);
+  assert.ok(tick(M,15000+RULE.offMs,rand)); assert.equal(M.loser,0);
+});
+
+test('試合の最初の1球だけ、はじまるまでが長い（ICE.first）。2球目からは ICE.lead', () => {
+  const h = newIce(1000, () => 0.3);
+  assert.equal(h.start, 1000 + ICE.first); assert.equal(h.at, h.start);
+  assert.ok(ICE.first > ICE.lead);
 });

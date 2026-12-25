@@ -5,7 +5,7 @@
 //          （料金表：リクエストは月100万まで込み・書きこみは月5,000万行まで込み。前とあとのくらべ用）
 // しくみ:  10秒なにも起きなければ部屋はメモリから消える（本物と同じ）→ 作りなおして保存から読む。ping は自動の返事なので部屋を起こさない
 import assert from 'node:assert/strict';
-import { simulateIce } from '../src/rules/hockey.js';
+import { simulateIce, ICE } from '../src/rules/hockey.js';
 import { artSender } from '../src/rules/art-sync.js';
 import { Room } from '../server/src/room.js';
 import { NET } from '../src/data/net.js';
@@ -215,7 +215,7 @@ async function hockey() {
     const x = Math.round(i ? 360 - h.x : h.x), y = Math.round(i ? 560 - h.y : h.y);
     await send(i, [x - 36, y, x + 36, y]);
     assert.equal(w.n.put.room, before + turn);
-    await w.run(3000);
+    await w.run(3000 + (turn ? 0 : ICE.first - ICE.lead));   // 最初の1球だけ、はじまるまでが長い
     await w.tx(seats[i], { t: 'goal' });
     assert.equal(seats[i].s.ice.score[i], Math.floor(turn/2)+1);
   }

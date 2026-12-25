@@ -7,6 +7,7 @@ import { NET } from '../data/net.js';
 import { makeSolo } from './solo.js';
 import { makeLink, createRoom, whyDown } from './link.js';
 import { answerText } from '../rules/answer.js';
+import { newIce } from '../rules/hockey.js';
 import { lang } from './i18n.js';
 
 export const game = { retryRev: 0, s: null, kind: '', code: '', view: null, at: 0, peer: [], peerRev: 0, mine: null, mineRound: 0, mineRev: 0, gallery: [], galRev: 0, room: null, net: 'ok', rev: 0, counted: false, demo: false, hold: 0 };
@@ -165,6 +166,18 @@ export function leaveGame() {
 // 確かめ用（?scene=<場面>）：通信なしで、その場面の絵を作る
 export function demo(scene) {
   let t = 1000;
+  if (scene === 'hockey') {   // ホッケーの見本：サーブの前の止まった盤面（線を1本ずつ）。通信なし・時計は進めない
+    cancelEnter();
+    reset('solo', '');
+    game.demo = true;
+    game.s = { kind: 'solo', pump() {}, leave() {}, stroke: () => false, goal() {}, again() {}, swap() {} };
+    game.room = { on: [true, true], lobby: 0 };
+    const ice = newIce(t, Math.random), at = ice.start - 900;
+    ice.lines = [[108, 446, 236, 418, at + 5000], [124, 58, 252, 84, at + 5000]];
+    game.view = { phase: 'hockey', g: 1, i: 0, round: 0, ice, now: at, loser: null, again: false, peerAgain: false, peerGone: false };
+    game.at = now(); game.rev++;
+    return;
+  }
   startSolo({ rand: Math.random, now: () => t, demo: true });
   const s = game.s, M = s.match;
   const guess = () => { s.draw([[0, 60, 60, 200, 180, 300, 90], [1, 320, 60, 380, 200]]); s.answer(answerText(M.players[1].word, lang())); t += 200; s.pump(); };
