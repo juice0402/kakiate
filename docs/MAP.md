@@ -78,6 +78,7 @@
 | tools/loadcheck.py | 対戦の画面の重さ：ひとり練習で「何もしない間」と「描きつづける間」の、毎こまの書きこみ・スタイル計算・CPU（`--strict`＝何もしない間に毎秒5回より多く書きかえていたら NG・`--tablet`）。12/24 の数：何もしない間の書きこみ 毎秒 32 → 1・CPU スマホ 13% → 3%・iPad 34% → 4% |
 | tools/hockeycheck.py | お絵描きホッケーの2つの画面の確かめ（手元のサーバーがいる：`python3 tools/hockeycheck.py http://127.0.0.1:8799`・`--webkit`）。自動の点検（CI）には まだ入っていない |
 | tools/servercost.mjs | サーバーの使用を数える：1試合・放置・電波が切れたふり・眠ったあとの入り直し（リクエストと書きこみ） |
+| tools/bgm/ | BGM の3曲を作る道具（songs.py＝楽譜・make_bgm.py＝鳴らして media/bgm/ の mp3 に）。準備と曲の表は README.md |
 | tools/new-game.mjs | 新しいゲームの名前の入れかえ |
 | tools/release/tag_releases.py | RELEASES.md の版にタグ |
 | tests/*.test.mjs | npm test（shape・save・wallet・guard・input・build・78こ）。tests/helpers.mjs はにせの localStorage とボタン |

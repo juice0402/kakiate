@@ -5,4 +5,7 @@
 export const MEDIA = [
   // { name: 'hero', file: 'media/art/hero.webp', kind: 'A', tool: 'Codex', date: '2026-12-20', note: 'art-irai requests/<記号>/hero.md' },
   // { name: 'coin', file: 'media/sfx/coin.mp3', kind: 'C', tool: 'コード', date: '2026-12-20', note: 'tools/sfx で作った音' },
+  { name: 'title', file: 'media/bgm/title.mp3', kind: 'C', tool: 'コード', date: '2026-12-25', note: 'tools/bgm/make_bgm.py で作った曲・楽器の音 FluidR3_GM（Frank Wen・MIT）' },
+  { name: 'play', file: 'media/bgm/play.mp3', kind: 'C', tool: 'コード', date: '2026-12-25', note: 'tools/bgm/make_bgm.py で作った曲・楽器の音 FluidR3_GM（Frank Wen・MIT）' },
+  { name: 'hockey', file: 'media/bgm/hockey.mp3', kind: 'C', tool: 'コード', date: '2026-12-25', note: 'tools/bgm/make_bgm.py で作った曲・楽器の音 FluidR3_GM（Frank Wen・MIT）' },
 ];
