@@ -1970,6 +1970,7 @@ const JA = {
   errNet: 'つながらなかったよ。電波をたしかめて、もう一度ためしてね',
   errMoved: 'ほかの画面で同じ部屋に入ったので、こちらは閉じたよ',
   errMany: '部屋をつくりすぎたみたい。少し待ってから、もう一度ためしてね',
+  errBusy: 'いまは対戦の部屋が使えないみたい。ひとりで練習はできるよ',
   errOffline: 'このページでは対戦できないよ。ひとりで練習してね',
   waitTitle: '友だちをよぼう',
   waitText: '参加を待っています…',
@@ -6046,11 +6047,25 @@ async function createRoom() {
   try {
     const r = await fetch(`${apiBase()}/v1/rooms`, { method: 'POST', signal: ac.signal });
     if (r.status === 429) return { err: 'errMany' };   // 1つの IP から作りすぎ
+    if (r.status >= 500) return { err: 'errBusy' };    // サーバーには届いたが、部屋が止まっている
     if (!r.ok) return { err: 'errNet' };
     const j = await r.json();
     return typeof j.code === 'string' ? { code: j.code } : { err: 'errNet' };
   } catch (e) {
-    return { err: 'errNet' };
+    return { err: await whyDown() };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+async function whyDown() {
+  if (!apiBase() || navigator.onLine === false) return 'errNet';
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), 3000);
+  try {
+    const r = await fetch(`${apiBase()}/v1/health`, { cache: 'no-store', signal: ac.signal });
+    return r.ok ? 'errBusy' : 'errNet';
+  } catch (e) {
+    return 'errNet';
   } finally {
     clearTimeout(timer);
   }
@@ -6186,7 +6201,7 @@ function makeLink(code, key, cb, lang) {
     },
   };
 }
-return { apiBase, inviteUrl, createRoom, makeLink };
+return { apiBase, inviteUrl, createRoom, whyDown, makeLink };
 })();
 // src/game/flow.js
 __m["src/game/flow.js"] = (function () {
@@ -6195,7 +6210,7 @@ const { onTick } = __m["src/core/loop.js"];
 const { data, opt, markDirty, flush, saveOpt } = __m["src/core/save.js"];
 const { NET } = __m["src/data/net.js"];
 const { makeSolo } = __m["src/game/solo.js"];
-const { makeLink, createRoom } = __m["src/game/link.js"];
+const { makeLink, createRoom, whyDown } = __m["src/game/link.js"];
 const { answerText } = __m["src/rules/answer.js"];
 const { lang } = __m["src/game/i18n.js"];
 const game = { retryRev: 0, s: null, kind: '', code: '', view: null, at: 0, peer: [], peerRev: 0, mine: null, mineRound: 0, mineRev: 0, gallery: [], galRev: 0, room: null, net: 'ok', rev: 0, counted: false, demo: false, hold: 0 };
@@ -6274,7 +6289,7 @@ function enterRoom(code) {
       const was = game.s; game.s = null;
       reset('', '');
       if (err !== 'errMoved') forget();   // 席をゆずっただけのときは、部屋のコードを消さない（同じブラウザのもう1つの画面が使っている）
-      if (first) { first = false; resolve(err); } else if (was) go('title', { msg: err });
+      if (first) { first = false; if (err === 'errNet') whyDown().then(resolve); else resolve(err); } else if (was) go('title', { msg: err });   // 1回も入れなかった：電波か、部屋が止まっているかを見分ける
     });
     const room = cb.room;
     cb.room = (r) => {
@@ -7234,11 +7249,12 @@ function setupGame() {
   const msg = $('t-msg'), input = $('in-code'), resume = $('b-resume');
   const say = (key) => { msg.textContent = key ? t(key) : ''; };
   const first = cleanCode(new URLSearchParams(location.search).get('room'));
-  const st = { invite: validCode(first) ? first : '' };
+  const st = { invite: validCode(first) ? first : '', job: 0 };
   const enter = async (job, busyKey) => {
+    const n = ++st.job;   // つなぐのに長くかかった前の頼みの返事で、あとの頼みの字を書きかえない
     say(busyKey);
     const err = await job();
-    say(err);
+    if (n === st.job) say(err);
   };
   addScene('title', {
     el: $('sc-title'),
@@ -7269,7 +7285,7 @@ function setupGame() {
     return enter(() => enterRoom(code), 'joining');
   });
   act(resume, () => { const code = savedRoom(); return code ? enter(() => enterRoom(code), 'joining') : null; });
-  act($('b-solo'), () => { say(''); startSolo(); });
+  act($('b-solo'), () => { st.job++; say(''); startSolo(); });
   onResize(() => { if (!$('sc-title').hidden) fitTitle(); });
   act($('b-settings'), () => go('settings'));
   act($('b-howto'), () => { ask(t('howtoText'), { ok: t('close'), cancel: null }); });

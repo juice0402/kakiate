@@ -5,7 +5,7 @@ import { onTick } from '../core/loop.js';
 import { data, opt, markDirty, flush, saveOpt } from '../core/save.js';
 import { NET } from '../data/net.js';
 import { makeSolo } from './solo.js';
-import { makeLink, createRoom } from './link.js';
+import { makeLink, createRoom, whyDown } from './link.js';
 import { answerText } from '../rules/answer.js';
 import { lang } from './i18n.js';
 
@@ -102,7 +102,7 @@ export function enterRoom(code) {
       const was = game.s; game.s = null;
       reset('', '');
       if (err !== 'errMoved') forget();   // 席をゆずっただけのときは、部屋のコードを消さない（同じブラウザのもう1つの画面が使っている）
-      if (first) { first = false; resolve(err); } else if (was) go('title', { msg: err });
+      if (first) { first = false; if (err === 'errNet') whyDown().then(resolve); else resolve(err); } else if (was) go('title', { msg: err });   // 1回も入れなかった：電波か、部屋が止まっているかを見分ける
     });
     const room = cb.room;
     cb.room = (r) => {

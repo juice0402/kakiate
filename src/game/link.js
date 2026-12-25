@@ -32,11 +32,28 @@ export async function createRoom() {
   try {
     const r = await fetch(`${apiBase()}/v1/rooms`, { method: 'POST', signal: ac.signal });
     if (r.status === 429) return { err: 'errMany' };   // 1つの IP から作りすぎ
+    if (r.status >= 500) return { err: 'errBusy' };    // サーバーには届いたが、部屋が止まっている
     if (!r.ok) return { err: 'errNet' };
     const j = await r.json();
     return typeof j.code === 'string' ? { code: j.code } : { err: 'errNet' };
   } catch (e) {
-    return { err: 'errNet' };
+    return { err: await whyDown() };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// つながらなかったわけ：サーバーの入口（/v1/health・部屋を起こさない）は答えるのに部屋に入れない＝部屋が止まっている（errBusy）。
+// 入口も答えない＝電波（errNet）。つながらなかったときに1回だけきく
+export async function whyDown() {
+  if (!apiBase() || navigator.onLine === false) return 'errNet';
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), 3000);
+  try {
+    const r = await fetch(`${apiBase()}/v1/health`, { cache: 'no-store', signal: ac.signal });
+    return r.ok ? 'errBusy' : 'errNet';
+  } catch (e) {
+    return 'errNet';
   } finally {
     clearTimeout(timer);
   }

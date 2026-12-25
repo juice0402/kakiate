@@ -45,11 +45,12 @@ export function setupGame() {
   const msg = $('t-msg'), input = $('in-code'), resume = $('b-resume');
   const say = (key) => { msg.textContent = key ? t(key) : ''; };
   const first = cleanCode(new URLSearchParams(location.search).get('room'));
-  const st = { invite: validCode(first) ? first : '' };
+  const st = { invite: validCode(first) ? first : '', job: 0 };
   const enter = async (job, busyKey) => {
+    const n = ++st.job;   // つなぐのに長くかかった前の頼みの返事で、あとの頼みの字を書きかえない
     say(busyKey);
     const err = await job();
-    say(err);
+    if (n === st.job) say(err);
   };
 
   addScene('title', {
@@ -82,7 +83,7 @@ export function setupGame() {
     return enter(() => enterRoom(code), 'joining');
   });
   act(resume, () => { const code = savedRoom(); return code ? enter(() => enterRoom(code), 'joining') : null; });
-  act($('b-solo'), () => { say(''); startSolo(); });
+  act($('b-solo'), () => { st.job++; say(''); startSolo(); });
   onResize(() => { if (!$('sc-title').hidden) fitTitle(); });
   act($('b-settings'), () => go('settings'));
   act($('b-howto'), () => { ask(t('howtoText'), { ok: t('close'), cancel: null }); });

@@ -21,11 +21,14 @@ export default {
       const ip = await hash(`${req.headers.get('CF-Connecting-IP') || 'local'}|${Math.floor(Date.now() / 864e5)}`);
       const q = await guard(env, '/quota', { ip }).then((r) => r.json()).catch(() => ({ ok: true }));
       if (!q.ok) return json({ err: 'many' }, 429);
-      for (let i = 0; i < 6; i++) {   // あいているコードをさがす（かぶったら引きなおす）
-        const code = makeCode(rand);
-        const r = await stub(env, code).fetch(`https://room/make?code=${code}`);
-        if (r.ok) return json({ code });
-      }
+      // 部屋（Durable Objects）が止まっているとき（使用料の上限など）は、落ちずに 503 を返す → ゲームは「いまは部屋が使えない・ひとり練習はできる」と出す
+      try {
+        for (let i = 0; i < 6; i++) {   // あいているコードをさがす（かぶったら引きなおす）
+          const code = makeCode(rand);
+          const r = await stub(env, code).fetch(`https://room/make?code=${code}`);
+          if (r.ok) return json({ code });
+        }
+      } catch (e) { /* 下の 503 へ */ }
       return json({ err: 'busy' }, 503);
     }
     if (p === '/v1/admin/reports') {   // 管理用：通報の一覧（?id= で1件と絵）。合言葉は秘密 ADMIN_KEY（ないときは閉じている）
@@ -37,7 +40,7 @@ export default {
     if (m) {
       const code = cleanCode(m[1]);
       if (!validCode(code)) return json({ err: 'none' }, 404);
-      return stub(env, code).fetch(new Request('https://room/ws', req));
+      try { return await stub(env, code).fetch(new Request('https://room/ws', req)); } catch (e) { return json({ err: 'busy' }, 503); }
     }
     return json({ err: 'path' }, 404);
   },
