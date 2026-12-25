@@ -68,7 +68,7 @@ export function resultScene(el) {
     const v = game.view;
     if (!v) return;
     const i = v.i, h = v.history[v.history.length - 1];
-    ui.title.textContent = titleOf(v); fitText(ui.title, 0.58);   // 題は いつも1行（長い言語は小さく＝上の帯の高さが場面で変わらない）
+    ui.title.textContent = titleOf(v);
     const one = v.phase === 'result' && !!h;
     // 進みぐあいの点（終わったセットの数）
     const done = v.history.length;
@@ -107,6 +107,7 @@ export function resultScene(el) {
     // 言葉の長い言語：札とボタンの字を、箱に入るまで小さく（箱の高さは決め打ち＝room.css）
     for (const k of ['res-me', 'res-peer']) fitText(q(k).parentElement, 0.72);
     for (const k of ['star', 'skip', 'advance', 'again', 'swap']) fitText(q(k), 0.72);
+    fitText(ui.title, 0.58);   // 題は いつも1行（上の帯の高さが場面で変わらない）。左右のボタンを出し入れしたあとに はかる
   };
 
   const note = () => {

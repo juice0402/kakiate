@@ -101,7 +101,8 @@ RESULT = r"""async () => {
   const show = async (v) => { Object.assign(g.view, off, v); g.galRev++; g.rev++; r.tick(); await L.wait(40); r.tick(); };
   const foot = el.querySelector('.res-foot'), note = el.querySelector('[data-note]'), gal = el.querySelector('[data-gallery]');
   const fh = {}, bt = {}, adv = {}, bar = {};
-  const states = [['途中', { phase: 'result' }], ['途中・相手OK', { phase: 'result', peerReady: true }], ['途中・自分OK', { phase: 'result', ready: true }],
+  // はじめの1つは、ひとり練習の見本から いきなり2人の審査へ（左右のボタンが出る前に題をはかると、切れる）
+  const states = [['審査（はじめ）', { phase: 'judge' }], ['途中', { phase: 'result' }], ['途中・相手OK', { phase: 'result', peerReady: true }], ['途中・自分OK', { phase: 'result', ready: true }],
     ['審査', { phase: 'judge' }], ['審査・待ち', { phase: 'judge', ready: true }],
     ['終わり', { phase: 'done' }], ['終わり・星', { phase: 'done', gotStar: true }], ['終わり・自分もう一度', { phase: 'done', again: true }], ['終わり・相手もう一度', { phase: 'done', peerAgain: true }],
     ['終わり・招待', { phase: 'done', peerSwap: true }], ['終わり・自分ホッケー', { phase: 'done', swap: true }], ['終わり・相手退出', { phase: 'done', peerGone: true }]];
