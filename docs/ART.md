@@ -9,5 +9,5 @@
 - 絵：ぜんぶコード（C・src/game/play.js の canvas）
 - 幕（セットのはじめの10秒、相手の側をかくす赤い幕）：コード（C・12/24・Claude）。src/game/game.css の `.curtain`＝色のしま模様と金のふちを CSS で描いた物（絵のファイルなし）。しょーくんの注文（12/24「最初の10秒は相手のエリアは赤い劇の垂れ幕みたいなので隠して」）
 - ロゴ「ギスるバトル」：コード（C・12/24・Claude）。src/index.html の `<h1 class="logo">` の中の SVG＝線の形を手で作った物（字のファイルなし・AI の絵なし）。「ギス」は赤でぷんぷん（怒りのマークと湯気）・「る」は小さく・「バトル」はななめに黄色の影。しょーくんの注文（12/24「雷のマークはいらん・あとはいい感じ」）。動きは mobile.css（3回ゆれて止まる・動きをへらす設定では止まったまま）
-- 音：ぜんぶコード（C・src/data/sounds.js）
+- 音：効果音はぜんぶコード（C・src/data/sounds.js）。BGM の3曲（title・play・hockey）は C・コードで作った曲・tools/bgm/make_bgm.py・楽器の音 FluidR3_GM〔Frank Wen・MIT〕
 - 字：端末の字（同梱なし）。字を入れるときは OFL などアプリに入れてよい物を media/fonts に置き、CSS で url(media:<名前>)・権利表記に1行

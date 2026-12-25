@@ -2,6 +2,7 @@
 import { go } from '../core/scene.js';
 import { act } from '../core/guard.js';
 import { share } from '../core/app.js';
+import { bgm } from '../core/sound.js';
 import { toast } from '../core/ui.js';
 import { t } from './i18n.js';
 import { game, leaveGame } from './flow.js';
@@ -74,5 +75,5 @@ export function waitScene(el) {
     }
   });
   act(q('cancel'), () => { leaveGame(); go('title'); });
-  return { el, enter() { lastMode = null; myPick = ''; show(); }, tick() { if (rev !== game.rev) show(); } };
+  return { el, enter() { lastMode = null; myPick = ''; bgm('title'); show(); }, tick() { if (rev !== game.rev) show(); } };
 }
