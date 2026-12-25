@@ -12,6 +12,14 @@ import { RULE } from '../rules/match.js';
 
 const GAP = 8, PAD = 8, HEAD = 20, HEAD_ONE = 30;   // 作品のならびのすきま・1枚のふち・見出しの高さ（game.css の .gallery と同じ。HEAD_ONE＝途中結果のお題つきの見出し＝room.css）
 
+// 絵の中の名前を、絵の幅の中に入れる（game.css の .gallery figcaption）
+function fitCap(c) {
+  const over = () => c.scrollWidth > c.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1;
+  fitText(c, 0.7);
+  for (const cls of ['two', 'brk']) { if (!over()) return; c.classList.add(cls); fitText(c, 0.66); }
+  if (over()) { c.classList.remove('two', 'brk'); c.style.fontSize = ''; c.style.fontSize = `${(parseFloat(getComputedStyle(c).fontSize) * 0.66).toFixed(2)}px`; }   // 入りきらない名前：1行で「…」（とちゅうの語が まるごと消えないように）
+}
+
 export function resultScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
   const ui = { title: q('title'), dots: q('dots'), pair: q('res-pair'), note: q('note'), judge: q('judge'), next: q('advance'), cont: q('continue'), end: q('end'), again: q('again'), report: q('report'), gallery: q('gallery') };
@@ -57,11 +65,9 @@ export function resultScene(el) {
         showArt(cv, g[k][seat] || [], w, h);
       }
     }
-    // 長いお題：見出しは1行のまま字を小さく・絵の中の名前は絵の幅の中で（小さい絵は1行・大きい絵は2行まで）
-    ui.gallery.classList.toggle('tiny', h < 96);
+    // 長いお題：見出しは1行のまま字を小さく・絵の中の名前は絵の幅の中で（fitCap）
     for (const p of ui.gallery.querySelectorAll('.galhead')) fitText(p, 0.6);
-    const wide = (c) => c.scrollWidth > c.clientWidth + 1;
-    if (!one) for (const c of ui.gallery.querySelectorAll('figcaption')) { fitText(c, 0.7); if (wide(c)) { c.classList.add('two'); fitText(c, 0.7); } if (wide(c)) { c.classList.add('brk'); fitText(c, 0.7); } }
+    if (!one) for (const c of ui.gallery.querySelectorAll('figcaption')) fitCap(c);
   };
 
   const show = () => {
@@ -107,7 +113,7 @@ export function resultScene(el) {
     // 言葉の長い言語：札とボタンの字を、箱に入るまで小さく（箱の高さは決め打ち＝room.css）
     for (const k of ['res-me', 'res-peer']) fitText(q(k).parentElement, 0.72);
     for (const k of ['star', 'skip', 'advance', 'again', 'swap']) fitText(q(k), 0.72);
-    fitText(ui.title, 0.58);   // 題は いつも1行（上の帯の高さが場面で変わらない）。左右のボタンを出し入れしたあとに はかる
+    fitText(ui.title, 0.5);   // 題は いつも1行（上の帯の高さが場面で変わらない）。左右のボタンを出し入れしたあとに はかる
   };
 
   const note = () => {

@@ -121,7 +121,7 @@ html[lang=ko] .pen.eraser,html[lang^=zh] .pen.eraser {font-size:.75rem;}
 }
 html.is-short #sc-play {gap:5px;}
 html.is-short .sheet {padding:4px;gap:4px;}
-html.is-short .status {height:1.25rem;line-height:1.25rem;font-size:.875rem;}
+html.is-short .status {height:1.40625rem;line-height:1.40625rem;font-size:.875rem;}   /* 22.5px＝前の実測（印の高さ）と同じ */
 html.is-short .hint {font-size:.75rem;height:1rem;line-height:1rem;}
 @media (max-width:359px) {
   .tools {gap:2px;}
@@ -224,7 +224,8 @@ html.is-short .hint {font-size:.75rem;height:1rem;line-height:1rem;}
 /* 横にひろい画面（iPad の横）：相手の絵と自分の紙を左右にならべて、紙を大きく。答えの欄は絵の上（キーボードにかくれない） */
 @media (min-width:900px) and (min-aspect-ratio:5/4) {
   #app:has(#sc-play:not([hidden])) {max-width:min(96vw,calc(var(--vh,100vh) * 1.7));}
-  #sc-play:not([hidden]) {display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr) auto;gap:.5rem .75rem;}
+  #sc-play:not([hidden]) {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:.5rem .75rem;}   /* minmax(0,…)＝長いお題で右の紙が画面の外へ広がらない */
+  #sc-play .sheet {min-width:0;}
   #sc-play > .bar,#sc-play > .hint {grid-column:1/-1;}
   #sc-play .sheet.other .answer {order:-2;}
 }

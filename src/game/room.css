@@ -47,11 +47,11 @@
 /* 2人の札（準備OK・次へOK）：左が自分・右が相手 */
 .lobby-pair { gap: 0.5rem; }
 /* 札は いつも1行：長い言葉は wait.js・result.js が字を小さくする（fit.js）。字の大きさは札（div）で決めて、中は em */
-.lobby-pair div { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-width: 0; padding: 0.5rem 0.25rem; font-size: 1rem; white-space: nowrap; overflow: hidden; }
+.lobby-pair div { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-width: 0; height: 2.75rem; padding: 0 0.25rem; font-size: 1rem; white-space: nowrap; overflow: hidden; }   /* 高さは決め打ち（字を小さくしても、✓ がついても、札の高さは同じ） */
 .lobby-pair span { font-size: 0.875em; }
 .lobby-pair b.ok { color: #07575a; }
 .lobby-pair div:has(b.ok) { box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px #1fae95; }
-.lobby-pair.mini div { padding: 0.3rem 0.25rem; }
+.lobby-pair.mini div { height: 2.15rem; padding: 0 0.25rem; }
 .lobby-pair.mini div { font-size: 0.875rem; }
 .lobby-pair.mini span, .lobby-pair.mini b { font-size: 1em; }
 .lobby-pair[hidden] { display: none; }
@@ -71,6 +71,11 @@
 .flagbtn[hidden] { display: none; }
 /* 題をまん中に保つ：左右のボタンがないときも、同じ幅をあけておく */
 #sc-result .roombar > .btn { min-width: 4.25rem; justify-content: center; }
+/* 言葉の長い言語：せまい画面では、題に幅をゆずる */
+@media (max-width: 420px) {
+  html:not(:lang(ja)):not(:lang(ko)):not(:lang(zh)) #sc-result .roombar { gap: 0.3rem; }
+  html:not(:lang(ja)):not(:lang(ko)):not(:lang(zh)) #sc-result .roombar > .btn { padding-left: 0.45rem; padding-right: 0.45rem; }
+}
 #sc-result .roombar > .btn[hidden] { display: block; visibility: hidden; }
 #sc-result .roombar > [data-exit][hidden], #sc-result .roombar > [data-home][hidden] { display: none; }   /* 左上は、どちらか1つがいつも出ている */
 .gallery.one .galhead { height: 30px; font-size: 1rem; line-height: 30px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* いつも1行（長いお題は result.js が字を小さく） */
@@ -95,9 +100,11 @@ html:not(:lang(ja)):not(:lang(ko)):not(:lang(zh)) #sc-wait.paired [data-state] {
 @media (max-height: 700px) {
   #sc-wait .card { gap: 0.45rem; padding-top: 0.9rem; padding-bottom: 0.7rem; }
   .modecard { min-height: 5.75rem; padding-top: 0.5rem; }
+  .modecard[aria-pressed="true"] { padding-top: calc(0.5rem - 1px); }   /* えらんだ札も同じ（前は えらんだ札だけ 3px 高くて、遊びをかえるとボタンが動いた） */
   .modecard svg { width: 2rem; height: 2rem; }
   .modecard img { width: 3rem; height: 3rem; }
   #sc-wait .qr { width: min(40%, 20vh); }
   .res-foot { gap: 0.3rem; padding: 0.4rem 0.6rem 0.55rem; }
-  .res-foot .row2 .btn, #sc-wait [data-lobby-ready] { height: 3rem; }
+  .res-foot .row2 .btn { height: 3.1rem; }   /* 49.6px・51.2px＝前の実測と同じ */
+  #sc-wait [data-lobby-ready] { height: 3.2rem; }
 }

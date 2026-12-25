@@ -17,6 +17,7 @@ import { fitText, fitPh } from './fit.js';
 import { game, lockLeft, leadLeft, sendDraw, sendFinal, sendAnswer, sendReveal, leaveGame, reportPeer, demo, holdScene } from './flow.js';
 
 const ANS_SHOWN = 32;   // ほかの言語の答え：札に出す長さ（こえた分は「…」。送る字と確かめる字は、打った全部）
+const ANS_RAW = 60;     // 打った字がこれより長ければ送らない。欄に maxlength はつけない（貼りつけた字の末尾をブラウザが切ると、ちがう答えが当たりになる）
 
 export function playScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
@@ -71,7 +72,7 @@ export function playScene(el) {
   if (vv) { vv.addEventListener('resize', fitKb); vv.addEventListener('scroll', fitKb); }
   ui.ans.addEventListener('focus', () => { clearTimeout(s.blurTimer); s.focus = true; fitKb(); });
   ui.ans.addEventListener('blur', () => { s.blurTimer = setTimeout(() => { s.focus = false; fitKb(); }, 200); });
-  ui.ans.lang = lang(); ui.ans.maxLength = lang() === 'ja' ? 24 : 40;   // 答えの欄：キーボードの言語の手がかりと、長さ（ほかの言語は2語の答えがある）
+  ui.ans.lang = lang(); ui.ans.removeAttribute('maxlength');   // 答えの欄：キーボードの言語の手がかり。長さは submit で見る（ANS_RAW）
   ui.ans.addEventListener('compositionstart', () => { s.composing = true; });
   ui.ans.addEventListener('compositionend', () => { s.composing = false; });
 
@@ -103,6 +104,7 @@ export function playScene(el) {
     if (!v || v.phase !== 'play' || !raw.trim() || v.hit || leadLeft() > 0 || game.net !== 'ok') return;
     if (!v.available) { flash('stWait'); return; }
     if (lockLeft() > 0) return;   // 待ちの間：字は残しておく
+    if (raw.length > ANS_RAW) { clearBox(); flash('ansKana'); se('ng'); return; }
     // ほかの言語：確かめる字・送る字は同じ（打った全部）。札に出すときだけ短くする（前は送る字も切っていて、長い字の末尾が落ちて ちがう答えが当たりになった）
     const L = lang(), typed = L === 'ja' ? raw : raw.normalize('NFKC').trim().replace(/\s+/g, ' ');
     const kana = readAnswer(typed, L);   // そろえた字（日本語は かな）

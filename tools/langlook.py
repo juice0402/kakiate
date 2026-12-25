@@ -27,11 +27,12 @@ window.__ll = {
   // 中の物が外の箱から出ていないか
   inside(el, out, name) { const a = this.box(el), o = this.box(out); if (a.l < o.l - 1 || a.r > o.r + 1) this.say(`${name} が箱から ${this.r(Math.max(o.l - a.l, a.r - o.r))}px 出る「${(el.textContent || '').trim().slice(0, 14)}」`); },
   // 入力例（placeholder）が欄に入るか
-  ph(el, name) {
-    const cs = getComputedStyle(el, '::placeholder'), box = getComputedStyle(el), c = document.createElement('canvas').getContext('2d');
-    c.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-    let s = el.placeholder; if (cs.textTransform === 'uppercase') s = s.toUpperCase();
-    const ls = parseFloat(cs.letterSpacing) || 0, need = c.measureText(s).width + ls * s.length;
+  // rem・weight＝CSS の ::placeholder の字の大きさと太さ（WebKit は getComputedStyle で入力例の値を返さないので、決めた数と --ph ではかる）
+  ph(el, name, rem, weight) {
+    const box = getComputedStyle(el), c = document.createElement('canvas').getContext('2d');
+    const px = parseFloat(el.style.getPropertyValue('--ph')) || rem * parseFloat(getComputedStyle(document.documentElement).fontSize);
+    c.font = `${weight} ${px}px ${box.fontFamily}`;
+    const s = el.placeholder, need = c.measureText(s).width;
     const room = el.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight);
     if (need > room + 1) this.say(`${name} の入力例が切れる（${this.r(room)} に ${this.r(need)}）「${s.slice(0, 14)}」`);
   },
@@ -47,6 +48,10 @@ window.__ll = {
     return { g: flow.game, demo: flow.demo, t: i18n.t, wordName: i18n.wordName, long };
   },
   wait(ms) { return new Promise((f) => setTimeout(f, ms)); },
+  // 場面の箱を、まっさらな写しに取りかえる（ページがもう作った場面の、ボタンの受け口や見張りを外す。同じ箱に場面を2つ作ると、お題を書きあう）
+  fresh(sel) { const old = document.querySelector(sel), el = old.cloneNode(true); for (const t of el.querySelectorAll('[data-tools]')) t.replaceChildren(); old.replaceWith(el); return el; },
+  // 画面の外へ出ていないか
+  onScreen(el, name) { const b = this.box(el); if (b.w && (b.l < -1 || b.r > innerWidth + 1)) this.say(`${name} が画面の外へ ${this.r(Math.max(-b.l, b.r - innerWidth))}px 出る`); },
 };
 """
 
@@ -55,7 +60,7 @@ TITLE = r"""async () => {
   const a = L.box($('b-howto')).h, b = L.box($('b-settings')).h;
   if (L.lines($('b-howto')) > 1 || L.lines($('b-settings')) > 1) L.say(`下の2つのボタンが2行（高さ ${L.r(a)}・${L.r(b)}）`);
   for (const id of ['b-make', 'b-join', 'b-solo', 'b-howto', 'b-settings']) L.clip($(id), '#' + id);
-  L.ph($('in-code'), '招待コードの欄');
+  L.ph($('in-code'), '招待コードの欄', 0.9375, 400);
   const lt = document.querySelector('.logo-text');
   if (lt && !lt.hidden) { for (const el of lt.children) if (L.lines(el) > 1) L.say(`ロゴの「${el.textContent}」が ${L.lines(el)}行`); L.inside(lt, document.querySelector('#sc-title'), 'ロゴ'); for (const el of lt.children) L.inside(el, document.querySelector('#sc-title'), 'ロゴの字'); }
   return L.bad;
@@ -69,7 +74,7 @@ SETTINGS = r"""async () => {
 }"""
 
 WAIT = r"""async () => {
-  const L = window.__ll, m = await L.mods(), g = m.g, el = document.querySelector('#sc-wait');
+  const L = window.__ll, m = await L.mods(), g = m.g, el = L.fresh('#sc-wait');
   const w = (await import('/src/game/wait.js')).waitScene(el);
   g.kind = 'net'; g.net = 'ok'; g.code = 'ABCDE';
   const set = (room) => { g.room = Object.assign({ mode: 'draw', lobby: 1, on: [true, true], ready: [false, false], you: 0, n: 2 }, room); g.rev++; w.tick(); };
@@ -92,7 +97,7 @@ WAIT = r"""async () => {
 }"""
 
 RESULT = r"""async () => {
-  const L = window.__ll, m = await L.mods(), g = m.g, el = document.querySelector('#sc-result');
+  const L = window.__ll, m = await L.mods(), g = m.g, el = L.fresh('#sc-result');
   m.demo('result'); g.net = 'ok';
   const r = (await import('/src/game/result.js')).resultScene(el); r.enter({});
   // いちばん長いお題を入れる
@@ -125,7 +130,7 @@ RESULT = r"""async () => {
 }"""
 
 PLAY = r"""async () => {
-  const L = window.__ll, m = await L.mods(), g = m.g, el = document.querySelector('#sc-play');
+  const L = window.__ll, m = await L.mods(), g = m.g, el = L.fresh('#sc-play');
   m.demo('play'); g.net = 'ok';
   const p = (await import('/src/game/play.js')).playScene(el); p.enter({});
   const tick = async () => { g.rev++; p.tick(); await L.wait(50); p.tick(); };
@@ -142,6 +147,7 @@ PLAY = r"""async () => {
     if (L.lines(topic) > 1) L.say(`お題が ${L.lines(topic)}行「${topic.textContent.slice(0, 16)}」`);
     if (!topic.textContent.includes(m.wordName(w))) L.say('お題の名前が出ていない');
     hs['長いお題' + n + '・自分'] = L.box(boxM).h;
+    for (const x of el.querySelectorAll('.tool, .bar .btn, .sheet, [data-topic]')) L.onScreen(x, '対戦の部品（長いお題）');
   }
   // 長いヒント・相手の長いまちがい3つ
   const dot = m.t('hintDot'), name = m.wordName(m.long[0]);
@@ -153,7 +159,7 @@ PLAY = r"""async () => {
   hs['相手の答え3つ・自分'] = L.box(boxM).h; hs['相手の答え3つ・相手'] = L.box(boxO).h;
   L.same({ a: hs['ふつう・相手'], b: hs['長いヒント・相手'], c: hs['相手の答え3つ・相手'] }, '相手の紙の高さ');
   L.same(Object.fromEntries(Object.entries(hs).filter(([k]) => k.endsWith('自分'))), '自分の紙の高さ');
-  L.ph(el.querySelector('[data-ans]'), '答えの欄');
+  L.ph(el.querySelector('[data-ans]'), '答えの欄', 1.0625, 700);
   for (const b of el.querySelectorAll('.bar .btn')) { L.clip(b, '上の帯のボタン'); }
   L.inside(el.querySelector('.bar [data-reveal]'), el, '「答えを見る」');
   return L.bad;
@@ -165,8 +171,9 @@ ANSWER = r"""async () => {
   if (!['en', 'de', 'fr', 'es', 'pt-BR'].includes(document.documentElement.lang)) return L.bad;
   __hina.freeze(false); await L.wait(400);
   const ans = k().answer;
-  a.value = ans.padEnd(32, '-') + 'dog'; a.form.requestSubmit(); await L.wait(500);
-  if (k().view.hit) L.say('長い答えの末尾が落ちて当たりになる');
+  if (a.maxLength > 0) L.say('答えの欄に maxlength がある（貼りつけた字の末尾が切れて、ちがう答えが当たりになる）');
+  for (const n of [32, 40, 58]) { a.value = ans.padEnd(n, '-') + 'dog'; a.form.requestSubmit(); await L.wait(500); if (k().view.hit) L.say(`長い答え（${n + 3}字）の末尾が落ちて当たりになる`); }
+  a.value = ans + ' '.repeat(70) + 'dog'; a.form.requestSubmit(); await L.wait(300); if (k().view.hit) L.say('長すぎる答えが当たりになる');
   a.value = ans.toUpperCase(); a.form.requestSubmit(); await L.wait(500);
   if (!k().view.hit) L.say('正しい答えが当たりにならない');
   return L.bad;

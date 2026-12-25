@@ -146,8 +146,8 @@ title（ホーム）・wait（待合・遊びをえらぶ）・play（お絵描�
 - 日本語に字を足したら：ja.js（お題は words.js と ja-words.js）→ `node tools/lang.mjs`（写し i18n/ja*.json）→ 枝を push → codex-irai に【翻訳】（画面の字は「元 i18n/ja.json・先 i18n/{lang}.json」で8言語まとめて／お題は「元 i18n/ja-words.json・先 i18n/{lang}-words.json」で**言語ごとに1本**・本文に「- 枝：<枝>」。ねらいの文は codex-irai の #34・#35 が見本）→ 枝 honyaku/<番号> の <言語>.json を `node tools/lang.mjs --take <フォルダ>` → `--report` を見て直す → `node tools/lang.mjs` → ビルド
 - 題（言語ごと）は i18n/<言語>.json の title と shareText（しょーくんと決める）。日本語のほかは字のロゴ（1語目が赤）
 - 見た目：長いお題は お題の行を1行に入るまで小さく（play.js の fitTopic・それでも入らなければ「お題：」をやめて名前だけ・幅が変わったら はかりなおす）・長い答えの札は字を小さく ○ を横にのばす（fuda.js の long）。`python3 tools/shot.py --lang de --sizes all` で はみ出しを見る
-- **言葉の長い言語の決まり（12/25・codex-irai #44）**：箱の高さとボタンの場所は言語でも場面でも変えない → 字のほうを箱に合わせる（src/game/fit.js）。1行の所（ヒントの行・相手の答えの行・2人の札・結果の題と見出し）は nowrap＋fitText／ボタンは高さを決め打ち（room.css）にして、入らない字だけ小さく／結果のひとことは、英・独・仏・西・葡だけ いつも2行ぶん（room.css の `html:not(:lang(ja)):not(:lang(ko)):not(:lang(zh))`）・待合のひとことも同じ／絵の中の名前は絵の幅の中（小さい絵は1行・入らない名前だけ2行）／遊びの札のひとことは、ふつうの字と太字の両方の行数ぶんを取っておく（wait.js が `<i>` と data-txt を入れる）。**言葉や見た目を足したら `python3 tools/langlook.py`**
-- 答え（ほかの言語）：確かめる字・送る字は 打った全部（40字まで）。札に出すときだけ 32字で切る（play.js の ANS_SHOWN）
+- **言葉の長い言語の決まり（12/25・codex-irai #44）**：箱の高さとボタンの場所は言語でも場面でも変えない → 字のほうを箱に合わせる（src/game/fit.js）。1行の所（ヒントの行・相手の答えの行・2人の札・結果の題と見出し）は nowrap＋fitText／ボタンは高さを決め打ち（room.css）にして、入らない字だけ小さく／結果のひとことは、英・独・仏・西・葡だけ いつも2行ぶん（room.css の `html:not(:lang(ja)):not(:lang(ko)):not(:lang(zh))`）・待合のひとことも同じ／絵の中の名前は絵の幅の中（result.js の fitCap：1行で小さく → 2行 → 語のとちゅうで折る → それでも入らなければ1行で「…」）／2人の札は高さを決め打ち／遊びの札のひとことは、ふつうの字と太字の両方の行数ぶんを取っておく（wait.js が `<i>` と data-txt を入れる）。**言葉や見た目を足したら `python3 tools/langlook.py`**
+- 答えの欄：**maxlength はつけない**（貼りつけた字の末尾をブラウザが切ると、区切りの字だけ残って ちがう答えが当たりになる）。60字より長ければ送らない（play.js の ANS_RAW）。ほかの言語は、確かめる字・送る字は 打った全部で、札に出すときだけ 32字で切る（ANS_SHOWN）
 - 確かめの道具は日本語の端末として開く（locale ja-JP）。ほかの言語は `--lang`（shot.py）か URL の `?lang=`
 
 ## 確かめ

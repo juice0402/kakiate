@@ -227,9 +227,9 @@ html[lang=ko] .logo-text, html[lang^=zh] .logo-text { font-size: clamp(2.2rem, 1
 .galhead { width: 100%; height: 20px; font-size: 0.8125rem; font-weight: 700; line-height: 20px; text-align: center; color: var(--muted); }
 .gallery figure { position: relative; padding: 2px; background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); line-height: 0; }
 .gallery canvas { background: #fff; border-radius: 2px; }
-.gallery.tiny figcaption:not(.two) { white-space: nowrap; }
-.gallery figcaption.brk { overflow-wrap: anywhere; }      
-.gallery figcaption { position: absolute; left: 2px; bottom: 2px; box-sizing: border-box; max-width: calc(100% - 4px); max-height: 2.7em; padding: 0 0.25rem; font-size: 0.75rem; font-weight: 700; line-height: 1.3; overflow: hidden; text-align: left; background: rgba(255, 253, 247, 0.9); border-radius: 2px; }   
+.gallery figcaption { position: absolute; left: 2px; bottom: 2px; box-sizing: border-box; max-width: calc(100% - 4px); padding: 0 0.25rem; font-size: 0.75rem; font-weight: 700; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; background: rgba(255, 253, 247, 0.9); border-radius: 2px; }
+.gallery figcaption.two { max-height: 2.5em; line-height: 1.2; white-space: normal; text-overflow: clip; }
+.gallery figcaption.brk { overflow-wrap: anywhere; }
 .list { display: flex; flex-direction: column; gap: 0.5rem; min-height: 0; overflow-y: auto; list-style: none; }
 .list li > span { min-width: 0; }
 .list li > .btn { flex: none; white-space: nowrap; }
@@ -352,7 +352,7 @@ html[lang=ko] .pen.eraser,html[lang^=zh] .pen.eraser {font-size:.75rem;}
 }
 html.is-short #sc-play {gap:5px;}
 html.is-short .sheet {padding:4px;gap:4px;}
-html.is-short .status {height:1.25rem;line-height:1.25rem;font-size:.875rem;}
+html.is-short .status {height:1.40625rem;line-height:1.40625rem;font-size:.875rem;}   
 html.is-short .hint {font-size:.75rem;height:1rem;line-height:1rem;}
 @media (max-width:359px) {
   .tools {gap:2px;}
@@ -445,7 +445,8 @@ html.is-short .hint {font-size:.75rem;height:1rem;line-height:1rem;}
 #sc-result [data-continue] [data-exit],#sc-result [data-judge] [data-skip] {flex:0 0 34%;background:#f7f5ff;}
 @media (min-width:900px) and (min-aspect-ratio:5/4) {
   #app:has(#sc-play:not([hidden])) {max-width:min(96vw,calc(var(--vh,100vh) * 1.7));}
-  #sc-play:not([hidden]) {display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr) auto;gap:.5rem .75rem;}
+  #sc-play:not([hidden]) {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:.5rem .75rem;}   
+  #sc-play .sheet {min-width:0;}
   #sc-play > .bar,#sc-play > .hint {grid-column:1/-1;}
   #sc-play .sheet.other .answer {order:-2;}
 }
@@ -484,11 +485,11 @@ html.is-short .hint {font-size:.75rem;height:1rem;line-height:1rem;}
 #sc-wait:not(.paired) .modecard b { font-size: clamp(0.72rem, 3.3vw, 0.9375rem); line-height: 1.15; text-align: left; }   
 #sc-wait:not(.paired) .modecard span, #sc-wait:not(.paired) .modecard::after { display: none; }
 .lobby-pair { gap: 0.5rem; }
-.lobby-pair div { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-width: 0; padding: 0.5rem 0.25rem; font-size: 1rem; white-space: nowrap; overflow: hidden; }
+.lobby-pair div { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-width: 0; height: 2.75rem; padding: 0 0.25rem; font-size: 1rem; white-space: nowrap; overflow: hidden; }   
 .lobby-pair span { font-size: 0.875em; }
 .lobby-pair b.ok { color: #07575a; }
 .lobby-pair div:has(b.ok) { box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px #1fae95; }
-.lobby-pair.mini div { padding: 0.3rem 0.25rem; }
+.lobby-pair.mini div { height: 2.15rem; padding: 0 0.25rem; }
 .lobby-pair.mini div { font-size: 0.875rem; }
 .lobby-pair.mini span, .lobby-pair.mini b { font-size: 1em; }
 .lobby-pair[hidden] { display: none; }
@@ -505,6 +506,10 @@ html.is-short .hint {font-size:.75rem;height:1rem;line-height:1rem;}
 .flagbtn svg { width: 1.125rem; height: 1.125rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .flagbtn[hidden] { display: none; }
 #sc-result .roombar > .btn { min-width: 4.25rem; justify-content: center; }
+@media (max-width: 420px) {
+  html:not(:lang(ja)):not(:lang(ko)):not(:lang(zh)) #sc-result .roombar { gap: 0.3rem; }
+  html:not(:lang(ja)):not(:lang(ko)):not(:lang(zh)) #sc-result .roombar > .btn { padding-left: 0.45rem; padding-right: 0.45rem; }
+}
 #sc-result .roombar > .btn[hidden] { display: block; visibility: hidden; }
 #sc-result .roombar > [data-exit][hidden], #sc-result .roombar > [data-home][hidden] { display: none; }   
 .gallery.one .galhead { height: 30px; font-size: 1rem; line-height: 30px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   
@@ -524,11 +529,13 @@ html:not(:lang(ja)):not(:lang(ko)):not(:lang(zh)) #sc-wait.paired [data-state] {
 @media (max-height: 700px) {
   #sc-wait .card { gap: 0.45rem; padding-top: 0.9rem; padding-bottom: 0.7rem; }
   .modecard { min-height: 5.75rem; padding-top: 0.5rem; }
+  .modecard[aria-pressed="true"] { padding-top: calc(0.5rem - 1px); }   
   .modecard svg { width: 2rem; height: 2rem; }
   .modecard img { width: 3rem; height: 3rem; }
   #sc-wait .qr { width: min(40%, 20vh); }
   .res-foot { gap: 0.3rem; padding: 0.4rem 0.6rem 0.55rem; }
-  .res-foot .row2 .btn, #sc-wait [data-lobby-ready] { height: 3rem; }
+  .res-foot .row2 .btn { height: 3.1rem; }   
+  #sc-wait [data-lobby-ready] { height: 3.2rem; }
 }
 </style>
 </head>
@@ -635,7 +642,7 @@ html:not(:lang(ja)):not(:lang(ko)):not(:lang(zh)) #sc-wait.paired [data-state] {
       <div class="fuda" data-fuda hidden><b></b><svg class="mark o" viewBox="0 0 60 60" preserveAspectRatio="none" aria-hidden="true"><circle cx="30" cy="30" r="21"/><circle cx="30" cy="30" r="21"/></svg><svg class="mark x" viewBox="0 0 60 60" aria-hidden="true"><path d="M12 12L48 48M48 12L12 48"/><path d="M12 12L48 48M48 12L12 48"/></svg></div>
     </div>
     <form class="answer" data-answer>
-      <input class="ansbox" data-ans type="text" inputmode="text" enterkeyhint="send" maxlength="24" lang="ja" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-t-ph="ansPh" data-t-label="ansLabel">
+      <input class="ansbox" data-ans type="text" inputmode="text" enterkeyhint="send" lang="ja" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-t-ph="ansPh" data-t-label="ansLabel">
       <button class="btn" type="submit" data-send data-t="ansSend"></button>
     </form>
     <div class="curtain open" data-curtain><i></i><i></i><p><b data-t="curtain"></b><span data-count></span></p></div>
@@ -6800,6 +6807,7 @@ const { makeFuda } = __m["src/game/fuda.js"];
 const { fitText, fitPh } = __m["src/game/fit.js"];
 const { game, lockLeft, leadLeft, sendDraw, sendFinal, sendAnswer, sendReveal, leaveGame, reportPeer, demo, holdScene } = __m["src/game/flow.js"];
 const ANS_SHOWN = 32;   // ほかの言語の答え：札に出す長さ（こえた分は「…」。送る字と確かめる字は、打った全部）
+const ANS_RAW = 60;     // 打った字がこれより長ければ送らない。欄に maxlength はつけない（貼りつけた字の末尾をブラウザが切ると、ちがう答えが当たりになる）
 function playScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
   const ui = { set: q('set'), reveal: q('reveal'), topic: q('topic'), status: q('status'), hint: q('hint'),
@@ -6845,7 +6853,7 @@ function playScene(el) {
   if (vv) { vv.addEventListener('resize', fitKb); vv.addEventListener('scroll', fitKb); }
   ui.ans.addEventListener('focus', () => { clearTimeout(s.blurTimer); s.focus = true; fitKb(); });
   ui.ans.addEventListener('blur', () => { s.blurTimer = setTimeout(() => { s.focus = false; fitKb(); }, 200); });
-  ui.ans.lang = lang(); ui.ans.maxLength = lang() === 'ja' ? 24 : 40;   // 答えの欄：キーボードの言語の手がかりと、長さ（ほかの言語は2語の答えがある）
+  ui.ans.lang = lang(); ui.ans.removeAttribute('maxlength');   // 答えの欄：キーボードの言語の手がかり。長さは submit で見る（ANS_RAW）
   ui.ans.addEventListener('compositionstart', () => { s.composing = true; });
   ui.ans.addEventListener('compositionend', () => { s.composing = false; });
   const fuda = makeFuda(ui.boxOther, q('fuda'), { onMark: (ok) => { if (ok) se('ok'); else miss(); } });
@@ -6869,6 +6877,7 @@ function playScene(el) {
     if (!v || v.phase !== 'play' || !raw.trim() || v.hit || leadLeft() > 0 || game.net !== 'ok') return;
     if (!v.available) { flash('stWait'); return; }
     if (lockLeft() > 0) return;   // 待ちの間：字は残しておく
+    if (raw.length > ANS_RAW) { clearBox(); flash('ansKana'); se('ng'); return; }
     const L = lang(), typed = L === 'ja' ? raw : raw.normalize('NFKC').trim().replace(/\s+/g, ' ');
     const kana = readAnswer(typed, L);   // そろえた字（日本語は かな）
     if (!kana) { flash('ansKana'); se('ng'); return; }
@@ -7013,6 +7022,12 @@ const { game, sendNext, sendVote, sendAgain, leaveGame, reportPeer, demo } = __m
 const { ask, closeAsk, toast } = __m["src/core/ui.js"];
 const { RULE } = __m["src/rules/match.js"];
 const GAP = 8, PAD = 8, HEAD = 20, HEAD_ONE = 30;   // 作品のならびのすきま・1枚のふち・見出しの高さ（game.css の .gallery と同じ。HEAD_ONE＝途中結果のお題つきの見出し＝room.css）
+function fitCap(c) {
+  const over = () => c.scrollWidth > c.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1;
+  fitText(c, 0.7);
+  for (const cls of ['two', 'brk']) { if (!over()) return; c.classList.add(cls); fitText(c, 0.66); }
+  if (over()) { c.classList.remove('two', 'brk'); c.style.fontSize = ''; c.style.fontSize = `${(parseFloat(getComputedStyle(c).fontSize) * 0.66).toFixed(2)}px`; }   // 入りきらない名前：1行で「…」（とちゅうの語が まるごと消えないように）
+}
 function resultScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
   const ui = { title: q('title'), dots: q('dots'), pair: q('res-pair'), note: q('note'), judge: q('judge'), next: q('advance'), cont: q('continue'), end: q('end'), again: q('again'), report: q('report'), gallery: q('gallery') };
@@ -7052,10 +7067,8 @@ function resultScene(el) {
         showArt(cv, g[k][seat] || [], w, h);
       }
     }
-    ui.gallery.classList.toggle('tiny', h < 96);
     for (const p of ui.gallery.querySelectorAll('.galhead')) fitText(p, 0.6);
-    const wide = (c) => c.scrollWidth > c.clientWidth + 1;
-    if (!one) for (const c of ui.gallery.querySelectorAll('figcaption')) { fitText(c, 0.7); if (wide(c)) { c.classList.add('two'); fitText(c, 0.7); } if (wide(c)) { c.classList.add('brk'); fitText(c, 0.7); } }
+    if (!one) for (const c of ui.gallery.querySelectorAll('figcaption')) fitCap(c);
   };
   const show = () => {
     const v = game.view;
@@ -7094,7 +7107,7 @@ function resultScene(el) {
     note();
     for (const k of ['res-me', 'res-peer']) fitText(q(k).parentElement, 0.72);
     for (const k of ['star', 'skip', 'advance', 'again', 'swap']) fitText(q(k), 0.72);
-    fitText(ui.title, 0.58);   // 題は いつも1行（上の帯の高さが場面で変わらない）。左右のボタンを出し入れしたあとに はかる
+    fitText(ui.title, 0.5);   // 題は いつも1行（上の帯の高さが場面で変わらない）。左右のボタンを出し入れしたあとに はかる
   };
   const note = () => {
     const v = game.view;

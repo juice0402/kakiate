@@ -155,9 +155,10 @@ html[lang=ko] .logo-text, html[lang^=zh] .logo-text { font-size: clamp(2.2rem, 1
 .galhead { width: 100%; height: 20px; font-size: 0.8125rem; font-weight: 700; line-height: 20px; text-align: center; color: var(--muted); }
 .gallery figure { position: relative; padding: 2px; background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); line-height: 0; }
 .gallery canvas { background: #fff; border-radius: 2px; }
-.gallery.tiny figcaption:not(.two) { white-space: nowrap; }
-.gallery figcaption.brk { overflow-wrap: anywhere; }   /* 1語で絵より長い名前だけ、語のとちゅうで折る */   /* 小さい絵：名前は1行（入らない長い名前だけ2行＝result.js） */
-.gallery figcaption { position: absolute; left: 2px; bottom: 2px; box-sizing: border-box; max-width: calc(100% - 4px); max-height: 2.7em; padding: 0 0.25rem; font-size: 0.75rem; font-weight: 700; line-height: 1.3; overflow: hidden; text-align: left; background: rgba(255, 253, 247, 0.9); border-radius: 2px; }   /* 長い名前は2行まで・それでも長ければ result.js が字を小さく（絵の外へ出さない） */
+.gallery figcaption { position: absolute; left: 2px; bottom: 2px; box-sizing: border-box; max-width: calc(100% - 4px); padding: 0 0.25rem; font-size: 0.75rem; font-weight: 700; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; background: rgba(255, 253, 247, 0.9); border-radius: 2px; }
+/* 絵の中の名前は、絵の幅の中に（result.js の fitCap）：1行で字を小さく → 入らなければ2行（two）→ 1語が長ければ語のとちゅうで折る（brk）→ それでも入らなければ1行にもどして「…」 */
+.gallery figcaption.two { max-height: 2.5em; line-height: 1.2; white-space: normal; text-overflow: clip; }
+.gallery figcaption.brk { overflow-wrap: anywhere; }
 
 /* 設定 */
 .list { display: flex; flex-direction: column; gap: 0.5rem; min-height: 0; overflow-y: auto; list-style: none; }
