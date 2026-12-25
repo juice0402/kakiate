@@ -16,12 +16,20 @@
 .mode-label { margin-bottom: -0.25rem; font-size: 0.875rem; }
 
 /* 遊びの札：絵・名前・ひとこと。えらんでいる札は色と太いふちとチェック */
-.mode-pick { grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.mode-pick { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.6rem; }   /* minmax(0,…)＝長い名前で札がカードの外へ広がらない */
 .modecard { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.2rem; min-height: 6.75rem; padding: 0.7rem 0.35rem 0.6rem; font: inherit; color: var(--text); background: #fff; border: 2px solid var(--line); border-radius: var(--radius); box-shadow: 0 3px 0 var(--line); cursor: pointer; }
 .modecard img { width: 3.75rem; height: 3.75rem; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }   /* はんぺんの絵（Codex） */
 .modecard svg { width: 2.5rem; height: 2.5rem; fill: none; stroke: var(--line); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
-.modecard b { font-size: clamp(0.875rem, 3.9vw, 1.0625rem); line-height: 1.3; }
+.modecard { min-width: 0; }
+.modecard b { min-width: 0; font-size: clamp(0.875rem, 3.9vw, 1.0625rem); line-height: 1.3; }
 .modecard span { font-size: 0.75rem; line-height: 1.35; color: var(--muted); word-break: keep-all; overflow-wrap: anywhere; }   /* 「・」の所で折る */
+/* ひとことは、えらぶと太字になる。ふつうの字と太字で行数がちがう言語があるので、両方の行数ぶんを いつも取っておく
+   （どちらをえらんでも札の高さが同じ・wait.js が <i> と data-txt を入れる） */
+.modecard span { display: grid; }
+.modecard span > i { grid-area: 1 / 1; font-style: normal; }
+.modecard span::before, .modecard span::after { content: attr(data-txt); grid-area: 1 / 1; visibility: hidden; }
+.modecard span::before { font-weight: 400; }
+.modecard span::after { font-weight: 700; }
 .modecard:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
 .modecard[aria-pressed="false"] { opacity: 0.72; }
 .modecard[aria-pressed="true"] { background: #bff0e5; border-width: 3px; padding: calc(0.7rem - 1px) calc(0.35rem - 1px) calc(0.6rem - 1px); box-shadow: 0 3px 0 var(--line), inset 0 0 0 2px #fff; }
@@ -33,16 +41,19 @@
 #sc-wait:not(.paired) .modecard { flex-direction: row; justify-content: center; gap: 0.3rem; min-height: 3rem; padding: 0.3rem 0.2rem; }
 #sc-wait:not(.paired) .modecard svg { flex: none; width: 1.25rem; height: 1.25rem; }
 #sc-wait:not(.paired) .modecard img { flex: none; width: 1.75rem; height: 1.75rem; }
-#sc-wait:not(.paired) .modecard b { font-size: clamp(0.72rem, 3.3vw, 0.9375rem); white-space: nowrap; }
+#sc-wait:not(.paired) .modecard b { font-size: clamp(0.72rem, 3.3vw, 0.9375rem); line-height: 1.15; text-align: left; }   /* 長い名前（2語の言語）は2行に。札の高さは変わらない */
 #sc-wait:not(.paired) .modecard span, #sc-wait:not(.paired) .modecard::after { display: none; }
 
 /* 2人の札（準備OK・次へOK）：左が自分・右が相手 */
 .lobby-pair { gap: 0.5rem; }
-.lobby-pair div { display: flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.5rem 0.25rem; }
+/* 札は いつも1行：長い言葉は wait.js・result.js が字を小さくする（fit.js）。字の大きさは札（div）で決めて、中は em */
+.lobby-pair div { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-width: 0; padding: 0.5rem 0.25rem; font-size: 1rem; white-space: nowrap; overflow: hidden; }
+.lobby-pair span { font-size: 0.875em; }
 .lobby-pair b.ok { color: #07575a; }
 .lobby-pair div:has(b.ok) { box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px #1fae95; }
 .lobby-pair.mini div { padding: 0.3rem 0.25rem; }
-.lobby-pair.mini span, .lobby-pair.mini b { font-size: 0.875rem; }
+.lobby-pair.mini div { font-size: 0.875rem; }
+.lobby-pair.mini span, .lobby-pair.mini b { font-size: 1em; }
 .lobby-pair[hidden] { display: none; }
 #sc-wait [data-lobby-ready]:not(.big) { background: #f7f5ff; }
 
@@ -50,7 +61,7 @@
 #sc-result { gap: 0.5rem; }
 #sc-result .gallery { align-content: center; }
 .res-title { flex: 1; min-width: 0; text-align: center; }
-.res-title h2 { font-size: 1.25rem; line-height: 1.3; }
+.res-title h2 { font-size: 1.25rem; line-height: 1.3; white-space: nowrap; overflow: hidden; }
 .dots { display: flex; justify-content: center; gap: 0.35rem; margin-top: 0.15rem; }
 .dots i { width: 0.6rem; height: 0.6rem; background: #fff; border: 2px solid var(--line); border-radius: 50%; }
 .dots i.on { background: var(--yellow); }
@@ -62,20 +73,24 @@
 #sc-result .roombar > .btn { min-width: 4.25rem; justify-content: center; }
 #sc-result .roombar > .btn[hidden] { display: block; visibility: hidden; }
 #sc-result .roombar > [data-exit][hidden], #sc-result .roombar > [data-home][hidden] { display: none; }   /* 左上は、どちらか1つがいつも出ている */
-.gallery.one .galhead { height: 30px; font-size: 1rem; line-height: 30px; font-weight: 800; }
+.gallery.one .galhead { height: 30px; font-size: 1rem; line-height: 30px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* いつも1行（長いお題は result.js が字を小さく） */
 .gallery.one figcaption { display: none; }
 .res-foot { flex: none; display: flex; flex-direction: column; gap: 0.4rem; padding: 0.55rem 0.7rem 0.75rem; background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); box-shadow: var(--paper-shadow); margin: 0 0.125rem 0.3rem; }
 /* 下の箱は、どの場面でも同じ高さ（ひとこと1行・2人の札・ボタン1段）。場面が変わっても、作品とボタンの場所が動かない */
 .res-foot .note { height: 1.4rem; line-height: 1.4rem; overflow: hidden; text-align: center; font-size: 0.9375rem; }
+/* 言葉の長い言語（英・独・仏・西・葡）は、ひとことに いつも2行ぶん。どの場面でも同じ高さなのは変わらない */
+html:not(:lang(ja)):not(:lang(ko)):not(:lang(zh)) .res-foot .note { display: flex; align-items: center; justify-content: center; height: 2.3rem; line-height: 1.15rem; font-size: 0.875rem; }
 .res-foot .row2 { margin-top: 0; }
 .res-foot .row2[hidden] { display: none; }
-.res-foot .row2 .btn { min-height: 3.5rem; font-size: 1.0625rem; }
+.res-foot .row2 .btn { height: 3.5rem; min-height: 0; padding-top: 0.1rem; padding-bottom: 0.1rem; line-height: 1.15; overflow: hidden; font-size: 1.0625rem; }   /* 高さは決め打ち（2行になっても段は動かない・入らない字は result.js が小さく） */
 #sc-result .res-foot .row2 .btn:not(.big) { flex: 0 0 38%; padding: 0.15rem 0.25rem; font-size: 0.9375rem; line-height: 1.25; background: #f7f5ff; }   /* 2行になっても、段の高さは変わらない */
-#sc-result [data-continue] [data-advance] { flex: 1; font-size: 1.0625rem; }
+#sc-result .res-foot .row2[data-continue] .btn[data-advance] { flex: 1; font-size: 1.0625rem; }   /* 「OKを取り消す」になっても横いっぱい（上の 38% より強く） */
 #sc-result [data-swap] { white-space: pre-line; }
 .res-foot .btn.picked { box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px #1fae95; opacity: 1; }
 /* 待合の「準備OK ⇄ 取り消す」も、高さは同じ */
-#sc-wait [data-lobby-ready] { min-height: 3.5rem; font-size: 1.125rem; }
+#sc-wait [data-lobby-ready] { height: 3.5rem; min-height: 0; padding-top: 0.1rem; padding-bottom: 0.1rem; line-height: 1.15; overflow: hidden; font-size: 1.125rem; }
+/* 待合のひとこと：言葉の長い言語は いつも2行ぶん（準備OK を押しても、札とボタンが動かない） */
+html:not(:lang(ja)):not(:lang(ko)):not(:lang(zh)) #sc-wait.paired [data-state] { display: flex; align-items: center; justify-content: center; height: 2.6em; line-height: 1.3; overflow: hidden; }
 
 @media (max-height: 700px) {
   #sc-wait .card { gap: 0.45rem; padding-top: 0.9rem; padding-bottom: 0.7rem; }
@@ -84,5 +99,5 @@
   .modecard img { width: 3rem; height: 3rem; }
   #sc-wait .qr { width: min(40%, 20vh); }
   .res-foot { gap: 0.3rem; padding: 0.4rem 0.6rem 0.55rem; }
-  .res-foot .row2 .btn, #sc-wait [data-lobby-ready] { min-height: 3rem; }
+  .res-foot .row2 .btn, #sc-wait [data-lobby-ready] { height: 3rem; }
 }

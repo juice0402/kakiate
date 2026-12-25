@@ -5,6 +5,7 @@ import { onResize } from '../core/screen.js';
 import { se, bgm } from '../core/sound.js';
 import { t, wordName } from './i18n.js';
 import { showArt, fitBox } from './pad.js';
+import { fitText } from './fit.js';
 import { game, sendNext, sendVote, sendAgain, leaveGame, reportPeer, demo } from './flow.js';
 import { ask, closeAsk, toast } from '../core/ui.js';
 import { RULE } from '../rules/match.js';
@@ -56,13 +57,18 @@ export function resultScene(el) {
         showArt(cv, g[k][seat] || [], w, h);
       }
     }
+    // 長いお題：見出しは1行のまま字を小さく・絵の中の名前は絵の幅の中で（小さい絵は1行・大きい絵は2行まで）
+    ui.gallery.classList.toggle('tiny', h < 96);
+    for (const p of ui.gallery.querySelectorAll('.galhead')) fitText(p, 0.6);
+    const wide = (c) => c.scrollWidth > c.clientWidth + 1;
+    if (!one) for (const c of ui.gallery.querySelectorAll('figcaption')) { fitText(c, 0.7); if (wide(c)) { c.classList.add('two'); fitText(c, 0.7); } if (wide(c)) { c.classList.add('brk'); fitText(c, 0.7); } }
   };
 
   const show = () => {
     const v = game.view;
     if (!v) return;
     const i = v.i, h = v.history[v.history.length - 1];
-    ui.title.textContent = titleOf(v);
+    ui.title.textContent = titleOf(v); fitText(ui.title, 0.58);   // 題は いつも1行（長い言語は小さく＝上の帯の高さが場面で変わらない）
     const one = v.phase === 'result' && !!h;
     // 進みぐあいの点（終わったセットの数）
     const done = v.history.length;
@@ -98,6 +104,9 @@ export function resultScene(el) {
     if (v.phase !== s.phase) { s.phase = v.phase; if (v.phase === 'done') se('end'); }
     gallery(v);
     note();
+    // 言葉の長い言語：札とボタンの字を、箱に入るまで小さく（箱の高さは決め打ち＝room.css）
+    for (const k of ['res-me', 'res-peer']) fitText(q(k).parentElement, 0.72);
+    for (const k of ['star', 'skip', 'advance', 'again', 'swap']) fitText(q(k), 0.72);
   };
 
   const note = () => {
@@ -108,7 +117,7 @@ export function resultScene(el) {
     else if (v.phase === 'result') text = v.solo ? '' : game.room?.on?.[1 - v.i] === false ? t('peerOff') : t(v.ready ? 'againWait' : v.peerReady ? 'nextPeer' : 'nextBoth');
     else if (v.phase === 'judge') text = t(v.ready ? 'judgeWait' : 'judgeAsk');
     else if (v.phase === 'done' && !v.solo) text = v.peerGone ? t('peerGone') : v.again ? t('againWait') : v.peerAgain ? t('againPeer') : v.gotStar ? t('resStar') : '';
-    if (text !== s.note) { s.note = text; ui.note.textContent = text; }
+    if (text !== s.note) { s.note = text; ui.note.textContent = text; fitText(ui.note, 0.76); }
   };
 
   act(ui.next, () => sendNext(!game.view.ready));
@@ -130,7 +139,7 @@ export function resultScene(el) {
       if (await reportPeer()) go('title', { msg: 'reportDone' }); else toast(t('reportFail'), 2600);
     });
   }, { anyTime: true });
-  onResize(() => { if (!el.hidden) show(); });
+  onResize(() => { if (!el.hidden) { show(); fitText(ui.note, 0.76); } });
 
   return {
     el,

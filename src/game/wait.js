@@ -8,11 +8,15 @@ import { t } from './i18n.js';
 import { game, leaveGame } from './flow.js';
 import { inviteUrl } from './link.js';
 import { qrSvg } from './qr.js';
+import { fitText } from './fit.js';
+import { onResize } from '../core/screen.js';
 
 export function waitScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
   const codeEl = q('code'), stateEl = q('state'), qrEl = q('qr'), qrNote = q('qrnote');
   const ready = q('lobby-ready');
+  // 遊びの札のひとこと：太字のときの行数ぶんを取っておくための形にする（room.css の .modecard span）
+  for (const sp of el.querySelectorAll('.modecard span')) { const i = document.createElement('i'); i.textContent = sp.dataset.txt = sp.textContent; sp.replaceChildren(i); }
   let rev = -1, qrCode = '', lastMode = null, myPick = '';
   const show = () => {
     rev = game.rev;
@@ -39,6 +43,7 @@ export function waitScene(el) {
     q('invite').hidden = paired;
     q('roomchip').hidden = !paired; q('code-mini').textContent = code;
     el.classList.toggle('paired', paired);
+    fitText(stateEl, 0.76);
     // 相手が遊びを変えたら、ひとこと知らせる（準備OK は取り消される）
     const mode = r ? (hockey ? 'hockey' : 'draw') : null;
     if (mode && lastMode && mode !== lastMode && paired && mode !== myPick) toast(t('modeChanged', t(hockey ? 'modeIce' : 'modeDraw')), 2200);
@@ -53,6 +58,9 @@ export function waitScene(el) {
     ready.classList.toggle('big', !mine);
     ready.dataset.lobby = String(r.lobby);
     ready.dataset.next = mine ? 'off' : 'on';
+    // 言葉の長い言語：札とボタンは いつも1行（入るまで字を小さく）
+    for (const k of ['self-state', 'peer-state']) fitText(q(k).parentElement, 0.72);
+    fitText(ready, 0.72);
   };
   for (const b of el.querySelectorAll('[data-mode]')) act(b, () => {
     const r = game.room;
@@ -75,5 +83,6 @@ export function waitScene(el) {
     }
   });
   act(q('cancel'), () => { leaveGame(); go('title'); });
+  onResize(() => { if (!el.hidden) show(); });
   return { el, enter() { lastMode = null; myPick = ''; bgm('title'); show(); }, tick() { if (rev !== game.rev) show(); } };
 }

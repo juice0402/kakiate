@@ -86,7 +86,7 @@ export const ES = {
   stLock: "Parece que no es eso…",
   stHint: "Pista: {0}",
   hintDot: "○",
-  ansPh: "Escribe tu respuesta con letras",
+  ansPh: "Escribe tu respuesta",
   ansLabel: "Respuesta",
   ansSend: "Responder",
   ansKana: "Usa solo letras para responder",
