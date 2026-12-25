@@ -357,3 +357,65 @@ test('もう一度：前の試合のお題は出ない・ホッケーではお�
   assert.deepEqual(H.deck, []);
   assert.deepEqual(H.used, first);
 });
+
+// ---- 8言語：答えの読み方と、お題の表 ----
+import { answerKey as aKey, isHit, cleanLang, ansMax } from '../src/rules/answer.js';
+const OTHER = Object.keys(LANGS).filter((l) => l !== 'ja');
+
+test('言語：9つそろっている・知らない言語は日本語', () => {
+  assert.deepEqual(Object.keys(LANGS), ['ja', 'en', 'de', 'fr', 'es', 'pt-BR', 'ko', 'zh-Hans', 'zh-Hant']);
+  for (const x of ['xx', '', null, 3, 'constructor', '__proto__']) assert.equal(cleanLang(x), 'ja', String(x));
+  assert.equal(cleanLang('pt-BR'), 'pt-BR');
+});
+
+test('言語：ラテン文字の読み方（小文字・アクセント・冠詞・空白）', () => {
+  for (const [x, lang, want] of [['Apple', 'en', 'apple'], [' The  Fire-Truck ', 'en', 'firetruck'], ['éléphant', 'fr', 'elephant'], ["l'arbre", 'fr', 'arbre'], ['Œuf au plat', 'fr', 'oeufauplat'],
+    ['Fußball', 'de', 'fussball'], ['Die Katze', 'de', 'katze'], ['el murciélago', 'es', 'murcielago'], ['Pão', 'pt-BR', 'pao'], ['ice cream', 'en', 'icecream']]) assert.equal(readAnswer(x, lang), want, x);
+  for (const [x, lang] of [['りんご', 'en'], ['apple🍎', 'en'], ['', 'de'], ['a'.repeat(29), 'en'], ['사과', 'fr']]) assert.equal(readAnswer(x, lang), null, x);
+  assert.equal(readAnswer('the', 'en'), 'the');   // 1語だけなら冠詞でも とらない
+});
+
+test('言語：ハングルと漢字の読み方', () => {
+  assert.equal(readAnswer(' 고양 이 ', 'ko'), '고양이');
+  for (const x of ['ㄱ', 'cat', 'ねこ', '고양이!']) assert.equal(readAnswer(x, 'ko'), null, x);
+  assert.equal(readAnswer('长颈 鹿', 'zh-Hans'), '长颈鹿');
+  assert.equal(readAnswer('T恤', 'zh-Hant'), 't恤');
+  for (const x of ['ねこ', '고양이', '猫！']) assert.equal(readAnswer(x, 'zh-Hans'), null, x);
+});
+
+test('言語：どの言語でも、お題の名前と別の言い方を打てば当たる', () => {
+  for (const lang of OTHER) {
+    const L = LANGS[lang];
+    assert.equal(Object.keys(L.words).length, WORDS.length, `${lang}：お題の数`);
+    WORDS.forEach((id, w) => {
+      for (const a of [L.words[id], ...((L.alt || {})[id] || [])]) {
+        const r = readAnswer(a, lang);
+        assert.ok(r, `${lang} ${id}：打てない字「${a}」`);
+        assert.ok(isHit(r, lang, w), `${lang} ${id}：「${a}」が当たらない`);
+      }
+      assert.ok(isHit(readAnswer(answerText(w, lang), lang), lang, w), `${lang} ${id}`);
+      const h = hintOf(w, 2, lang);
+      assert.ok(h.n >= 1 && h.n <= ansMax(lang) && h.head, `${lang} ${id}：ヒント`);
+    });
+  }
+});
+
+test('言語：ゆるい当たり（複数形・ドイツ語の ae）と、中国語の簡体と繁体', () => {
+  const w = (id) => WORDS.indexOf(id);
+  assert.ok(isHit(readAnswer('Apples', 'en'), 'en', w('apple')));
+  assert.ok(isHit(readAnswer('manzanas', 'es'), 'es', w('apple')));
+  assert.equal(wordOf(readAnswer('zzzz', 'en'), 'en'), -1);
+  assert.ok(isHit(readAnswer('長頸鹿', 'zh-Hans'), 'zh-Hans', w('giraffe')));   // 繁体で打っても簡体の席で当たる
+  assert.ok(isHit(readAnswer('长颈鹿', 'zh-Hant'), 'zh-Hant', w('giraffe')));
+  assert.equal(aKey('apple', 'en'), 'apple');
+  assert.equal(aKey('けーき', 'ja'), aKey('けえき', 'ja'));
+});
+
+test('言語：試合で、席ごとの言語で答える（日本語と英語の2人）', () => {
+  const { M, b } = init(), t = b + 500;
+  assert.ok(draw(M, 0, LINE, t)); assert.ok(draw(M, 1, LINE, t));
+  const en = answerText(M.players[1].word, 'en'), ja = answerText(M.players[0].word);
+  assert.equal(answer(M, 0, ja, t, 'en'), null);            // 英語の席は かなを受けとらない
+  assert.equal(answer(M, 0, en.toUpperCase(), t, 'en'), 'hit');
+  assert.equal(answer(M, 1, ja, t + 1, 'ja'), 'hit');
+});

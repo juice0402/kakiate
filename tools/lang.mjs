@@ -63,10 +63,10 @@ async function plan() {
   const langs = [];
   for (const lang of Object.keys(NAMES)) {
     const pu = join(DIR, `${lang}.json`), pw = join(DIR, `${lang}-words.json`);
-    if (!existsSync(pu)) continue;
+    if (!existsSync(pu) && !existsSync(pw)) continue;
     langs.push(lang);
     const hasWords = existsSync(pw);
-    files[`src/data/lang/${lang}.js`] = uiFile(lang, read(pu), ui, hasWords);
+    files[`src/data/lang/${lang}.js`] = uiFile(lang, existsSync(pu) ? read(pu) : {}, ui, hasWords);
     if (hasWords) files[`src/data/lang/${lang}-words.js`] = wordsFile(lang, read(pw), Object.keys(words));
   }
   return { files, langs, ui, words };
@@ -79,7 +79,7 @@ async function report() {
   let n = 0;
   const say = (s) => { n++; console.log(s); };
   for (const lang of langs) {
-    const u = read(join(DIR, `${lang}.json`));
+    const pu = join(DIR, `${lang}.json`), u = existsSync(pu) ? read(pu) : {};
     for (const [k, v] of Object.entries(ui)) {
       if (u[k] === undefined) { say(`${lang} ${k}：訳がない（日本語で出る）`); continue; }
       if (Array.isArray(v) ? !Array.isArray(u[k]) || u[k].length !== v.length : ph(v) !== ph(u[k])) say(`${lang} ${k}：{0} や改行の数がちがう → ${lit(u[k])}`);

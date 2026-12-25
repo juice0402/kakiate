@@ -1,18 +1,21 @@
 // 設定：音を消す・BGM と効果音の音量・権利表記・データを消して最初から（確かめの窓・設定は残す）
 import { go } from '../core/scene.js';
 import { act } from '../core/guard.js';
-import { opt, resetAll } from '../core/save.js';
+import { opt, resetAll, saveOpt } from '../core/save.js';
 import { setMute, setVolume, se } from '../core/sound.js';
 import { ask, toast } from '../core/ui.js';
-import { t } from './i18n.js';
+import { t, langList } from './i18n.js';
 
 export function settingsScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
-  const mute = q('mute'), bgmIn = q('bgm'), seIn = q('se');
+  const mute = q('mute'), bgmIn = q('bgm'), seIn = q('se'), langIn = q('lang');
+  // ことば：おまかせ（端末の言語）か、言語を1つ。変えたら読みこみ直す（画面の字をぜんぶ入れなおす・部屋には入り直しで伝わる）
+  for (const [k, name] of [['', t('langAuto')], ...langList()]) { const o = document.createElement('option'); o.value = k; o.textContent = name; langIn.append(o); }
+  langIn.addEventListener('change', () => { opt.lang = langIn.value; saveOpt(); location.reload(); });
   const show = () => {
     mute.textContent = t(opt.mute ? 'off' : 'on');
     mute.setAttribute('aria-pressed', String(!opt.mute));
-    bgmIn.value = opt.bgm; seIn.value = opt.se;
+    bgmIn.value = opt.bgm; seIn.value = opt.se; langIn.value = opt.lang || '';
   };
   act(mute, () => { setMute(!opt.mute); show(); }, { gap: 200 });
   bgmIn.addEventListener('input', () => setVolume('bgm', bgmIn.value));

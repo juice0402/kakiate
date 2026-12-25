@@ -5,7 +5,7 @@ import { data } from '../core/save.js';
 import { bgm } from '../core/sound.js';
 import { ask } from '../core/ui.js';
 import { CODE_LEN, cleanCode, validCode } from '../rules/code.js';
-import { initLang, t } from './i18n.js';
+import { initLang, t, lang } from './i18n.js';
 import { game, startSolo, hostRoom, enterRoom, savedRoom, leaveGame } from './flow.js';
 import { hockeyScene } from './hockey.js';
 import { waitScene } from './wait.js';
@@ -15,8 +15,22 @@ import { settingsScene } from './settings.js';
 
 const $ = (id) => document.getElementById(id);
 
+// ロゴ：日本語は線の絵（src/index.html の .logo-art）。ほかの言語は題の字で作る（1語目が赤でぷんぷん・のこりは紺に黄色の影）
+function setLogo() {
+  const h = document.querySelector('.logo'), box = h.querySelector('[data-logo]'), title = t('title');
+  h.setAttribute('aria-label', title);
+  if (lang() === 'ja') return;
+  const cut = title.indexOf(' '), a = document.createElement('b'), b = document.createElement('i');
+  a.textContent = cut > 0 ? title.slice(0, cut) : title;
+  b.textContent = cut > 0 ? title.slice(cut + 1) : '';
+  box.replaceChildren(a, b);
+  box.hidden = false;
+  h.classList.add('worded');
+}
+
 export function setupGame() {
   initLang();
+  setLogo();
   const msg = $('t-msg'), input = $('in-code'), resume = $('b-resume');
   const say = (key) => { msg.textContent = key ? t(key) : ''; };
   const first = cleanCode(new URLSearchParams(location.search).get('room'));

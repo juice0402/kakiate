@@ -26,6 +26,16 @@ h2 { font-size: 1.375rem; }
 .mascot { width: min(64%, 15rem); margin: 0 auto -0.5rem; flex: none; }
 .logo { flex: none; margin: 0 auto; line-height: 0; }
 .logo-art { display: block; width: 100%; height: auto; overflow: visible; }
+/* 日本語のほかの言語のロゴ（字で作る）。1語目＝赤でぷんぷん・のこり＝紺に黄色の影で少しななめ */
+.logo.worded .logo-art { display: none; }
+.logo.worded { width: min(92%, 22rem); line-height: 1; }
+.logo-text { display: flex; flex-direction: column; align-items: center; gap: 0.1em; font-size: clamp(1.9rem, 11vw, 3.1rem); font-weight: 900; letter-spacing: 0.01em; text-align: center; overflow-wrap: anywhere; }
+.logo-text[hidden] { display: none; }
+.logo-text b { color: #f0453a; -webkit-text-stroke: 0.045em #203356; paint-order: stroke fill; text-shadow: 0 0.07em 0 #203356; transform: rotate(-3deg); }
+.logo-text i { font-style: normal; color: #203356; text-shadow: 0.06em 0.07em 0 #ffc845; transform: rotate(-3deg) skewX(-8deg); }
+html[lang=ko] .logo-text, html[lang^=zh] .logo-text { font-size: clamp(2.2rem, 13vw, 3.6rem); }
+/* 設定の「ことば」 */
+.pick { min-height: 2.75rem; max-width: 60%; padding: 0.25rem 0.5rem; font: inherit; font-size: 0.9375rem; color: var(--ink, inherit); background: #fff; border: 1.5px solid var(--line); border-radius: 0.6rem; }
 .joinrow { display: flex; gap: 0.5rem; }
 .joinrow .btn { flex: none; }
 #in-code {

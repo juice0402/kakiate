@@ -5,7 +5,7 @@
 // お題は番号（src/data/words.js の WORDS の順）。線は [色 0〜5, x0, y0, x1, y1, …]（整数・480×300 の中）
 import { newIce, scoreIce, ICE } from './hockey.js';
 import { applyArt } from './art-sync.js';
-import { readAnswer, soundKey, wordOf, hintOf } from './answer.js';
+import { readAnswer, answerKey, wordOf, isHit, hintOf } from './answer.js';
 import { WORDS, WORD_LV } from '../data/words.js';
 
 export const MATCH_V = 4;   // 試合の形の版（サーバーに残っている古い形の部屋は閉じる）
@@ -240,24 +240,23 @@ export function finalArt(M, i, round, lines, t) {
   return true;
 }
 
-// 答える（打った字で）。'hit'・'miss'・受けとらなければ null（かなでない・もう答えた言葉・待ちの間）。2人とも当てたらセットが終わる
-export function answer(M, i, text, t) {
+// 答える（打った字で・lang＝その席の言語）。'hit'・'miss'・受けとらなければ null（その言語の字でない・もう答えた言葉・待ちの間）。2人とも当てたらセットが終わる
+export function answer(M, i, text, t, lang) {
   const p = M.players[i], q = M.players[1 - i];
   if (M.phase !== 'play' || !p || t < M.begin) return null;
   if (p.hit || !q.first || t < p.lock) return null;
-  const kana = readAnswer(text);
-  if (!kana) return null;
-  const key = soundKey(kana);
-  if (p.said.some((x) => soundKey(x) === key)) return null;
-  const w = wordOf(kana);
-  if (w === q.word) {
+  const said = readAnswer(text, lang);
+  if (!said) return null;
+  const key = answerKey(said, lang);
+  if (p.said.some((x) => answerKey(x, lang) === key)) return null;
+  if (isHit(said, lang, q.word)) {
     p.hit = Math.max(1, t - M.begin);
     if (q.hit) finishRound(M, t);
     return 'hit';
   }
   p.miss++;
-  p.said.push(kana); if (p.said.length > RULE.saidMax) p.said.shift();
-  p.tries.push(w); if (p.tries.length > RULE.triesMax) p.tries.shift();
+  p.said.push(said); if (p.said.length > RULE.saidMax) p.said.shift();
+  p.tries.push(wordOf(said, lang)); if (p.tries.length > RULE.triesMax) p.tries.shift();
   if (p.miss > RULE.freeMiss) p.lock = t + RULE.lockMs;
   return 'miss';
 }
@@ -301,7 +300,7 @@ export function walkout(M, i, t) {
 }
 
 // 席 i の人に見せる形（相手のお題は、セットが終わるまで出さない。相手のまちがいは、お題の表にある言葉の番号だけ＝打った字は相手へ行かない）
-export function view(M, i, t) {
+export function view(M, i, t, lang) {
   const swap = M.swap ? { swap: M.swap[i], peerSwap: M.swap[1 - i] } : {};
   if (M.ice) return { phase: M.phase, i, round: 0, ice: M.ice, now: t, loser: M.loser,
     again: M.again[i], peerAgain: M.again[1 - i], peerGone: M.gone[1 - i], ...swap };
@@ -309,7 +308,7 @@ export function view(M, i, t) {
   return { ...swap, phase: M.phase, i, round: M.round, lead: Math.max(0, M.begin - t),
     word: p.word, miss: p.miss || 0, said: p.said || [], peerTries: q.tries || [], peerMiss: q.miss || 0, lock: Math.max(0, (p.lock || 0) - t),
     artRev: p.rev || 0, hit: !!p.hit, sent: !!p.first, available: !!q.first, solved: !!q.hit,
-    hint: M.phase === 'play' && M.hint && !p.hit && q.first ? hintOf(q.word, M.hint) : null, gotStar: M.phase === 'done' && !!M.voted[1 - i],
+    hint: M.phase === 'play' && M.hint && !p.hit && q.first ? hintOf(q.word, M.hint, lang) : null, gotStar: M.phase === 'done' && !!M.voted[1 - i],
     reveal: !!M.reveal?.[i], peerReveal: !!M.reveal?.[1-i],
     history: M.history, loser: M.loser, ready: !!M.ready[i], peerReady: !!M.ready[1 - i], again: !!M.again[i], peerAgain: !!M.again[1 - i], peerGone: !!M.gone[1 - i] };
 }

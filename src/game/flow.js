@@ -7,6 +7,7 @@ import { NET } from '../data/net.js';
 import { makeSolo } from './solo.js';
 import { makeLink, createRoom } from './link.js';
 import { answerText } from '../rules/answer.js';
+import { lang } from './i18n.js';
 
 export const game = { retryRev: 0, s: null, kind: '', code: '', view: null, at: 0, peer: [], peerRev: 0, mine: null, mineRound: 0, mineRev: 0, gallery: [], galRev: 0, room: null, net: 'ok', rev: 0, counted: false, demo: false, hold: 0 };
 
@@ -112,7 +113,7 @@ export function enterRoom(code) {
       if (data.room !== code) { data.room = code; data.roomAt = Date.now(); markDirty(); flush(); }
       if (first) { first = false; resolve(''); route(); }
     };
-    game.s = makeLink(code, seatKey(), cb);
+    game.s = makeLink(code, seatKey(), cb, lang());
   });
 }
 
@@ -138,7 +139,7 @@ export function demo(scene) {
   let t = 1000;
   startSolo({ rand: Math.random, now: () => t, demo: true });
   const s = game.s, M = s.match;
-  const guess = () => { s.draw([[0, 60, 60, 200, 180, 300, 90], [1, 320, 60, 380, 200]]); s.answer(answerText(M.players[1].word)); t += 200; s.pump(); };
+  const guess = () => { s.draw([[0, 60, 60, 200, 180, 300, 90], [1, 320, 60, 380, 200]]); s.answer(answerText(M.players[1].word, lang())); t += 200; s.pump(); };
   t = M.begin + 6000; s.pump();
   if (scene === 'result') { for (let n = 0; n < 5; n++) { guess(); s.next(true); t = M.begin + 6000; s.pump(); } }
   game.at = now(); game.rev++;
@@ -167,5 +168,5 @@ onTick(() => { if (game.s && !game.demo) game.s.pump(); });
 export function debugState() {
   const v = game.view, m = game.s && game.s.match;
   return { kind: game.kind, code: game.code, net: game.net, phase: v ? v.phase : '', round: v ? v.round : 0, view: v, lead: leadLeft(),
-    peer: game.peer.length, gallery: game.gallery.length, room: game.room, answer: m && m.players[1] ? answerText(m.players[1].word) : null, myText: v && v.word !== undefined ? answerText(v.word) : '' };
+    peer: game.peer.length, gallery: game.gallery.length, room: game.room, answer: m && m.players[1] ? answerText(m.players[1].word, lang()) : null, myText: v && v.word !== undefined ? answerText(v.word, lang()) : '' };
 }
