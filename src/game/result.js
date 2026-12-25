@@ -5,11 +5,20 @@ import { onResize } from '../core/screen.js';
 import { se, bgm } from '../core/sound.js';
 import { t, wordName } from './i18n.js';
 import { showArt, fitBox } from './pad.js';
+import { fitText } from './fit.js';
 import { game, sendNext, sendVote, sendAgain, leaveGame, reportPeer, demo } from './flow.js';
 import { ask, closeAsk, toast } from '../core/ui.js';
 import { RULE } from '../rules/match.js';
 
 const GAP = 8, PAD = 8, HEAD = 20, HEAD_ONE = 30;   // 作品のならびのすきま・1枚のふち・見出しの高さ（game.css の .gallery と同じ。HEAD_ONE＝途中結果のお題つきの見出し＝room.css）
+
+// 絵の中の名前を、絵の幅の中に入れる（game.css の .gallery figcaption）
+function fitCap(c) {
+  const over = () => c.scrollWidth > c.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1;
+  fitText(c, 0.7);
+  for (const cls of ['two', 'brk']) { if (!over()) return; c.classList.add(cls); fitText(c, 0.66); }
+  if (over()) { c.classList.remove('two', 'brk'); c.style.fontSize = ''; c.style.fontSize = `${(parseFloat(getComputedStyle(c).fontSize) * 0.66).toFixed(2)}px`; }   // 入りきらない名前：1行で「…」（とちゅうの語が まるごと消えないように）
+}
 
 export function resultScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
@@ -56,6 +65,9 @@ export function resultScene(el) {
         showArt(cv, g[k][seat] || [], w, h);
       }
     }
+    // 長いお題：見出しは1行のまま字を小さく・絵の中の名前は絵の幅の中で（fitCap）
+    for (const p of ui.gallery.querySelectorAll('.galhead')) fitText(p, 0.6);
+    if (!one) for (const c of ui.gallery.querySelectorAll('figcaption')) fitCap(c);
   };
 
   const show = () => {
@@ -98,6 +110,10 @@ export function resultScene(el) {
     if (v.phase !== s.phase) { s.phase = v.phase; if (v.phase === 'done') se('end'); }
     gallery(v);
     note();
+    // 言葉の長い言語：札とボタンの字を、箱に入るまで小さく（箱の高さは決め打ち＝room.css）
+    for (const k of ['res-me', 'res-peer']) fitText(q(k).parentElement, 0.72);
+    for (const k of ['star', 'skip', 'advance', 'again', 'swap']) fitText(q(k), 0.72);
+    fitText(ui.title, 0.5);   // 題は いつも1行（上の帯の高さが場面で変わらない）。左右のボタンを出し入れしたあとに はかる
   };
 
   const note = () => {
@@ -108,7 +124,7 @@ export function resultScene(el) {
     else if (v.phase === 'result') text = v.solo ? '' : game.room?.on?.[1 - v.i] === false ? t('peerOff') : t(v.ready ? 'againWait' : v.peerReady ? 'nextPeer' : 'nextBoth');
     else if (v.phase === 'judge') text = t(v.ready ? 'judgeWait' : 'judgeAsk');
     else if (v.phase === 'done' && !v.solo) text = v.peerGone ? t('peerGone') : v.again ? t('againWait') : v.peerAgain ? t('againPeer') : v.gotStar ? t('resStar') : '';
-    if (text !== s.note) { s.note = text; ui.note.textContent = text; }
+    if (text !== s.note) { s.note = text; ui.note.textContent = text; fitText(ui.note, 0.76); }
   };
 
   act(ui.next, () => sendNext(!game.view.ready));
@@ -130,7 +146,7 @@ export function resultScene(el) {
       if (await reportPeer()) go('title', { msg: 'reportDone' }); else toast(t('reportFail'), 2600);
     });
   }, { anyTime: true });
-  onResize(() => { if (!el.hidden) show(); });
+  onResize(() => { if (!el.hidden) { show(); fitText(ui.note, 0.76); } });
 
   return {
     el,

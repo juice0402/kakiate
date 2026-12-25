@@ -7,6 +7,8 @@ import { ask } from '../core/ui.js';
 import { mediaUrl } from '../core/art.js';
 import { CODE_LEN, cleanCode, validCode } from '../rules/code.js';
 import { initLang, t, lang } from './i18n.js';
+import { fitText, fitPh } from './fit.js';
+import { onResize } from '../core/screen.js';
 import { game, startSolo, hostRoom, enterRoom, savedRoom, leaveGame } from './flow.js';
 import { hockeyScene } from './hockey.js';
 import { waitScene } from './wait.js';
@@ -29,6 +31,13 @@ function setLogo() {
   h.classList.add('worded');
 }
 
+// ホームの字を箱に合わせる（言葉の長い言語）：ロゴの2段目は1行のまま小さく（短い語だけが1行にならないように）・下の2つのボタンは1行・招待コードの入力例
+function fitTitle() {
+  for (const el of document.querySelectorAll('.logo-text > *')) fitText(el, 0.6);
+  fitText($('b-howto'), 0.74); fitText($('b-settings'), 0.74);
+  fitPh($('in-code'), 0.9375);
+}
+
 export function setupGame() {
   initLang();
   setLogo();
@@ -48,6 +57,7 @@ export function setupGame() {
     enter(p) {
       if (game.s) leaveGame();   // ホームに来たら試合は終わり（ボタンからは、先に leaveGame している）
       say(p.msg || '');
+      fitTitle();
       const code = savedRoom();
       resume.hidden = !code;
       resume.textContent = t('resume', code);
@@ -73,6 +83,7 @@ export function setupGame() {
   });
   act(resume, () => { const code = savedRoom(); return code ? enter(() => enterRoom(code), 'joining') : null; });
   act($('b-solo'), () => { say(''); startSolo(); });
+  onResize(() => { if (!$('sc-title').hidden) fitTitle(); });
   act($('b-settings'), () => go('settings'));
   act($('b-howto'), () => { ask(t('howtoText'), { ok: t('close'), cancel: null }); });
   input.maxLength = CODE_LEN;

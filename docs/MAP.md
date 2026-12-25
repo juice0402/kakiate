@@ -61,6 +61,7 @@
 | src/game/hockey.js | お絵描きホッケーの場面（自分はいつも下・指をはなした線だけ送る・パックは端末で動かす・ゴールに着いたら goal で時計の確かめをたのむ） |
 | src/game/play.js | 対戦の場面（上＝相手の絵と答えの欄・下＝自分の絵・約2秒ごとの送り）。入力中も mobile.css で両方の紙をそのまま表示。キーボードは下の紙に重なる。`?kb=280` でキーボードのふり |。**横にひろい画面（幅900px より広く・横長＝iPad の横）では、相手の絵と自分の紙を左右にならべる**（mobile.css のさいご・答えの欄は絵の上＝キーボードにかくれない）。**幕**：セットのはじめの10秒（data/game.js の STAGE.curtainMs・見た目だけ）は相手の側を赤い幕でかくし、答えの欄も使えない（入り直しで絵がもう届いていたら出さない）。**まちがえた答えは ならべない**（音・絵の上のひとこと・欄のひとゆれだけ＝高さが変わらない。相手のまちがいは下の1行に出る）
 | src/game/fuda.js | **答えの札**（12/25・見た目だけ）：makeFuda → slam（打った答えを相手の絵にたたきつける・場所は左上か右上・かたむきも毎回ちがう・絵の大きさに合わせる）→ judge（返事が来たら、札が着いてから ○〔赤〕か ✕〔青〕をかぶせる。音とひとことはその瞬間）。まちがいの札は少しして落ちる・正解の札はセットの終わりまで・返事が来なければ印なしで落ちる。**相手の答えの札**も同じ部品で自分の紙に出る（play.js の fudaMine・conf＝FUDA_MINE：四すみのどこか・小さめ・紙はゆらさない。字は お題の表にある言葉だけ・ほかは「？？？」＝打った字そのものは届かない。きっかけは view の peerMiss と solved）。○ は札をぐるっと囲む形。数字は data/game.js の FUDA・見た目は game.css の .fuda・音は sounds.js の slam。札を見せている間は flow.js の holdScene で結果へ進むのを待つ（長くても1.6秒。さいごの絵は待たずに送る＝play.js の finish） |
+| src/game/fit.js | **字を箱に合わせる**（12/25・言葉の長い言語用）：fitText(el, min)＝箱（幅か高さが決まっている）からはみ出す間、字を小さく／fitPh(input, rem, 太さ)＝入力例（placeholder）だけ小さく（CSS の --ph）。**字が変わったとき・画面の大きさが変わったときだけ呼ぶ**（毎こま呼ばない）。使っている所：ホームのロゴ・下の2つのボタン・招待コードの欄（index.js の fitTitle）／待合のひとこと・2人の札・準備のボタン（wait.js）／対戦のヒントの行・相手の答えの行・答えの欄（play.js）／結果の題・見出し・絵の中の名前・ひとこと・2人の札・ボタン（result.js） |
 | src/game/result.js | 結果の場面（途中結果・最終審査・終わり・作品のならび）。12/25 の形：上の帯（左「ホーム」・題と進みぐあいの点・右「通報」）→ まん中に作品 → 下の箱（ひとこと1行・2人の札・ボタン1段＝**どの場面でも同じ高さ**。左が大きいボタン・右に小さいボタン〔見送る／ホッケー〕。えらんだあともボタンは同じ場所に残す）。「ホーム」はいつも左上（途中は data-exit＝確かめてから・終わりは data-home）。途中結果は見出しにお題（自分「○○」・相手「○○」） |
 | src/game/wait.js・settings.js | 待合・設定。待合は12/25 の形：上の帯（左「部屋を出る」・相手が来たら右に小さい部屋のコード）→ 相手が来る前は招待（大きいコード・QR・送る）が主役／来たら遊びの札（絵・名前・ひとこと・えらんだ札にチェック）→ 2人の準備の札 →「準備OK」。相手が遊びを変えたら toast |
 | src/game/room.css | 待合とリザルトの見た目（12/25・mobile.css のあとに読む＝config.js の css の順）。遊びの札 .modecard・2人の札 .lobby-pair（.mini はリザルト用）・上の帯 .roombar・下の箱 .res-foot |
@@ -75,6 +76,7 @@
 | server/tools/public.mjs・wrangler.toml | ゲームの index.html を server/public に写す・サーバーの設定（kakiate-api） |
 | tools/build.mjs（197） | ビルド |
 | tools/shot.py（132） | スクショと見た目の点検（道具の見本・serve・launch・open_page・page_errors をほかの道具も使う） |
+| tools/langlook.py | **言語ごとの見た目の点検**（12/25・codex-irai #44 の 14こを数字で見る形にした物）：9つの言語 × 大きさで、いちばん長いお題を入れた ホーム・2人の待合（準備の組み合わせ5つ）・対戦（長いお題・長いヒント・相手の答え3つ）・結果（12の場面）・設定 を作り、はみ出し・字の切れ・場面ごとの高さやボタンの場所のずれを数える。ラテン文字の言語は、答えの判定（長い字の末尾が落ちない）も。`python3 tools/langlook.py`（360x640・390x844・約2分）／`--sizes`・`--lang`・`--scene`・`--shots <フォルダ>`。ページの中で src/ の場面をもう1つ作って状態を入れかえる（2人の場面は ふつうの見本では出ないため） |
 | tools/mash.py | 連打：でたらめにさわる → 動いているか・セーブの数・最初の場面にもどれるか（`python3 tools/mash.py 20`） |
 | tools/savecheck.py | セーブ：開きなおし・前の版（tests/fixtures）・こわれたセーブ |
 | tools/perf.py | 重さ：場面ごとの起動・fps・長い処理・DOM の数・出口の大きさ |
@@ -143,11 +145,14 @@ title（ホーム）・wait（待合・遊びをえらぶ）・play（お絵描�
 - お題は番号で送るので、言語がちがう2人でも遊べる。答えは自分の言語で打つ（席の言語は hello の lang・通信 k11）。打った字は、そのまま相手へは行かない（前と同じ）
 - 日本語に字を足したら：ja.js（お題は words.js と ja-words.js）→ `node tools/lang.mjs`（写し i18n/ja*.json）→ 枝を push → codex-irai に【翻訳】（画面の字は「元 i18n/ja.json・先 i18n/{lang}.json」で8言語まとめて／お題は「元 i18n/ja-words.json・先 i18n/{lang}-words.json」で**言語ごとに1本**・本文に「- 枝：<枝>」。ねらいの文は codex-irai の #34・#35 が見本）→ 枝 honyaku/<番号> の <言語>.json を `node tools/lang.mjs --take <フォルダ>` → `--report` を見て直す → `node tools/lang.mjs` → ビルド
 - 題（言語ごと）は i18n/<言語>.json の title と shareText（しょーくんと決める）。日本語のほかは字のロゴ（1語目が赤）
-- 見た目：長いお題は お題の行を1行に入るまで小さく（play.js の fitTopic）・長い答えの札は字を小さく ○ を横にのばす（fuda.js の long）。`python3 tools/shot.py --lang de --sizes all` で はみ出しを見る
+- 見た目：長いお題は お題の行を1行に入るまで小さく（play.js の fitTopic・それでも入らなければ「お題：」をやめて名前だけ・幅が変わったら はかりなおす）・長い答えの札は字を小さく ○ を横にのばす（fuda.js の long）。`python3 tools/shot.py --lang de --sizes all` で はみ出しを見る
+- **言葉の長い言語の決まり（12/25・codex-irai #44）**：箱の高さとボタンの場所は言語でも場面でも変えない → 字のほうを箱に合わせる（src/game/fit.js）。1行の所（ヒントの行・相手の答えの行・2人の札・結果の題と見出し）は nowrap＋fitText／ボタンは高さを決め打ち（room.css）にして、入らない字だけ小さく／結果のひとことは、英・独・仏・西・葡だけ いつも2行ぶん（room.css の `html:not(:lang(ja)):not(:lang(ko)):not(:lang(zh))`）・待合のひとことも同じ／絵の中の名前は絵の幅の中（result.js の fitCap：1行で小さく → 2行 → 語のとちゅうで折る → それでも入らなければ1行で「…」）／2人の札は高さを決め打ち／遊びの札のひとことは、ふつうの字と太字の両方の行数ぶんを取っておく（wait.js が `<i>` と data-txt を入れる）。**言葉や見た目を足したら `python3 tools/langlook.py`**
+- 答えの欄：**maxlength はつけない**（貼りつけた字の末尾をブラウザが切ると、区切りの字だけ残って ちがう答えが当たりになる）。60字より長ければ送らない（play.js の ANS_RAW）。ほかの言語は、確かめる字・送る字は 打った全部で、札に出すときだけ 32字で切る（ANS_SHOWN）
 - 確かめの道具は日本語の端末として開く（locale ja-JP）。ほかの言語は `--lang`（shot.py）か URL の `?lang=`
 
 ## 確かめ
 - `npm test`（きまり・部屋・招待コード・ひな形の部品）・`node tools/build.mjs --check`
 - `python3 tools/shot.py --sizes all`・`python3 tools/mash.py 20`・`python3 tools/savecheck.py`・`python3 tools/perf.py`
+- `python3 tools/langlook.py`：9つの言語の見た目（長い言葉・2人の場面・約2分。まだ CI には入れていない）
 - `python3 tools/solocheck.py`：ひとり練習の通し（約1分）
 - 通信：`cd server && npm i && npm run public && npx wrangler dev --port 8799`（run_in_background で・ゲームを直したら npm run public をもう一度）→ `node tools/roomtest.mjs`（約1分。手元のサーバーを `--var ADMIN_KEY:devkey` つきで動かすと管理の入口も見る。`--slow` をつけると、75秒経過後の答え・大きな絵の通信の量・電波が切れたふり・部屋を作る回数の上限も＝約3分。そのあと1分は部屋を作れない）・`python3 tools/paircheck.py`（2つの画面）

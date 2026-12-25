@@ -13,7 +13,11 @@ import { ask, closeAsk, toast } from '../core/ui.js';
 import { t, wordName, lang } from './i18n.js';
 import { makePad, showArt, fitBox } from './pad.js';
 import { makeFuda } from './fuda.js';
+import { fitText, fitPh } from './fit.js';
 import { game, lockLeft, leadLeft, sendDraw, sendFinal, sendAnswer, sendReveal, leaveGame, reportPeer, demo, holdScene } from './flow.js';
+
+const ANS_SHOWN = 32;   // ほかの言語の答え：札に出す長さ（こえた分は「…」。送る字と確かめる字は、打った全部）
+const ANS_RAW = 60;     // 打った字がこれより長ければ送らない。欄に maxlength はつけない（貼りつけた字の末尾をブラウザが切ると、ちがう答えが当たりになる）
 
 export function playScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
@@ -26,13 +30,17 @@ export function playScene(el) {
   const pad = makePad(q('mine'), { onChange: () => { if (!s.began) s.began = performance.now(); s.dirty = true; s.full = false; }, onFull: () => { s.full = true; } });
 
   // 字は、変わったときだけ書く（毎こま DOM をさわらない）
-  const put = (name, node, text) => { if (s.txt[name] !== text) { s.txt[name] = text; node.textContent = text; } };
+  const put = (name, node, text) => { if (s.txt[name] === text) return false; s.txt[name] = text; node.textContent = text; return true; };
   // お題の行：長い名前（2語のお題がある言語）は、1行に入るまで字を小さくする（行がふえて絵の大きさが変わらないように）
+  // それでも入らなければ、頭の「お題：」と えんぴつの印をやめて名前だけに。幅が変わったら はかりなおす（size から）
   const fitTopic = () => {
     const b = ui.topic, room = () => b.parentElement.clientWidth;
-    b.style.fontSize = ''; b.style.whiteSpace = 'nowrap';
-    for (let n = 1; n <= 6 && b.scrollWidth > room(); n++) b.style.fontSize = `${1.0625 - n * 0.07}rem`;
-    if (b.scrollWidth > room()) b.style.whiteSpace = '';
+    const shrink = () => { b.style.fontSize = ''; for (let n = 1; n <= 6 && b.scrollWidth > room(); n++) b.style.fontSize = `${1.0625 - n * 0.07}rem`; return b.scrollWidth <= room(); };
+    s.topicW = room(); b.style.whiteSpace = 'nowrap'; b.classList.remove('bare');
+    if (s.txt.topic !== undefined) b.textContent = s.txt.topic;
+    if (shrink() || !s.topicWord) return;
+    b.classList.add('bare'); b.textContent = s.topicWord;
+    if (!shrink()) b.style.whiteSpace = '';
   };
 
   // ペン：色6つ（5は消しゴム）
@@ -64,7 +72,7 @@ export function playScene(el) {
   if (vv) { vv.addEventListener('resize', fitKb); vv.addEventListener('scroll', fitKb); }
   ui.ans.addEventListener('focus', () => { clearTimeout(s.blurTimer); s.focus = true; fitKb(); });
   ui.ans.addEventListener('blur', () => { s.blurTimer = setTimeout(() => { s.focus = false; fitKb(); }, 200); });
-  ui.ans.lang = lang(); ui.ans.maxLength = lang() === 'ja' ? 24 : 40;   // 答えの欄：キーボードの言語の手がかりと、長さ（ほかの言語は2語の答えがある）
+  ui.ans.lang = lang(); ui.ans.removeAttribute('maxlength');   // 答えの欄：キーボードの言語の手がかり。長さは submit で見る（ANS_RAW）
   ui.ans.addEventListener('compositionstart', () => { s.composing = true; });
   ui.ans.addEventListener('compositionend', () => { s.composing = false; });
 
@@ -80,6 +88,8 @@ export function playScene(el) {
     [s.ow, s.oh] = fitBox(b.width, b.height);
     showArt(ui.other, game.peer, s.ow, s.oh);
     fuda.place(); fudaMine.place();
+    // 幅が変わったら、字の合わせなおし（お題・ヒントの行・相手の答えの行・入力例）
+    if (ui.topic.parentElement.clientWidth !== s.topicW) { fitTopic(); s.txt.status = s.txt.hint = undefined; fitPh(ui.ans, 1.0625, 700); }
   };
   onResize(size);
   // 択やひとことの行数で箱の高さが変わったら、絵の大きさを合わせなおす
@@ -94,14 +104,17 @@ export function playScene(el) {
     if (!v || v.phase !== 'play' || !raw.trim() || v.hit || leadLeft() > 0 || game.net !== 'ok') return;
     if (!v.available) { flash('stWait'); return; }
     if (lockLeft() > 0) return;   // 待ちの間：字は残しておく
-    const L = lang(), kana = readAnswer(raw, L);   // そろえた字（日本語は かな）
+    if (raw.length > ANS_RAW) { clearBox(); flash('ansKana'); se('ng'); return; }
+    // ほかの言語：確かめる字・送る字は同じ（打った全部）。札に出すときだけ短くする（前は送る字も切っていて、長い字の末尾が落ちて ちがう答えが当たりになった）
+    const L = lang(), typed = L === 'ja' ? raw : raw.normalize('NFKC').trim().replace(/\s+/g, ' ');
+    const kana = readAnswer(typed, L);   // そろえた字（日本語は かな）
     if (!kana) { flash('ansKana'); se('ng'); return; }
     clearBox();
     const key = answerKey(kana, L);
     if (v.said.some((x) => answerKey(x, L) === key)) { flash('ansDup'); return; }
-    const shown = L === 'ja' ? kana : raw.normalize('NFKC').trim().replace(/\s+/g, ' ').slice(0, 32);   // 札に出す字（日本語は かな・ほかは打ったまま）
-    sendAnswer(shown);
-    holdScene(fuda.slam(shown));   // 札をたたきつける（○✕ は、返事が来てから judge で）
+    const sent = L === 'ja' ? kana : typed;   // 送る字（日本語は かな・ほかは打ったまま）
+    sendAnswer(sent);
+    holdScene(fuda.slam([...sent].length > ANS_SHOWN ? `${[...sent].slice(0, ANS_SHOWN - 1).join('')}…` : sent));   // 札をたたきつける（○✕ は、返事が来てから judge で）
   };
   // ここだけ act を使わない（Enter でも送るので form の submit で受ける）。連打は、欄が空になることとサーバーの待ちで止まる
   ui.form.addEventListener('submit', (ev) => { ev.preventDefault(); submit(); });
@@ -134,7 +147,8 @@ export function playScene(el) {
     // 幕：セットのはじめだけ（入り直しで、もう絵が届いている・答えたあとなら出さない）
     s.veilEnd = v.available || v.hit || v.miss ? 0 : performance.now() + leadLeft() + STAGE.curtainMs;
     pad.set([]);
-    put('topic', ui.topic, t('topic', wordName(v.word)));
+    s.topicWord = wordName(v.word);
+    put('topic', ui.topic, t('topic', s.topicWord));
     fitTopic();
     se('go');
   };
@@ -224,13 +238,20 @@ export function playScene(el) {
       const shut = lead > 0 || veil || v.hit;
       if (ui.ans.disabled !== shut) ui.ans.disabled = shut;
       const dot = t('hintDot'), hint = v.hint ? t('stHint', (v.hint.head || dot) + dot.repeat(Math.max(0, v.hint.n - 1))) : '';
-      put('status', ui.status, performance.now() < s.flashEnd ? s.flash : v.hit ? t(v.solved || v.solo ? 'stHitBoth' : 'stHit') : lock > 0 ? t('stLock') : !v.available ? t('stWait') : hint || (v.solved ? t('stSolved') : t('stGuess')));
+      // ヒントの行は いつも1行（長いヒントは字を小さく＝紙の大きさを変えない）
+      if (put('status', ui.status, performance.now() < s.flashEnd ? s.flash : v.hit ? t(v.solved || v.solo ? 'stHitBoth' : 'stHit') : lock > 0 ? t('stLock') : !v.available ? t('stWait') : hint || (v.solved ? t('stSolved') : t('stGuess')))) fitText(ui.status, 0.56);
       const peerOff = game.kind === 'net' && game.room && game.room.on && game.room.on[1 - v.i] === false;
       const blocked = lead > 0 || game.net !== 'ok' || !!peerOff;
       if (ui.reveal.disabled !== blocked) ui.reveal.disabled = blocked;
       // 相手のまちがい（お題の表にある言葉だけ・ほかは「？？？」）：描いている人が見て、絵を足せる
-      const tries = v.solved ? '' : v.peerTries.slice(-3).map((w) => (w < 0 ? t('peerSaidOther') : t('peerSaidWord', wordName(w)))).join(' ');
-      put('hint', ui.hint, game.net === 'retry' ? t('netRetry') : peerOff ? t('peerOff') : v.reveal ? t('revealWait') : v.peerReveal ? t('revealPeer') : s.full ? t('hintFull') : tries ? t('peerSaid', tries) : '');
+      // この行も いつも1行：相手の答えは、新しいほうから入る数だけ出す。それでも長ければ字を小さく
+      const tries = v.solved ? [] : v.peerTries.slice(-3).map((w) => (w < 0 ? t('peerSaidOther') : t('peerSaidWord', wordName(w))));
+      const other = game.net === 'retry' ? t('netRetry') : peerOff ? t('peerOff') : v.reveal ? t('revealWait') : v.peerReveal ? t('revealPeer') : s.full ? t('hintFull') : '';
+      if (put('hint', ui.hint, other || (tries.length ? t('peerSaid', tries.join(' ')) : ''))) {
+        ui.hint.style.fontSize = '';
+        if (!other) for (let n = tries.length - 1; n >= 1 && ui.hint.scrollWidth > ui.hint.clientWidth + 1; n--) ui.hint.textContent = t('peerSaid', tries.slice(-n).join(' '));
+        fitText(ui.hint, 0.76);
+      }
       send();
     },
   };

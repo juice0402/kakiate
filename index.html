@@ -116,6 +116,7 @@ h2 { font-size: 1.375rem; }
 .logo.worded { width: min(92%, 22rem); line-height: 1; }
 .logo-text { display: flex; flex-direction: column; align-items: center; gap: 0.1em; font-size: clamp(1.9rem, 11vw, 3.1rem); font-weight: 900; letter-spacing: 0.01em; text-align: center; overflow-wrap: anywhere; }
 .logo-text[hidden] { display: none; }
+.logo-text b, .logo-text i { max-width: 100%; white-space: nowrap; }   
 .logo-text b { color: #f0453a; -webkit-text-stroke: 0.045em #203356; paint-order: stroke fill; text-shadow: 0 0.07em 0 #203356; transform: rotate(-3deg); }
 .logo-text i { font-style: normal; color: #203356; text-shadow: 0.06em 0.07em 0 #ffc845; transform: rotate(-3deg) skewX(-8deg); }
 html[lang=ko] .logo-text, html[lang^=zh] .logo-text { font-size: clamp(2.2rem, 13vw, 3.6rem); }
@@ -127,9 +128,9 @@ html[lang=ko] .logo-text, html[lang^=zh] .logo-text { font-size: clamp(2.2rem, 1
   text-align: center; text-transform: uppercase; letter-spacing: 0.2em; background: #fff; border: 2px solid var(--line); border-radius: var(--radius);
   -webkit-user-select: text; user-select: text;
 }
-#in-code::placeholder { letter-spacing: 0; font-weight: 400; font-size: 0.9375rem; color: var(--muted); }
+#in-code::placeholder { letter-spacing: 0; font-weight: 400; font-size: var(--ph, 0.9375rem); text-transform: none; color: var(--muted); }   
 .pair { display: flex; gap: 0.5rem; }
-.pair .btn { flex: 1; }
+.pair .btn { flex: 1 1 0; min-width: 0; padding-left: 0.4rem; padding-right: 0.4rem; white-space: nowrap; overflow: hidden; }   
 #b-solo { background: #ece6ff; }
 #b-resume { background: var(--yellow); }
 .msg { min-height: 1.5rem; color: var(--rose); font-weight: 700; }
@@ -159,10 +160,11 @@ html[lang=ko] .logo-text, html[lang^=zh] .logo-text { font-size: clamp(2.2rem, 1
 .tools { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.375rem; }
 .pen { height: 2.75rem; min-width: 2.75rem; font: inherit; font-weight: 700; color: var(--text); background: var(--pen); border: 2px solid var(--line); border-radius: var(--radius); cursor: pointer; }
 .pen[aria-pressed="true"] { outline: 3px solid var(--yellow); outline-offset: 1px; box-shadow: 0 0 0 5px var(--line); }
-.status { min-height: 1.5rem; text-align: center; font-size: 0.9375rem; font-weight: 700; color: var(--rose); }
+.status { display: flex; align-items: center; justify-content: center; height: 1.5rem; line-height: 1.5rem; white-space: nowrap; overflow: hidden; text-align: center; font-size: 0.9375rem; font-weight: 700; color: var(--rose); }   
 .answer { display: flex; gap: 0.375rem; padding-bottom: 3px; }
 .ansbox { flex: 1; min-width: 0; height: 2.75rem; padding: 0 0.625rem; font: inherit; font-size: 1.0625rem; font-weight: 700; color: var(--text); background: #fff; border: 2px solid var(--line); border-radius: var(--radius); -webkit-user-select: text; user-select: text; }
 .ansbox:disabled { background: #ebe5d4; }
+.ansbox::placeholder { font-size: var(--ph, 1em); }
 .answer .btn { flex: none; min-height: 2.75rem; padding: 0 1rem; background: var(--yellow); }
 @media (prefers-reduced-motion: no-preference) { .answer.ng { animation: ng 0.32s; } }
 .fuda { --rot: -8deg; position: absolute; z-index: 1; max-width: 78%; width: max-content; padding: 0.2em 0.6em 0.26em; font-size: 1.1875rem; text-align: center; overflow-wrap: anywhere; pointer-events: none; color: var(--text); background: #fffdf3; border: 3px solid var(--line); border-radius: 5px; box-shadow: 0 4px 0 var(--line), 0 0 0 2px #fffdf3 inset, 0 0 0 3.5px var(--yellow) inset; transform: rotate(var(--rot)); }
@@ -214,7 +216,7 @@ html[lang=ko] .logo-text, html[lang^=zh] .logo-text { font-size: clamp(2.2rem, 1
 @media (prefers-reduced-motion: reduce) { .curtain.open, .curtain.open i, .curtain.open p, .curtain.open::before { transition: none; } }
 #sc-play.typing { position: fixed; z-index: 5; left: 50%; top: var(--kb-top, 0px); width: 100%; max-width: var(--maxw); height: var(--kb-h, 100%); transform: translateX(-50%); padding: calc(var(--sa-t) + 0.5rem) calc(var(--sa-r) + 1rem) 0.5rem calc(var(--sa-l) + 1rem); background: var(--bg); }
 #sc-play.typing .sheet.mine, #sc-play.typing .hint { display: none; }
-.hint { min-height: 1.25rem; text-align: center; font-size: 0.8125rem; color: var(--muted); }
+.hint { height: 1.25rem; line-height: 1.25rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; font-size: 0.8125rem; color: var(--muted); }   
 #sc-result { gap: 0.625rem; }
 #sc-result .card { display: flex; flex-direction: column; gap: 0.25rem; flex: none; }
 .note { min-height: 1.5rem; font-weight: 700; color: #07575a; }
@@ -225,8 +227,12 @@ html[lang=ko] .logo-text, html[lang^=zh] .logo-text { font-size: clamp(2.2rem, 1
 .galhead { width: 100%; height: 20px; font-size: 0.8125rem; font-weight: 700; line-height: 20px; text-align: center; color: var(--muted); }
 .gallery figure { position: relative; padding: 2px; background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); line-height: 0; }
 .gallery canvas { background: #fff; border-radius: 2px; }
-.gallery figcaption { position: absolute; left: 2px; bottom: 2px; padding: 0 0.25rem; font-size: 0.75rem; font-weight: 700; line-height: 1.4; white-space: nowrap; background: rgba(255, 253, 247, 0.9); border-radius: 2px; }
+.gallery figcaption { position: absolute; left: 2px; bottom: 2px; box-sizing: border-box; max-width: calc(100% - 4px); padding: 0 0.25rem; font-size: 0.75rem; font-weight: 700; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; background: rgba(255, 253, 247, 0.9); border-radius: 2px; }
+.gallery figcaption.two { max-height: 2.5em; line-height: 1.2; white-space: normal; text-overflow: clip; }
+.gallery figcaption.brk { overflow-wrap: anywhere; }
 .list { display: flex; flex-direction: column; gap: 0.5rem; min-height: 0; overflow-y: auto; list-style: none; }
+.list li > span { min-width: 0; }
+.list li > .btn { flex: none; white-space: nowrap; }
 .list li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 3.5rem; padding: 0.5rem 0.75rem; background: var(--panel); border: 1.5px solid var(--line); border-radius: var(--radius); }
 #sc-settings .menu { margin-top: auto; padding-bottom: 3px; }
 :root {
@@ -346,8 +352,8 @@ html[lang=ko] .pen.eraser,html[lang^=zh] .pen.eraser {font-size:.75rem;}
 }
 html.is-short #sc-play {gap:5px;}
 html.is-short .sheet {padding:4px;gap:4px;}
-html.is-short .status {min-height:1.25rem;font-size:.875rem;}
-html.is-short .hint {font-size:.75rem;min-height:1rem;}
+html.is-short .status {height:1.40625rem;line-height:1.40625rem;font-size:.875rem;}   
+html.is-short .hint {font-size:.75rem;height:1rem;line-height:1rem;}
 @media (max-width:359px) {
   .tools {gap:2px;}
   .bar {gap:3px;}
@@ -361,7 +367,8 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
   -webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat;
 }
 #b-make::before {--icon-size:1.5rem;}
-@media (max-width:359px) { .topic b::before {display:none;} }
+@media (max-width:359px) { #sc-play .topic b::before {display:none;} }
+#sc-play .topic b.bare::before {display:none;}   
 @media (max-height:620px) {
   #sc-title .mascot {width:26vh;margin-bottom:-.65rem;}
   #sc-title:has(#b-resume:not([hidden])) .mascot {display:none;}
@@ -381,7 +388,7 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
 #b-howto {--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%206Q8%203%202%205V19Q8%2017%2012%2020Q16%2017%2022%2019V5Q16%203%2012%206V20%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");}
 #b-settings {--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3%206H7M12%206H21M3%2012H14M19%2012H21M3%2018H5M10%2018H21M7%204H11V8H7ZM14%2010H18V14H14ZM5%2016H9V20H5Z%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");}
 .status {--icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M16%2016L22%2022M10%202A8%208%200%201%201%209.99%202M6%2010Q6%207%2010%206%22%20stroke%3D%22black%22%20fill%3D%22none%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");}
-.lobby-pair {display:grid;grid-template-columns:1fr 1fr;gap:.6rem;}
+.lobby-pair {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.6rem;}
 .lobby-pair div {display:grid;gap:.25rem;padding:.7rem 0;background:#cff5ed;border:2px solid var(--line);border-radius:var(--radius);}
 .lobby-pair div + div {background:#ffe3b3;}
 .lobby-pair span {font-size:.875rem;font-weight:700;}
@@ -401,7 +408,7 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
   padding:.4rem .5rem .4rem 1rem;box-shadow:var(--paper-shadow);font-weight:800;
 }
 #idle-check button {background:#65e0c7;}
-.mode-pick {display:grid;grid-template-columns:1fr 1fr;gap:.45rem;}
+.mode-pick {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.45rem;}
 .mode-pick .btn {padding:.4rem .1rem;font-size:clamp(.75rem,3.5vw,.96rem);}
 .mode-pick [aria-pressed=true]{background:#7ee4d1;box-shadow:inset 0 -4px #24486b1f,0 3px var(--line);}
 .mode-pick [aria-pressed=true]::before {content:"✓ ";}
@@ -438,7 +445,8 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
 #sc-result [data-continue] [data-exit],#sc-result [data-judge] [data-skip] {flex:0 0 34%;background:#f7f5ff;}
 @media (min-width:900px) and (min-aspect-ratio:5/4) {
   #app:has(#sc-play:not([hidden])) {max-width:min(96vw,calc(var(--vh,100vh) * 1.7));}
-  #sc-play:not([hidden]) {display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr) auto;gap:.5rem .75rem;}
+  #sc-play:not([hidden]) {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:.5rem .75rem;}   
+  #sc-play .sheet {min-width:0;}
   #sc-play > .bar,#sc-play > .hint {grid-column:1/-1;}
   #sc-play .sheet.other .answer {order:-2;}
 }
@@ -452,12 +460,18 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
 .invite[hidden] { display: none; }
 #sc-wait .qr { width: min(46%, 22vh); }
 .mode-label { margin-bottom: -0.25rem; font-size: 0.875rem; }
-.mode-pick { grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.mode-pick { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.6rem; }   
 .modecard { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.2rem; min-height: 6.75rem; padding: 0.7rem 0.35rem 0.6rem; font: inherit; color: var(--text); background: #fff; border: 2px solid var(--line); border-radius: var(--radius); box-shadow: 0 3px 0 var(--line); cursor: pointer; }
 .modecard img { width: 3.75rem; height: 3.75rem; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }   
 .modecard svg { width: 2.5rem; height: 2.5rem; fill: none; stroke: var(--line); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
-.modecard b { font-size: clamp(0.875rem, 3.9vw, 1.0625rem); line-height: 1.3; }
+.modecard { min-width: 0; }
+.modecard b { min-width: 0; font-size: clamp(0.875rem, 3.9vw, 1.0625rem); line-height: 1.3; }
 .modecard span { font-size: 0.75rem; line-height: 1.35; color: var(--muted); word-break: keep-all; overflow-wrap: anywhere; }   
+.modecard span { display: grid; }
+.modecard span > i { grid-area: 1 / 1; font-style: normal; }
+.modecard span::before, .modecard span::after { content: attr(data-txt); grid-area: 1 / 1; visibility: hidden; }
+.modecard span::before { font-weight: 400; }
+.modecard span::after { font-weight: 700; }
 .modecard:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
 .modecard[aria-pressed="false"] { opacity: 0.72; }
 .modecard[aria-pressed="true"] { background: #bff0e5; border-width: 3px; padding: calc(0.7rem - 1px) calc(0.35rem - 1px) calc(0.6rem - 1px); box-shadow: 0 3px 0 var(--line), inset 0 0 0 2px #fff; }
@@ -468,20 +482,22 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
 #sc-wait:not(.paired) .modecard { flex-direction: row; justify-content: center; gap: 0.3rem; min-height: 3rem; padding: 0.3rem 0.2rem; }
 #sc-wait:not(.paired) .modecard svg { flex: none; width: 1.25rem; height: 1.25rem; }
 #sc-wait:not(.paired) .modecard img { flex: none; width: 1.75rem; height: 1.75rem; }
-#sc-wait:not(.paired) .modecard b { font-size: clamp(0.72rem, 3.3vw, 0.9375rem); white-space: nowrap; }
+#sc-wait:not(.paired) .modecard b { font-size: clamp(0.72rem, 3.3vw, 0.9375rem); line-height: 1.15; text-align: left; }   
 #sc-wait:not(.paired) .modecard span, #sc-wait:not(.paired) .modecard::after { display: none; }
 .lobby-pair { gap: 0.5rem; }
-.lobby-pair div { display: flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.5rem 0.25rem; }
+.lobby-pair div { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-width: 0; height: 2.75rem; padding: 0 0.25rem; font-size: 1rem; white-space: nowrap; overflow: hidden; }   
+.lobby-pair span { font-size: 0.875em; }
 .lobby-pair b.ok { color: #07575a; }
 .lobby-pair div:has(b.ok) { box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px #1fae95; }
-.lobby-pair.mini div { padding: 0.3rem 0.25rem; }
-.lobby-pair.mini span, .lobby-pair.mini b { font-size: 0.875rem; }
+.lobby-pair.mini div { height: 2.15rem; padding: 0 0.25rem; }
+.lobby-pair.mini div { font-size: 0.875rem; }
+.lobby-pair.mini span, .lobby-pair.mini b { font-size: 1em; }
 .lobby-pair[hidden] { display: none; }
 #sc-wait [data-lobby-ready]:not(.big) { background: #f7f5ff; }
 #sc-result { gap: 0.5rem; }
 #sc-result .gallery { align-content: center; }
 .res-title { flex: 1; min-width: 0; text-align: center; }
-.res-title h2 { font-size: 1.25rem; line-height: 1.3; }
+.res-title h2 { font-size: 1.25rem; line-height: 1.3; white-space: nowrap; overflow: hidden; }
 .dots { display: flex; justify-content: center; gap: 0.35rem; margin-top: 0.15rem; }
 .dots i { width: 0.6rem; height: 0.6rem; background: #fff; border: 2px solid var(--line); border-radius: 50%; }
 .dots i.on { background: var(--yellow); }
@@ -490,28 +506,36 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
 .flagbtn svg { width: 1.125rem; height: 1.125rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .flagbtn[hidden] { display: none; }
 #sc-result .roombar > .btn { min-width: 4.25rem; justify-content: center; }
+@media (max-width: 420px) {
+  html:not(:lang(ja)):not(:lang(ko)):not(:lang(zh)) #sc-result .roombar { gap: 0.3rem; }
+  html:not(:lang(ja)):not(:lang(ko)):not(:lang(zh)) #sc-result .roombar > .btn { padding-left: 0.45rem; padding-right: 0.45rem; }
+}
 #sc-result .roombar > .btn[hidden] { display: block; visibility: hidden; }
 #sc-result .roombar > [data-exit][hidden], #sc-result .roombar > [data-home][hidden] { display: none; }   
-.gallery.one .galhead { height: 30px; font-size: 1rem; line-height: 30px; font-weight: 800; }
+.gallery.one .galhead { height: 30px; font-size: 1rem; line-height: 30px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   
 .gallery.one figcaption { display: none; }
 .res-foot { flex: none; display: flex; flex-direction: column; gap: 0.4rem; padding: 0.55rem 0.7rem 0.75rem; background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); box-shadow: var(--paper-shadow); margin: 0 0.125rem 0.3rem; }
 .res-foot .note { height: 1.4rem; line-height: 1.4rem; overflow: hidden; text-align: center; font-size: 0.9375rem; }
+html:not(:lang(ja)):not(:lang(ko)):not(:lang(zh)) .res-foot .note { display: flex; align-items: center; justify-content: center; height: 2.3rem; line-height: 1.15rem; font-size: 0.875rem; }
 .res-foot .row2 { margin-top: 0; }
 .res-foot .row2[hidden] { display: none; }
-.res-foot .row2 .btn { min-height: 3.5rem; font-size: 1.0625rem; }
+.res-foot .row2 .btn { height: 3.5rem; min-height: 0; padding-top: 0.1rem; padding-bottom: 0.1rem; line-height: 1.15; overflow: hidden; font-size: 1.0625rem; }   
 #sc-result .res-foot .row2 .btn:not(.big) { flex: 0 0 38%; padding: 0.15rem 0.25rem; font-size: 0.9375rem; line-height: 1.25; background: #f7f5ff; }   
-#sc-result [data-continue] [data-advance] { flex: 1; font-size: 1.0625rem; }
+#sc-result .res-foot .row2[data-continue] .btn[data-advance] { flex: 1; font-size: 1.0625rem; }   
 #sc-result [data-swap] { white-space: pre-line; }
 .res-foot .btn.picked { box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px #1fae95; opacity: 1; }
-#sc-wait [data-lobby-ready] { min-height: 3.5rem; font-size: 1.125rem; }
+#sc-wait [data-lobby-ready] { height: 3.5rem; min-height: 0; padding-top: 0.1rem; padding-bottom: 0.1rem; line-height: 1.15; overflow: hidden; font-size: 1.125rem; }
+html:not(:lang(ja)):not(:lang(ko)):not(:lang(zh)) #sc-wait.paired [data-state] { display: flex; align-items: center; justify-content: center; height: 2.6em; line-height: 1.3; overflow: hidden; }
 @media (max-height: 700px) {
   #sc-wait .card { gap: 0.45rem; padding-top: 0.9rem; padding-bottom: 0.7rem; }
   .modecard { min-height: 5.75rem; padding-top: 0.5rem; }
+  .modecard[aria-pressed="true"] { padding-top: calc(0.5rem - 1px); }   
   .modecard svg { width: 2rem; height: 2rem; }
   .modecard img { width: 3rem; height: 3rem; }
   #sc-wait .qr { width: min(40%, 20vh); }
   .res-foot { gap: 0.3rem; padding: 0.4rem 0.6rem 0.55rem; }
-  .res-foot .row2 .btn, #sc-wait [data-lobby-ready] { min-height: 3rem; }
+  .res-foot .row2 .btn { height: 3.1rem; }   
+  #sc-wait [data-lobby-ready] { height: 3.2rem; }
 }
 </style>
 </head>
@@ -618,7 +642,7 @@ html.is-short .hint {font-size:.75rem;min-height:1rem;}
       <div class="fuda" data-fuda hidden><b></b><svg class="mark o" viewBox="0 0 60 60" preserveAspectRatio="none" aria-hidden="true"><circle cx="30" cy="30" r="21"/><circle cx="30" cy="30" r="21"/></svg><svg class="mark x" viewBox="0 0 60 60" aria-hidden="true"><path d="M12 12L48 48M48 12L12 48"/><path d="M12 12L48 48M48 12L12 48"/></svg></div>
     </div>
     <form class="answer" data-answer>
-      <input class="ansbox" data-ans type="text" inputmode="text" enterkeyhint="send" maxlength="24" lang="ja" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-t-ph="ansPh" data-t-label="ansLabel">
+      <input class="ansbox" data-ans type="text" inputmode="text" enterkeyhint="send" lang="ja" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-t-ph="ansPh" data-t-label="ansLabel">
       <button class="btn" type="submit" data-send data-t="ansSend"></button>
     </form>
     <div class="curtain open" data-curtain><i></i><i></i><p><b data-t="curtain"></b><span data-count></span></p></div>
@@ -3527,7 +3551,7 @@ const ES = {
   stLock: "Parece que no es eso…",
   stHint: "Pista: {0}",
   hintDot: "○",
-  ansPh: "Escribe tu respuesta con letras",
+  ansPh: "Escribe tu respuesta",
   ansLabel: "Respuesta",
   ansSend: "Responder",
   ansKana: "Usa solo letras para responder",
@@ -5376,6 +5400,29 @@ function applyText(root) {
 }
 return { pickLang, initLang, langList, lang, fill, t, wordName, applyText };
 })();
+// src/game/fit.js
+__m["src/game/fit.js"] = (function () {
+function fitText(el, min = 0.7) {
+  el.style.fontSize = '';
+  if (!el.clientWidth) return;
+  const over = () => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1;
+  if (!over()) return;
+  const base = parseFloat(getComputedStyle(el).fontSize);
+  for (let k = 0.94; k > min - 0.01 && over(); k -= 0.06) el.style.fontSize = `${(base * k).toFixed(2)}px`;
+}
+let pen = null;
+function fitPh(input, rem, weight = 400, min = 0.72) {
+  input.style.removeProperty('--ph');
+  const box = getComputedStyle(input), room = input.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight);
+  if (room <= 0 || !input.placeholder) return;
+  const px = rem * parseFloat(getComputedStyle(document.documentElement).fontSize);
+  pen = pen || document.createElement('canvas').getContext('2d');
+  pen.font = `${weight} ${px}px ${box.fontFamily}`;
+  const need = pen.measureText(input.placeholder).width + 2;
+  if (need > room) input.style.setProperty('--ph', `${Math.max(px * min, px * room / need).toFixed(2)}px`);
+}
+return { fitText, fitPh };
+})();
 // src/data/net.js
 __m["src/data/net.js"] = (function () {
 const NET = {
@@ -6515,10 +6562,13 @@ const { t } = __m["src/game/i18n.js"];
 const { game, leaveGame } = __m["src/game/flow.js"];
 const { inviteUrl } = __m["src/game/link.js"];
 const { qrSvg } = __m["src/game/qr.js"];
+const { fitText } = __m["src/game/fit.js"];
+const { onResize } = __m["src/core/screen.js"];
 function waitScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
   const codeEl = q('code'), stateEl = q('state'), qrEl = q('qr'), qrNote = q('qrnote');
   const ready = q('lobby-ready');
+  for (const sp of el.querySelectorAll('.modecard span')) { const i = document.createElement('i'); i.textContent = sp.dataset.txt = sp.textContent; sp.replaceChildren(i); }
   let rev = -1, qrCode = '', lastMode = null, myPick = '';
   const show = () => {
     rev = game.rev;
@@ -6544,6 +6594,7 @@ function waitScene(el) {
     q('invite').hidden = paired;
     q('roomchip').hidden = !paired; q('code-mini').textContent = code;
     el.classList.toggle('paired', paired);
+    fitText(stateEl, 0.76);
     const mode = r ? (hockey ? 'hockey' : 'draw') : null;
     if (mode && lastMode && mode !== lastMode && paired && mode !== myPick) toast(t('modeChanged', t(hockey ? 'modeIce' : 'modeDraw')), 2200);
     if (mode === myPick) myPick = '';
@@ -6557,6 +6608,8 @@ function waitScene(el) {
     ready.classList.toggle('big', !mine);
     ready.dataset.lobby = String(r.lobby);
     ready.dataset.next = mine ? 'off' : 'on';
+    for (const k of ['self-state', 'peer-state']) fitText(q(k).parentElement, 0.72);
+    fitText(ready, 0.72);
   };
   for (const b of el.querySelectorAll('[data-mode]')) act(b, () => {
     const r = game.room;
@@ -6579,6 +6632,7 @@ function waitScene(el) {
     }
   });
   act(q('cancel'), () => { leaveGame(); go('title'); });
+  onResize(() => { if (!el.hidden) show(); });
   return { el, enter() { lastMode = null; myPick = ''; bgm('title'); show(); }, tick() { if (rev !== game.rev) show(); } };
 }
 return { waitScene };
@@ -6750,7 +6804,10 @@ const { ask, closeAsk, toast } = __m["src/core/ui.js"];
 const { t, wordName, lang } = __m["src/game/i18n.js"];
 const { makePad, showArt, fitBox } = __m["src/game/pad.js"];
 const { makeFuda } = __m["src/game/fuda.js"];
+const { fitText, fitPh } = __m["src/game/fit.js"];
 const { game, lockLeft, leadLeft, sendDraw, sendFinal, sendAnswer, sendReveal, leaveGame, reportPeer, demo, holdScene } = __m["src/game/flow.js"];
+const ANS_SHOWN = 32;   // ほかの言語の答え：札に出す長さ（こえた分は「…」。送る字と確かめる字は、打った全部）
+const ANS_RAW = 60;     // 打った字がこれより長ければ送らない。欄に maxlength はつけない（貼りつけた字の末尾をブラウザが切ると、ちがう答えが当たりになる）
 function playScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
   const ui = { set: q('set'), reveal: q('reveal'), topic: q('topic'), status: q('status'), hint: q('hint'),
@@ -6760,12 +6817,15 @@ function playScene(el) {
   const vv = window.visualViewport;
   const fakeKb = Number(new URLSearchParams(location.search).get('kb')) || 0;   // 確かめ用：キーボードの高さのふり（?kb=280）
   const pad = makePad(q('mine'), { onChange: () => { if (!s.began) s.began = performance.now(); s.dirty = true; s.full = false; }, onFull: () => { s.full = true; } });
-  const put = (name, node, text) => { if (s.txt[name] !== text) { s.txt[name] = text; node.textContent = text; } };
+  const put = (name, node, text) => { if (s.txt[name] === text) return false; s.txt[name] = text; node.textContent = text; return true; };
   const fitTopic = () => {
     const b = ui.topic, room = () => b.parentElement.clientWidth;
-    b.style.fontSize = ''; b.style.whiteSpace = 'nowrap';
-    for (let n = 1; n <= 6 && b.scrollWidth > room(); n++) b.style.fontSize = `${1.0625 - n * 0.07}rem`;
-    if (b.scrollWidth > room()) b.style.whiteSpace = '';
+    const shrink = () => { b.style.fontSize = ''; for (let n = 1; n <= 6 && b.scrollWidth > room(); n++) b.style.fontSize = `${1.0625 - n * 0.07}rem`; return b.scrollWidth <= room(); };
+    s.topicW = room(); b.style.whiteSpace = 'nowrap'; b.classList.remove('bare');
+    if (s.txt.topic !== undefined) b.textContent = s.txt.topic;
+    if (shrink() || !s.topicWord) return;
+    b.classList.add('bare'); b.textContent = s.topicWord;
+    if (!shrink()) b.style.whiteSpace = '';
   };
   PEN.colors.forEach((col, c) => {
     const b = document.createElement('button');
@@ -6793,7 +6853,7 @@ function playScene(el) {
   if (vv) { vv.addEventListener('resize', fitKb); vv.addEventListener('scroll', fitKb); }
   ui.ans.addEventListener('focus', () => { clearTimeout(s.blurTimer); s.focus = true; fitKb(); });
   ui.ans.addEventListener('blur', () => { s.blurTimer = setTimeout(() => { s.focus = false; fitKb(); }, 200); });
-  ui.ans.lang = lang(); ui.ans.maxLength = lang() === 'ja' ? 24 : 40;   // 答えの欄：キーボードの言語の手がかりと、長さ（ほかの言語は2語の答えがある）
+  ui.ans.lang = lang(); ui.ans.removeAttribute('maxlength');   // 答えの欄：キーボードの言語の手がかり。長さは submit で見る（ANS_RAW）
   ui.ans.addEventListener('compositionstart', () => { s.composing = true; });
   ui.ans.addEventListener('compositionend', () => { s.composing = false; });
   const fuda = makeFuda(ui.boxOther, q('fuda'), { onMark: (ok) => { if (ok) se('ok'); else miss(); } });
@@ -6806,6 +6866,7 @@ function playScene(el) {
     [s.ow, s.oh] = fitBox(b.width, b.height);
     showArt(ui.other, game.peer, s.ow, s.oh);
     fuda.place(); fudaMine.place();
+    if (ui.topic.parentElement.clientWidth !== s.topicW) { fitTopic(); s.txt.status = s.txt.hint = undefined; fitPh(ui.ans, 1.0625, 700); }
   };
   onResize(size);
   if (window.ResizeObserver) { const ro = new ResizeObserver(size); ro.observe(ui.boxMine); ro.observe(ui.boxOther); }
@@ -6816,14 +6877,16 @@ function playScene(el) {
     if (!v || v.phase !== 'play' || !raw.trim() || v.hit || leadLeft() > 0 || game.net !== 'ok') return;
     if (!v.available) { flash('stWait'); return; }
     if (lockLeft() > 0) return;   // 待ちの間：字は残しておく
-    const L = lang(), kana = readAnswer(raw, L);   // そろえた字（日本語は かな）
+    if (raw.length > ANS_RAW) { clearBox(); flash('ansKana'); se('ng'); return; }
+    const L = lang(), typed = L === 'ja' ? raw : raw.normalize('NFKC').trim().replace(/\s+/g, ' ');
+    const kana = readAnswer(typed, L);   // そろえた字（日本語は かな）
     if (!kana) { flash('ansKana'); se('ng'); return; }
     clearBox();
     const key = answerKey(kana, L);
     if (v.said.some((x) => answerKey(x, L) === key)) { flash('ansDup'); return; }
-    const shown = L === 'ja' ? kana : raw.normalize('NFKC').trim().replace(/\s+/g, ' ').slice(0, 32);   // 札に出す字（日本語は かな・ほかは打ったまま）
-    sendAnswer(shown);
-    holdScene(fuda.slam(shown));   // 札をたたきつける（○✕ は、返事が来てから judge で）
+    const sent = L === 'ja' ? kana : typed;   // 送る字（日本語は かな・ほかは打ったまま）
+    sendAnswer(sent);
+    holdScene(fuda.slam([...sent].length > ANS_SHOWN ? `${[...sent].slice(0, ANS_SHOWN - 1).join('')}…` : sent));   // 札をたたきつける（○✕ は、返事が来てから judge で）
   };
   ui.form.addEventListener('submit', (ev) => { ev.preventDefault(); submit(); });
   for (const ev of ['pointerdown', 'mousedown']) ui.send.addEventListener(ev, (e) => e.preventDefault());
@@ -6848,7 +6911,8 @@ function playScene(el) {
     s.solved = v.solved; s.peerMiss = v.peerMiss || 0;
     s.veilEnd = v.available || v.hit || v.miss ? 0 : performance.now() + leadLeft() + STAGE.curtainMs;
     pad.set([]);
-    put('topic', ui.topic, t('topic', wordName(v.word)));
+    s.topicWord = wordName(v.word);
+    put('topic', ui.topic, t('topic', s.topicWord));
     fitTopic();
     se('go');
   };
@@ -6928,12 +6992,17 @@ function playScene(el) {
       const shut = lead > 0 || veil || v.hit;
       if (ui.ans.disabled !== shut) ui.ans.disabled = shut;
       const dot = t('hintDot'), hint = v.hint ? t('stHint', (v.hint.head || dot) + dot.repeat(Math.max(0, v.hint.n - 1))) : '';
-      put('status', ui.status, performance.now() < s.flashEnd ? s.flash : v.hit ? t(v.solved || v.solo ? 'stHitBoth' : 'stHit') : lock > 0 ? t('stLock') : !v.available ? t('stWait') : hint || (v.solved ? t('stSolved') : t('stGuess')));
+      if (put('status', ui.status, performance.now() < s.flashEnd ? s.flash : v.hit ? t(v.solved || v.solo ? 'stHitBoth' : 'stHit') : lock > 0 ? t('stLock') : !v.available ? t('stWait') : hint || (v.solved ? t('stSolved') : t('stGuess')))) fitText(ui.status, 0.56);
       const peerOff = game.kind === 'net' && game.room && game.room.on && game.room.on[1 - v.i] === false;
       const blocked = lead > 0 || game.net !== 'ok' || !!peerOff;
       if (ui.reveal.disabled !== blocked) ui.reveal.disabled = blocked;
-      const tries = v.solved ? '' : v.peerTries.slice(-3).map((w) => (w < 0 ? t('peerSaidOther') : t('peerSaidWord', wordName(w)))).join(' ');
-      put('hint', ui.hint, game.net === 'retry' ? t('netRetry') : peerOff ? t('peerOff') : v.reveal ? t('revealWait') : v.peerReveal ? t('revealPeer') : s.full ? t('hintFull') : tries ? t('peerSaid', tries) : '');
+      const tries = v.solved ? [] : v.peerTries.slice(-3).map((w) => (w < 0 ? t('peerSaidOther') : t('peerSaidWord', wordName(w))));
+      const other = game.net === 'retry' ? t('netRetry') : peerOff ? t('peerOff') : v.reveal ? t('revealWait') : v.peerReveal ? t('revealPeer') : s.full ? t('hintFull') : '';
+      if (put('hint', ui.hint, other || (tries.length ? t('peerSaid', tries.join(' ')) : ''))) {
+        ui.hint.style.fontSize = '';
+        if (!other) for (let n = tries.length - 1; n >= 1 && ui.hint.scrollWidth > ui.hint.clientWidth + 1; n--) ui.hint.textContent = t('peerSaid', tries.slice(-n).join(' '));
+        fitText(ui.hint, 0.76);
+      }
       send();
     },
   };
@@ -6948,10 +7017,17 @@ const { onResize } = __m["src/core/screen.js"];
 const { se, bgm } = __m["src/core/sound.js"];
 const { t, wordName } = __m["src/game/i18n.js"];
 const { showArt, fitBox } = __m["src/game/pad.js"];
+const { fitText } = __m["src/game/fit.js"];
 const { game, sendNext, sendVote, sendAgain, leaveGame, reportPeer, demo } = __m["src/game/flow.js"];
 const { ask, closeAsk, toast } = __m["src/core/ui.js"];
 const { RULE } = __m["src/rules/match.js"];
 const GAP = 8, PAD = 8, HEAD = 20, HEAD_ONE = 30;   // 作品のならびのすきま・1枚のふち・見出しの高さ（game.css の .gallery と同じ。HEAD_ONE＝途中結果のお題つきの見出し＝room.css）
+function fitCap(c) {
+  const over = () => c.scrollWidth > c.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1;
+  fitText(c, 0.7);
+  for (const cls of ['two', 'brk']) { if (!over()) return; c.classList.add(cls); fitText(c, 0.66); }
+  if (over()) { c.classList.remove('two', 'brk'); c.style.fontSize = ''; c.style.fontSize = `${(parseFloat(getComputedStyle(c).fontSize) * 0.66).toFixed(2)}px`; }   // 入りきらない名前：1行で「…」（とちゅうの語が まるごと消えないように）
+}
 function resultScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
   const ui = { title: q('title'), dots: q('dots'), pair: q('res-pair'), note: q('note'), judge: q('judge'), next: q('advance'), cont: q('continue'), end: q('end'), again: q('again'), report: q('report'), gallery: q('gallery') };
@@ -6991,6 +7067,8 @@ function resultScene(el) {
         showArt(cv, g[k][seat] || [], w, h);
       }
     }
+    for (const p of ui.gallery.querySelectorAll('.galhead')) fitText(p, 0.6);
+    if (!one) for (const c of ui.gallery.querySelectorAll('figcaption')) fitCap(c);
   };
   const show = () => {
     const v = game.view;
@@ -7027,6 +7105,9 @@ function resultScene(el) {
     if (v.phase !== s.phase) { s.phase = v.phase; if (v.phase === 'done') se('end'); }
     gallery(v);
     note();
+    for (const k of ['res-me', 'res-peer']) fitText(q(k).parentElement, 0.72);
+    for (const k of ['star', 'skip', 'advance', 'again', 'swap']) fitText(q(k), 0.72);
+    fitText(ui.title, 0.5);   // 題は いつも1行（上の帯の高さが場面で変わらない）。左右のボタンを出し入れしたあとに はかる
   };
   const note = () => {
     const v = game.view;
@@ -7036,7 +7117,7 @@ function resultScene(el) {
     else if (v.phase === 'result') text = v.solo ? '' : game.room?.on?.[1 - v.i] === false ? t('peerOff') : t(v.ready ? 'againWait' : v.peerReady ? 'nextPeer' : 'nextBoth');
     else if (v.phase === 'judge') text = t(v.ready ? 'judgeWait' : 'judgeAsk');
     else if (v.phase === 'done' && !v.solo) text = v.peerGone ? t('peerGone') : v.again ? t('againWait') : v.peerAgain ? t('againPeer') : v.gotStar ? t('resStar') : '';
-    if (text !== s.note) { s.note = text; ui.note.textContent = text; }
+    if (text !== s.note) { s.note = text; ui.note.textContent = text; fitText(ui.note, 0.76); }
   };
   act(ui.next, () => sendNext(!game.view.ready));
   act(q('exit'), async () => {
@@ -7057,7 +7138,7 @@ function resultScene(el) {
       if (await reportPeer()) go('title', { msg: 'reportDone' }); else toast(t('reportFail'), 2600);
     });
   }, { anyTime: true });
-  onResize(() => { if (!el.hidden) show(); });
+  onResize(() => { if (!el.hidden) { show(); fitText(ui.note, 0.76); } });
   return {
     el,
     enter(p) {
@@ -7121,6 +7202,8 @@ const { ask } = __m["src/core/ui.js"];
 const { mediaUrl } = __m["src/core/art.js"];
 const { CODE_LEN, cleanCode, validCode } = __m["src/rules/code.js"];
 const { initLang, t, lang } = __m["src/game/i18n.js"];
+const { fitText, fitPh } = __m["src/game/fit.js"];
+const { onResize } = __m["src/core/screen.js"];
 const { game, startSolo, hostRoom, enterRoom, savedRoom, leaveGame } = __m["src/game/flow.js"];
 const { hockeyScene } = __m["src/game/hockey.js"];
 const { waitScene } = __m["src/game/wait.js"];
@@ -7138,6 +7221,11 @@ function setLogo() {
   box.replaceChildren(a, b);
   box.hidden = false;
   h.classList.add('worded');
+}
+function fitTitle() {
+  for (const el of document.querySelectorAll('.logo-text > *')) fitText(el, 0.6);
+  fitText($('b-howto'), 0.74); fitText($('b-settings'), 0.74);
+  fitPh($('in-code'), 0.9375);
 }
 function setupGame() {
   initLang();
@@ -7157,6 +7245,7 @@ function setupGame() {
     enter(p) {
       if (game.s) leaveGame();   // ホームに来たら試合は終わり（ボタンからは、先に leaveGame している）
       say(p.msg || '');
+      fitTitle();
       const code = savedRoom();
       resume.hidden = !code;
       resume.textContent = t('resume', code);
@@ -7181,6 +7270,7 @@ function setupGame() {
   });
   act(resume, () => { const code = savedRoom(); return code ? enter(() => enterRoom(code), 'joining') : null; });
   act($('b-solo'), () => { say(''); startSolo(); });
+  onResize(() => { if (!$('sc-title').hidden) fitTitle(); });
   act($('b-settings'), () => go('settings'));
   act($('b-howto'), () => { ask(t('howtoText'), { ok: t('close'), cancel: null }); });
   input.maxLength = CODE_LEN;
