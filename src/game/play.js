@@ -17,13 +17,14 @@ import { fitText, fitPh } from './fit.js';
 import { game, lockLeft, leadLeft, sendDraw, sendFinal, sendAnswer, sendReveal, leaveGame, reportPeer, demo, holdScene } from './flow.js';
 
 const ANS_SHOWN = 32;   // ほかの言語の答え：札に出す長さ（こえた分は「…」。送る字と確かめる字は、打った全部）
+const ANS_WAIT = 2600;   // 答えを送ったあと、返事（○✕）を待つ間。この間は次の答えを送らない（返事が来ればすぐ解ける・来なくても この長さで解ける＝FUDA.waitMs と同じ。そのあとに来た返事は judge が送った順にむすびつける）
 const ANS_RAW = 60;     // 打った字がこれより長ければ送らない。欄に maxlength はつけない（貼りつけた字の末尾をブラウザが切ると、ちがう答えが当たりになる）
 
 export function playScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
   const ui = { set: q('set'), reveal: q('reveal'), topic: q('topic'), status: q('status'), hint: q('hint'),
     ready: q('ready'), report: q('report'), tools: q('tools'), form: q('answer'), ans: q('ans'), send: q('send'), curtain: q('curtain'), count: q('count'), other: q('other'), boxMine: el.querySelector('[data-box="mine"]'), boxOther: el.querySelector('[data-box="other"]') };
-  const s = { rev: -1, peerRev: -1, mineRev: -1, round: 0, dirty: false, sentAt: -1e9, sentOnce: false, ow: 80, oh: 50, txt: {}, full: false, asking: 0, began: 0, net: 'ok',
+  const s = { q: [], rev: -1, peerRev: -1, mineRev: -1, round: 0, dirty: false, sentAt: -1e9, sentOnce: false, ow: 80, oh: 50, txt: {}, full: false, asking: 0, began: 0, net: 'ok',
     hit: false, miss: 0, veilEnd: 0, veil: null, flash: '', flashEnd: 0, focus: false, composing: false, baseH: 0, kbTimer: 0, blurTimer: 0 };
   const vv = window.visualViewport;
   const fakeKb = Number(new URLSearchParams(location.search).get('kb')) || 0;   // 確かめ用：キーボードの高さのふり（?kb=280）
@@ -104,7 +105,8 @@ export function playScene(el) {
     if (!v || v.phase !== 'play' || !raw.trim() || v.hit || leadLeft() > 0 || game.net !== 'ok') return;
     if (!v.available) { flash('stWait'); return; }
     if (lockLeft() > 0) return;   // 待ちの間：字は残しておく
-    if (raw.length > ANS_RAW) { clearBox(); flash('ansKana'); se('ng'); return; }
+    if (s.q.length && performance.now() - s.q[s.q.length - 1].at < ANS_WAIT) return;   // 前の答えの返事を待つ間：字は残しておく
+    if (raw.length > ANS_RAW) { flash('ansLong'); se('ng'); return; }   // 長すぎる：字は残す（短く直せるように）
     // ほかの言語：確かめる字・送る字は同じ（打った全部）。札に出すときだけ短くする（前は送る字も切っていて、長い字の末尾が落ちて ちがう答えが当たりになった）
     const L = lang(), typed = L === 'ja' ? raw : raw.normalize('NFKC').trim().replace(/\s+/g, ' ');
     const kana = readAnswer(typed, L);   // そろえた字（日本語は かな）
@@ -113,8 +115,10 @@ export function playScene(el) {
     const key = answerKey(kana, L);
     if (v.said.some((x) => answerKey(x, L) === key)) { flash('ansDup'); return; }
     const sent = L === 'ja' ? kana : typed;   // 送る字（日本語は かな・ほかは打ったまま）
+    const shown = [...sent].length > ANS_SHOWN ? `${[...sent].slice(0, ANS_SHOWN - 1).join('')}…` : sent;
+    s.q.push({ key, shown, at: performance.now() });   // 返事待ちの列（返事は送った順に来る → judge でむすびつける）
     sendAnswer(sent);
-    holdScene(fuda.slam([...sent].length > ANS_SHOWN ? `${[...sent].slice(0, ANS_SHOWN - 1).join('')}…` : sent));   // 札をたたきつける（○✕ は、返事が来てから judge で）
+    holdScene(fuda.slam(shown));   // 札をたたきつける（○✕ は、返事が来てから judge で）
   };
   // ここだけ act を使わない（Enter でも送るので form の submit で受ける）。連打は、欄が空になることとサーバーの待ちで止まる
   ui.form.addEventListener('submit', (ev) => { ev.preventDefault(); submit(); });
@@ -125,7 +129,19 @@ export function playScene(el) {
   const miss = () => { se('ng'); flash('stLock'); ui.form.classList.remove('ng'); void ui.form.offsetWidth; ui.form.classList.add('ng'); };
   // 当たった・まちがえた：札に印をのせる（その間は、結果へ進むのを少し待つ）
   const judge = (v) => {
-    if (v.hit && !s.hit) { ui.ans.value = ''; ui.ans.blur(); holdScene(fuda.judge(true)); } else if (v.miss > s.miss) holdScene(fuda.judge(false));
+    // 返事は、送った順にむすびつける（返事がおそくて、もう次の答えを送っていても、ちがう札に ○✕ をつけない）
+    if (v.miss > s.miss) {   // まちがい：さいごにまちがえた言葉（said の末尾）と同じ答えまでが、返事ずみ
+      const k = v.said.length ? answerKey(v.said[v.said.length - 1], lang()) : '', n = s.q.findIndex((e) => e.key === k);
+      if (n >= 0) s.q.splice(0, n + 1);
+      if (n < 0 || !s.q.length) holdScene(fuda.judge(false)); else miss();   // いま出ている札の返事でなければ、札には印をつけない（音とひとことだけ）
+    }
+    if (v.hit && !s.hit) {   // 当たり：返事待ちの いちばん古い答え。いま出ている札とちがえば、その札を出しなおしてから ○
+      const e = s.q[0], last = s.q[s.q.length - 1];
+      ui.ans.value = ''; ui.ans.blur();
+      if (e && e !== last) fuda.slam(e.shown);
+      holdScene(fuda.judge(true));
+      s.q = [];
+    }
     s.hit = v.hit; s.miss = v.miss;
     // 相手が答えた：自分の紙に札 → ✕（まちがい）か ○（当てられた）
     const pm = v.peerMiss || 0;
@@ -142,7 +158,7 @@ export function playScene(el) {
   };
   const newRound = (v) => {
     s.retryRev = game.retryRev; s.round = v.round; s.dirty = false; s.sentAt = -1e9; s.sentOnce = false; s.full = false; s.began = 0;
-    s.hit = v.hit; s.miss = v.miss; s.flashEnd = 0; ui.ans.value = ''; s.ended = false; fuda.clear(); fudaMine.clear();
+    s.hit = v.hit; s.miss = v.miss; s.q = []; s.flashEnd = 0; ui.ans.value = ''; s.ended = false; fuda.clear(); fudaMine.clear();
     s.solved = v.solved; s.peerMiss = v.peerMiss || 0;
     // 幕：セットのはじめだけ（入り直しで、もう絵が届いている・答えたあとなら出さない）
     s.veilEnd = v.available || v.hit || v.miss ? 0 : performance.now() + leadLeft() + STAGE.curtainMs;
@@ -191,7 +207,8 @@ export function playScene(el) {
     const my = ++s.asking;
     ask(t('reportAsk'), { ok: t('reportOk'), cancel: t('cancel'), danger: true }).then(async (yes) => {
       if (my !== s.asking || !yes) return;
-      if (await reportPeer()) go('title', { msg: 'reportDone' }); else toast(t('reportFail'), 2600);
+      const told = await reportPeer();
+      if (told) go('title', { msg: told }); else toast(t('reportFail'), 2600);
     });
   }, { anyTime: true });
 
@@ -200,7 +217,7 @@ export function playScene(el) {
     enter(p) {
       if (!game.s && p.fixed) demo('play');
       if (!game.s) { go('title'); return; }
-      s.rev = -1; s.peerRev = -1; s.round = 0; s.txt = {}; ui.ans.value = ''; s.veil = null; s.veilEnd = 0; ui.form.classList.remove('ng'); s.ended = false; fuda.clear(); fudaMine.clear();
+      s.rev = -1; s.peerRev = -1; s.round = 0; s.q = []; s.txt = {}; ui.ans.value = ''; s.veil = null; s.veilEnd = 0; ui.form.classList.remove('ng'); s.ended = false; fuda.clear(); fudaMine.clear();
       s.mineRev = -1;
       pens(); size(); keepAwake(true); bgm('play');
     },
@@ -213,7 +230,11 @@ export function playScene(el) {
       const v = game.view;
       if (!v) return;
       // セットが終わった：札の ○✕ を見せている間だけ、この場面にいる（flow.js の holdScene）
-      if (v.phase !== 'play') { if (v.round === s.round && s.rev !== game.rev) { s.rev = game.rev; judge(v); } if (s.round) finish(); return; }
+      if (v.phase !== 'play') {
+        if (v.round === s.round && s.rev !== game.rev) { s.rev = game.rev; judge(v); if (v.hit && put('status', ui.status, t('stHitBoth'))) fitText(ui.status, 0.56); }   // 古い案内（つぎはあなたの番）を残さない
+        if (s.round) finish();
+        return;
+      }
       if (s.rev !== game.rev) { s.rev = game.rev; apply(v); }
       // 入り直したとき：サーバーが持っている自分の絵をもどす（同じセットの絵だけ・もう描いていたら上書きしない）
       if (s.mineRev !== game.mineRev) {
@@ -239,7 +260,9 @@ export function playScene(el) {
       if (ui.ans.disabled !== shut) ui.ans.disabled = shut;
       const dot = t('hintDot'), hint = v.hint ? t('stHint', (v.hint.head || dot) + dot.repeat(Math.max(0, v.hint.n - 1))) : '';
       // ヒントの行は いつも1行（長いヒントは字を小さく＝紙の大きさを変えない）
-      if (put('status', ui.status, performance.now() < s.flashEnd ? s.flash : v.hit ? t(v.solved || v.solo ? 'stHitBoth' : 'stHit') : lock > 0 ? t('stLock') : !v.available ? t('stWait') : hint || (v.solved ? t('stSolved') : t('stGuess')))) fitText(ui.status, 0.56);
+      // 待ちの間は「あと○秒」（待てばよいと分かるように）。ひとり練習で当てたあと、自分の絵がまだなら「下の紙にも描いてね」（描くと次へ進む）
+      const hitKey = !v.solo ? (v.solved ? 'stHitBoth' : 'stHit') : v.sent || pad.ink() >= RULE.firstInk ? 'stHitBoth' : 'stHitDraw';
+      if (put('status', ui.status, lock > 0 && !v.hit ? t('stLockSec', Math.ceil(lock / 1000)) : performance.now() < s.flashEnd ? s.flash : v.hit ? t(hitKey) : !v.available ? t('stWait') : hint || (v.solved ? t('stSolved') : t('stGuess')))) fitText(ui.status, 0.56);
       const peerOff = game.kind === 'net' && game.room && game.room.on && game.room.on[1 - v.i] === false;
       const blocked = lead > 0 || game.net !== 'ok' || !!peerOff;
       if (ui.reveal.disabled !== blocked) ui.reveal.disabled = blocked;

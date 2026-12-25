@@ -54,6 +54,7 @@ export function swapGame(R, seat, lobby) {
   if (M.swap.every(Boolean)) {
     R.mode = M.ice ? 'draw' : 'hockey';
     R.used = M.used || R.used;   // 出たお題は、遊びを変えても おぼえておく
+    R.games = M.g || 1;          // 試合の番号も続きから（遊びを変えたあとの試合が、前の試合と同じ番号にならないように）
     R.M = null; resetLobby(R);
   }
   return true;
@@ -66,7 +67,7 @@ export function setReady(room, seat, ready, lobby, now, rand) {
   room.seats[seat].ready = ready;
   room.seen = now;
   if (!room.seats.every((s) => s.ready)) return true;
-  room.M = newMatch(rand, room.used || []);
+  room.M = newMatch(rand, room.used || [], (room.games || 0) + 1);
   beginGame(room.M, now, rand, room.mode);
   room.from = now;
   return true;
@@ -123,6 +124,20 @@ export function report(room, seat, now) {
   walkout(room.M, seat, now);
   if (room.seats.every((x) => !x || x.gone)) room.closed = true;
   return true;
+}
+
+// 通報の証拠：通報された人（seat）の絵だけ＝いまの絵と、終わったセットの絵。
+// セットが終わった直後は いまの絵＝さいごのセットの絵なので、同じ物を2回入れない。大きすぎるときは古いセットから外して max 文字に入れる
+// （入らないと見張り番が記録を残せない＝ブロックだけになる）
+export function evidence(M, seat, max) {
+  const sets = (M.gallery || []).map((g, k) => ({ word: M.history[k] ? M.history[k].words[seat] : null, lines: g[seat] }));
+  const now = M.art ? M.art[seat] : null, last = sets.length ? sets[sets.length - 1].lines : null;
+  const dup = !!last && !!now && JSON.stringify(last) === JSON.stringify(now);
+  const art = { now: dup ? null : now, word: M.players[seat] ? M.players[seat].word : null, sets };
+  if (dup) art.nowIsLast = true;
+  // 外したセットの数 cut（古いほうから）も入れた形で長さをはかる（あとから足すと、ぎりぎりで上限をこえる）
+  while (art.sets.length && JSON.stringify(art).length > max) { art.sets.shift(); art.cut = (art.cut || 0) + 1; }
+  return art;
 }
 
 export const empty = (room) => room.seats.every((s) => !s || !s.on);

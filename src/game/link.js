@@ -6,7 +6,7 @@ import { applyArt, artSender } from '../rules/art-sync.js';
 import { NET } from '../data/net.js';
 import { note } from '../core/log.js';
 
-const FATAL = { idle: 'errIdle', lifetime: 'errLifetime', none: 'errNone', full: 'errFull', ver: 'errVer', key: 'errNet', moved: 'errMoved', closed: 'errNone' };
+const FATAL = { idle: 'errIdle', lifetime: 'errLifetime', none: 'errNone', full: 'errFull', ver: 'errVer', key: 'errNet', moved: 'errMoved', closed: 'errNone', busy: 'errBusy' };
 
 // 部屋のサーバーの場所。このページがサーバー（workers.dev）や手元（localhost）から出ているときは同じ所
 export function apiBase() {
@@ -32,11 +32,28 @@ export async function createRoom() {
   try {
     const r = await fetch(`${apiBase()}/v1/rooms`, { method: 'POST', signal: ac.signal });
     if (r.status === 429) return { err: 'errMany' };   // 1つの IP から作りすぎ
+    if (r.status >= 500) return { err: 'errBusy' };    // サーバーには届いたが、部屋が止まっている
     if (!r.ok) return { err: 'errNet' };
     const j = await r.json();
     return typeof j.code === 'string' ? { code: j.code } : { err: 'errNet' };
   } catch (e) {
-    return { err: 'errNet' };
+    return { err: await whyDown() };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// つながらなかったわけ：サーバーの入口（/v1/health・部屋を起こさない）は答えるのに部屋に入れない＝部屋が止まっている（errBusy）。
+// 入口も答えない＝電波（errNet）。つながらなかったときに1回だけきく
+export async function whyDown() {
+  if (!apiBase() || navigator.onLine === false) return 'errNet';
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), 3000);
+  try {
+    const r = await fetch(`${apiBase()}/v1/health`, { cache: 'no-store', signal: ac.signal });
+    return r.ok ? 'errBusy' : 'errNet';
+  } catch (e) {
+    return 'errNet';
   } finally {
     clearTimeout(timer);
   }
@@ -50,6 +67,7 @@ export function makeLink(code, key, cb, lang) {
   const now = () => performance.now();
   const isOpen = () => st.ws && st.ws.readyState === 1;
   const tx = (o) => { if (!isOpen()) return false; try { st.ws.send(JSON.stringify(o)); return true; } catch (e) { return false; } };
+  const txg = (o) => tx(st.g ? { ...o, g: st.g } : o);   // 試合の便りには試合の番号をつける（「もう一度」の前の試合の便りを、サーバーが見分ける）
 
   function fail(err) {
     if (st.closed) return;
@@ -77,7 +95,7 @@ export function makeLink(code, key, cb, lang) {
     if (!apiBase()) { setTimeout(() => fail('net'), 0); return; }
     let ws;
     try { ws = new WebSocket(url); } catch (e) { lost(); return; }
-    st.ws = ws; st.last = now();
+    st.ws = ws; st.last = now(); st.openAt = now(); st.gotRoom = false;
     ws.onopen = () => { st.last = now(); tx({ t: 'hello', key, ver: NET.ver, lang }); };
     ws.onmessage = (e) => {
       if (ws !== st.ws || typeof e.data !== 'string') return;
@@ -95,9 +113,10 @@ export function makeLink(code, key, cb, lang) {
     if (!m || typeof m.t !== 'string') return;
     if (m.t === 'pong') { transit = Math.max(0, Math.min(150, (now() - st.pinged) / 2)); return; }
     if (m.t === 'err') { fail(m.err); return; }
-    if (m.t === 'reported') { if (st.told) st.told(true); return; }
+    // ok:false＝部屋は出られたが、ブロックできなかった（weak）。saved:false＝ブロックはできたが、通報の記録は残らなかった（block：1日の上限など）
+    if (m.t === 'reported') { if (st.told) st.told(m.ok === false ? 'weak' : m.saved === false ? 'block' : 'done'); return; }
     if (m.t === 'room') {
-      st.ever = true; st.tries = 0;
+      st.ever = true; st.tries = 0; st.gotRoom = true;
       if (st.downAt) { st.downAt = 0; }
       cb.net('ok'); cb.room(m);
       return;
@@ -112,11 +131,12 @@ export function makeLink(code, key, cb, lang) {
       return;
     }
     if (m.t === 's') {
-      if (m.round !== st.round) {
+      // 新しいセット・新しい試合（1セット目で終わった試合の「もう一度」は、セットの数が同じまま）。入り直したとき（st.g がまだない）は、先に届いた自分の絵を消さない
+      if (m.round !== st.round || (st.g !== undefined && m.g !== st.g)) {
         sender.reset(m.round, [], 0);
         cb.mine([], m.round);
       }
-      st.round = m.round; st.confirmed = m.artRev;
+      st.round = m.round; st.g = m.g; st.confirmed = m.artRev;
       if (m.phase === 'play' && st.artRound !== m.round) setPeer([], m.round);
       if (m.phase === 'play' && m.round === 1 && st.gal.length) { st.gal = []; cb.gallery([]); }   // もう一度：前の試合の作品をかたづける
       iceView = m.ice ? m : null;
@@ -142,9 +162,15 @@ export function makeLink(code, key, cb, lang) {
     if (st.ws) lost(); else open();
   }
 
+  const born = performance.now();
   st.beat = setInterval(() => {
-    if (st.closed || !st.ws) return;
+    if (st.closed) return;
+    // 入るとき：部屋の知らせ（room）が 10秒 来なければ あきらめる（返事〔pong〕だけ来て、部屋に入れないままのことがある）
+    if (!st.ever && now() - born > 10000) { fail('net'); return; }
+    if (!st.ws) return;
     const t = now();
+    // つなぎ直したあとも同じ：このつなぎで room が10秒来なければ、切れたものとして つなぎ直す（あきらめるまでの時間は lost が数える）
+    if (!st.gotRoom && t - st.openAt > 10000) { lost(); return; }
     if (t - st.last > NET.deadMs) { lost(); return; }
     if (isOpen() && t - st.pinged >= NET.pingMs) { st.pinged = t; tx({ t: 'ping' }); }
   }, 1000);
@@ -156,25 +182,25 @@ export function makeLink(code, key, cb, lang) {
     code,
     pump() {},
     activity: (here) => tx({ t: here ? 'here' : 'button' }),
-    draw: (lines) => !st.downAt && sender.draw(st.round, lines, tx),
-    final: (lines) => sender.final(st.round, lines, st.confirmed, tx),
-    answer: (x) => tx({ t: 'ans', r: st.round, x }),
+    draw: (lines) => !st.downAt && sender.draw(st.round, lines, txg),
+    final: (lines) => sender.final(st.round, lines, st.confirmed, txg),
+    answer: (x) => txg({ t: 'ans', r: st.round, x }),
     mode: (mode, lobby) => tx({ t: 'mode', mode, lobby }),
     swap: lobby => tx({ t: 'swap', lobby }),
     stroke: (id, turn, line) => tx({ t: 'stroke', id, turn, line }),
     goal: () => tx({ t: 'goal' }),
     ready: (ok, lobby) => tx({ t: 'ready', ok, lobby }),
-    reveal: (ok) => tx({ t: 'reveal', r: st.round, ok }),
-    next: (ok) => tx({ t: 'next', r: st.round, ok }),
-    vote: (star) => tx({ t: 'vote', r: st.round, star: !!star }),
+    reveal: (ok) => txg({ t: 'reveal', r: st.round, ok }),
+    next: (ok) => txg({ t: 'next', r: st.round, ok }),
+    vote: (star) => txg({ t: 'vote', r: st.round, star: !!star }),
     again: () => tx({ t: 'again' }),
     leave() { tx({ t: 'leave' }); close(); },
-    // 通報：サーバーの返事（reported）を4秒まで待つ。届いたら true（サーバーがこのつなぎを閉じる）
+    // 通報：サーバーの返事（reported）を4秒まで待つ。届いたら 'done'・'block'・'weak'（サーバーがこのつなぎを閉じる）・届かなければ ''
     report() {
       return new Promise((resolve) => {
-        if (!tx({ t: 'report' })) { resolve(false); return; }
-        const timer = setTimeout(() => { st.told = null; resolve(false); }, 4000);
-        st.told = (ok) => { clearTimeout(timer); st.told = null; st.closed = true; close(); resolve(ok); };
+        if (st.told || !tx({ t: 'report' })) { resolve(''); return; }
+        const timer = setTimeout(() => { st.told = null; resolve(''); }, 4000);
+        st.told = (how) => { clearTimeout(timer); st.told = null; st.closed = true; close(); resolve(how); };
       });
     },
   };

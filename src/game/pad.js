@@ -4,6 +4,12 @@ import { RULE, inkOf } from '../rules/match.js';
 import { PEN } from '../data/game.js';
 import { fitCanvas } from '../core/screen.js';
 
+// 画面が隠れた・ほかへ行った・向きが変わった：描きかけの指をはなす（もどったあと、押していないのに線がつながらないように）
+export function onLetGo(fn) {
+  document.addEventListener('visibilitychange', () => { if (document.hidden) fn(); });
+  for (const ev of ['pagehide', 'blur', 'orientationchange']) window.addEventListener(ev, fn);
+}
+
 function pen(cx, c) {
   cx.strokeStyle = PEN.colors[c] || PEN.colors[0];
   cx.lineWidth = c === RULE.colors - 1 ? PEN.eraser : PEN.width;
@@ -55,7 +61,7 @@ export function makePad(cv, { onChange = () => {}, onFull = () => {} } = {}) {
     s.active = e.pointerId;
     try { cv.setPointerCapture(e.pointerId); } catch (err) { /* 指がもう はなれた */ }
     s.lines.push([s.color, x, y]);
-    s.nums += 3; s.ink += RULE.inkLine;
+    s.nums += 3; if (s.color !== RULE.colors - 1) s.ink += RULE.inkLine;   // 消しゴムは描いた量に数えない
     seg(s.color, x, y, x, y);
     onChange();
   });
@@ -71,12 +77,13 @@ export function makePad(cv, { onChange = () => {}, onFull = () => {} } = {}) {
       const d = Math.hypot(x - px, y - py);
       if (d < PEN.minMove) continue;
       if (s.nums + 2 > RULE.maxNums) { onFull(); stop(); break; }
-      l.push(x, y); s.nums += 2; s.ink += d; moved = true;
+      l.push(x, y); s.nums += 2; if (l[0] !== RULE.colors - 1) s.ink += d; moved = true;
       seg(l[0], px, py, x, y);
     }
     if (moved) onChange();
   });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(ev, (e) => { if (s.active === e.pointerId) stop(); });
+  onLetGo(stop);
 
   return {
     lines: () => s.lines,

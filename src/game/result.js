@@ -23,7 +23,7 @@ function fitCap(c) {
 export function resultScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
   const ui = { title: q('title'), dots: q('dots'), pair: q('res-pair'), note: q('note'), judge: q('judge'), next: q('advance'), cont: q('continue'), end: q('end'), again: q('again'), report: q('report'), gallery: q('gallery') };
-  const s = { rev: -1, galKey: '', note: '', phase: '', asking: 0, vote: '' };
+  const s = { rev: -1, galKey: '', note: '', phase: '', asking: 0, vote: '', voteAt: 0 };
 
   const titleOf = (v) => {
     if (v.phase === 'result') return t('resSet', v.round);
@@ -94,8 +94,12 @@ export function resultScene(el) {
     q('exit').hidden = end; q('home').hidden = !end;
     // 最終審査：えらんだあとも、ボタンは同じ場所に残す（押せない形・えらんだほうに印）
     ui.judge.hidden = v.phase !== 'judge';
-    if (v.phase !== 'judge' || !v.ready) s.vote = '';
-    for (const k of ['star', 'skip']) { const b = q(k); b.disabled = !!v.ready; b.classList.toggle('picked', !!v.ready && s.vote === k); }
+    // えらんだら、サーバーの返事を待つ間も2つとも押せない（先に届いたほうが決まるので、あとから押したほうの印にならないように）
+    const voting = v.phase === 'judge' && !v.ready && !!s.vote && performance.now() - s.voteAt < 3000;
+    if (v.phase !== 'judge' || (!v.ready && !voting)) s.vote = '';
+    // 決まったあとの印は、サーバーが受けとったほう（myStar）。返事がおそくて えらび直していても、相手に届いた物と同じになる。切れている間は押せない
+    const picked = v.ready ? (v.myStar ? 'star' : 'skip') : voting ? s.vote : '';
+    for (const k of ['star', 'skip']) { const b = q(k); b.disabled = !!v.ready || voting || game.net !== 'ok'; b.classList.toggle('picked', picked === k); }
     ui.cont.hidden = !one;
     ui.next.textContent = t(v.ready ? 'cancelNext' : 'resNext');
     ui.next.classList.toggle('big', !v.ready);
@@ -134,8 +138,9 @@ export function resultScene(el) {
     const yes = await ask(t(game.view.solo ? 'quitSolo' : 'quitAsk'), { ok: t('quitOk'), cancel: t('quitNo') });
     if (my === s.asking && yes) { leaveGame(); go('title'); }
   });
-  act(q('star'), () => { s.vote = 'star'; sendVote(true); se('star'); });
-  act(q('skip'), () => { s.vote = 'skip'; sendVote(false); });
+  const pick = (k) => { if (s.vote || !game.view || game.view.ready || game.net !== 'ok') return false; s.vote = k; s.voteAt = performance.now(); s.rev = -1; sendVote(k === 'star'); return true; };
+  act(q('star'), () => { if (pick('star')) se('star'); });
+  act(q('skip'), () => { pick('skip'); });
   act(q('swap'), () => game.s.swap(game.room.lobby));
   act(q('again'), () => sendAgain());
   act(q('home'), () => { leaveGame(); go('title'); });
@@ -143,7 +148,8 @@ export function resultScene(el) {
     const my = ++s.asking;
     ask(t('reportAsk'), { ok: t('reportOk'), cancel: t('cancel'), danger: true }).then(async (yes) => {
       if (my !== s.asking || !yes) return;
-      if (await reportPeer()) go('title', { msg: 'reportDone' }); else toast(t('reportFail'), 2600);
+      const told = await reportPeer();
+      if (told) go('title', { msg: told }); else toast(t('reportFail'), 2600);
     });
   }, { anyTime: true });
   onResize(() => { if (!el.hidden) { show(); fitText(ui.note, 0.76); } });
@@ -159,6 +165,7 @@ export function resultScene(el) {
     },
     leave() { closeAsk(); s.asking++; },
     tick() {
+      if (s.vote && game.view && !game.view.ready && performance.now() - s.voteAt >= 3000) { s.voteAt = 0; s.rev = -1; }   // 返事が来なかった：もう一度えらべる
       if (s.rev !== game.rev) { s.rev = game.rev; show(); } else note();
     },
   };

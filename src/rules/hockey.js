@@ -2,7 +2,7 @@
 // 長さは len（＋・×・Math.sqrt だけ）で出す。Math.hypot はブラウザごとに さいごの1けたが ちがうことがあり、サーバーと端末で軌道がずれるもとになる
 const len = (x, y) => Math.sqrt(x * x + y * y);
 export const ICE = { w: 360, h: 560, radius: 10, step: 8, length: 132, life: 1450, gap: 300,
-  speed: 225, top: 455, boost: 22, lead: 1800, points: 3, margin: 12 };
+  speed: 225, top: 455, boost: 22, lead: 1800, first: 2800, points: 3, margin: 12 };   // first＝試合の最初の1球だけ、はじまるまでを長く（線の引き方をさがす間）
 
 function serve(h, now, direction, rand) {
   h.at = now + ICE.lead;
@@ -16,6 +16,7 @@ function serve(h, now, direction, rand) {
 export function newIce(now, rand) {
   const h = { id: now, turn: 0, score: [0, 0], seq: 0 };
   serve(h, now, rand() < 0.5 ? -1 : 1, rand);
+  h.at = h.start = now + ICE.first;
   return h;
 }
 

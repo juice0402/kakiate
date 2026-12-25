@@ -24,9 +24,14 @@ export function sampleLines(wordIndex) {
   return s ? s.split('|').map((a) => [0, ...a.split(' ').map(Number)]) : [];
 }
 
-export function makeSolo(cb, { rand = Math.random, now = Date.now } = {}) {
+// 前の練習で出た見本（同じ起動の間だけおぼえる）：すぐ「もう一度」をえらんでも、同じ絵ばかりにならないように、前に出なかった見本から先にえらぶ
+let lastKeys = [];
+
+export function makeSolo(cb, { rand = Math.random, now = Date.now, demo = false } = {}) {
   const M = newMatch(rand);
-  const keys = shuffle(Object.keys(SAMPLES), rand).slice(0, RULE.rounds);
+  const all = Object.keys(SAMPLES), fresh = all.filter((k) => !lastKeys.includes(k));
+  const keys = lastKeys.length && !demo ? shuffle([...shuffle(fresh, rand), ...shuffle(lastKeys, rand)].slice(0, RULE.rounds), rand) : shuffle(all, rand).slice(0, RULE.rounds);
+  if (!demo) lastKeys = keys;
   const rest = shuffle(WORDS.map((w, i) => i).filter((i) => !SAMPLES[WORDS[i]]), rand);
   const mine = RULE.roundLv.map((lv) => rest.splice(rest.findIndex((i) => WORD_LV[i] === lv), 1)[0]);   // 自分のお題も、セットごとの段から
   M.deck = keys.flatMap((k, n) => [mine[n], WORDS.indexOf(k)]);   // 自分のお題・見本のお題 の順
@@ -44,7 +49,7 @@ export function makeSolo(cb, { rand = Math.random, now = Date.now } = {}) {
       if (M.phase === 'play' && t >= M.begin) {
         const p = M.players[0], q = M.players[1];
         if (!q.first) { q.first = 1; ch = true; }
-        const step = Math.min(SOLO.steps, Math.floor((t - M.begin) / SOLO.stepMs) + 1);
+        const step = Math.max(0, Math.min(SOLO.steps, Math.floor((t - M.begin - SOLO.delayMs) / SOLO.stepMs) + 1));
         if (step !== shown) { shown = step; M.art[1] = partial(sampleLines(q.word), step / SOLO.steps); cb.peer(M.art[1]); }
         if (p.hit && p.first) { M.art[1] = sampleLines(q.word); finishRound(M, t); ch = true; }
       }

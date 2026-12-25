@@ -24,9 +24,11 @@ export class Guard {
   async fetch(req) {
     const url = new URL(req.url), now = Date.now(), day = Math.floor(now / 864e5);
     const body = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
-    if (!(await this.state.storage.getAlarm())) await this.state.storage.setAlarm(now + 36e5);
+    // 片づけの目ざましは、期限のある記録（回数・通報）を書くときだけかける。きくだけ（/blocked・/reports）ではかけない
+    const arm = async () => { if (!(await this.state.storage.getAlarm())) await this.state.storage.setAlarm(now + 36e5); };
 
     if (url.pathname === '/quota') {   // 部屋を作ってよいか
+      await arm();
       const ip = String(body.ip || '').slice(0, 64);
       const okMin = this.bump(`m:${ip}:${Math.floor(now / 6e4)}`, this.num('ROOMS_PER_MIN', QUOTA.perMin), now + 12e4);
       const okDay = this.bump(`d:${ip}:${day}`, this.num('ROOMS_PER_DAY', QUOTA.perDay), now + 2 * 864e5);
@@ -39,6 +41,7 @@ export class Guard {
     if (url.pathname === '/report') {
       const by = String(body.by || '').slice(0, 64), who = String(body.who || '').slice(0, 64);
       if (!by || !who || by === who) return json({ ok: false });
+      await arm();
       const [a, b] = pair(by, who);
       this.sql.exec('INSERT OR IGNORE INTO blocks(a, b, at) VALUES(?, ?, ?)', a, b, now);   // ブロックはいつも入れる
       const art = JSON.stringify(body.art || null);
@@ -55,11 +58,13 @@ export class Guard {
     return json({ err: 'path' }, 404);
   }
 
-  // 1時間ごと：期限の切れた回数の記録と、90日より前の通報を消す
+  // 1時間ごと：期限の切れた回数の記録と、90日より前の通報を消す。消す物が残っている間だけ、次の目ざましをかける
+  // （何もないのに毎時おきない。次に記録を書くとき、fetch の arm がかけなおす。ブロックは消さない）
   async alarm() {
     const now = Date.now();
     this.sql.exec('DELETE FROM quota WHERE exp < ?', now);
     this.sql.exec('DELETE FROM reports WHERE at < ?', now - QUOTA.keepMs);
-    await this.state.storage.setAlarm(now + 36e5);
+    const left = this.sql.exec('SELECT (SELECT COUNT(*) FROM quota) + (SELECT COUNT(*) FROM reports) AS n').one().n;
+    if (left) await this.state.storage.setAlarm(now + 36e5);
   }
 }

@@ -9,7 +9,7 @@ import { CODE_LEN, cleanCode, validCode } from '../rules/code.js';
 import { initLang, t, lang } from './i18n.js';
 import { fitText, fitPh } from './fit.js';
 import { onResize } from '../core/screen.js';
-import { game, startSolo, hostRoom, enterRoom, savedRoom, leaveGame } from './flow.js';
+import { game, startSolo, hostRoom, enterRoom, savedRoom, leaveGame, cancelEnter } from './flow.js';
 import { hockeyScene } from './hockey.js';
 import { waitScene } from './wait.js';
 import { playScene } from './play.js';
@@ -45,12 +45,16 @@ export function setupGame() {
   const msg = $('t-msg'), input = $('in-code'), resume = $('b-resume');
   const say = (key) => { msg.textContent = key ? t(key) : ''; };
   const first = cleanCode(new URLSearchParams(location.search).get('room'));
-  const st = { invite: validCode(first) ? first : '' };
+  const st = { invite: validCode(first) ? first : '', job: 0 };
   const enter = async (job, busyKey) => {
+    const n = ++st.job;   // つなぐのに長くかかった前の頼みの返事で、あとの頼みの字を書きかえない
     say(busyKey);
     const err = await job();
-    say(err);
+    if (n === st.job) say(err);
+    showResume();
   };
+  // 「対戦にもどる」は、もどれる部屋があるときだけ（入れなかった・期限が切れたら消す）
+  const showResume = () => { const code = savedRoom(); resume.hidden = !code; if (code) resume.textContent = t('resume', code); };
 
   addScene('title', {
     el: $('sc-title'),
@@ -58,9 +62,7 @@ export function setupGame() {
       if (game.s) leaveGame();   // ホームに来たら試合は終わり（ボタンからは、先に leaveGame している）
       say(p.msg || '');
       fitTitle();
-      const code = savedRoom();
-      resume.hidden = !code;
-      resume.textContent = t('resume', code);
+      showResume();
       // 招待の住所（QR・リンク）で開いた：1回だけ、そのまま部屋に入る。住所から ?room= を外す（開きなおしで また入らないように）
       const invite = st.invite; st.invite = '';
       if (invite) {
@@ -81,10 +83,10 @@ export function setupGame() {
     input.blur();
     return enter(() => enterRoom(code), 'joining');
   });
-  act(resume, () => { const code = savedRoom(); return code ? enter(() => enterRoom(code), 'joining') : null; });
-  act($('b-solo'), () => { say(''); startSolo(); });
+  act(resume, () => { const code = savedRoom(); if (!code) { showResume(); return null; } return enter(() => enterRoom(code), 'joining'); });
+  act($('b-solo'), () => { st.job++; say(''); startSolo(); });   // startSolo が、待っている つくる・参加をやめる
   onResize(() => { if (!$('sc-title').hidden) fitTitle(); });
-  act($('b-settings'), () => go('settings'));
+  act($('b-settings'), () => { st.job++; cancelEnter(); say(''); go('settings'); });
   act($('b-howto'), () => { ask(t('howtoText'), { ok: t('close'), cancel: null }); });
   input.maxLength = CODE_LEN;
 

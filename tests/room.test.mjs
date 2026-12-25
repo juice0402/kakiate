@@ -264,3 +264,93 @@ test('待合は見回りの目ざましをかけない（期限だけ）。次�
   assert.equal(R.M.phase,'play'); assert.equal(R.M.round,2);
   assert.deepEqual(puts.at(-1), ['room']);
 });
+
+// ---- 総点検（codex-irai #46）の直し ----
+import { NET } from '../src/data/net.js';
+// 見張り番のにせ物：reply(path, body) の返事を返す（null＝答えない）。呼ばれた回数を数える
+function fakeGuard(room, reply) {
+  const calls = [];
+  room.env = { GUARD: { idFromName: () => 'guard', get: () => ({ fetch: async (url, init) => {
+    const path = new URL(url).pathname, body = JSON.parse(init.body);
+    calls.push({ path, body });
+    const r = await reply(path, body);
+    if (r === null) throw new Error('down');
+    return { ok: true, json: async () => r };
+  } }) } };
+  return calls;
+}
+const last = (ws, t) => ws.msgs.filter((m) => m.t === t).at(-1);
+
+test('通報：見張り番が答えなくても通報した人は部屋を出る。ブロックが入ったかどうかを返事に書く（1回だけ聞きなおす）', async t => {
+  t.mock.method(Date, 'now', () => 5000);
+  for (const [reply, ok, asks] of [[() => null, false, 2], [() => ({ ok: true, saved: false }), true, 1]]) {
+    const { room, R, clients } = fakeRoom('play');
+    const calls = fakeGuard(room, reply);
+    await room.webSocketMessage(clients[0], '{"t":"report"}');
+    assert.equal(calls.length, asks);
+    assert.equal(last(clients[0], 'reported').ok, ok);
+    assert.equal(R.seats[0].told, true); assert.equal(R.M.phase, 'done');
+    assert.equal(last(clients[1], 's').peerGone, true);
+  }
+});
+
+test('通報：返事を待つ間に重ねて来ても、見張り番に送るのは1回。セットのあとの「いまの絵」は重ねて入れない', async t => {
+  t.mock.method(Date, 'now', () => 5000);
+  const { room, R, clients } = fakeRoom('play');
+  let open;
+  const calls = fakeGuard(room, () => new Promise((res) => { open = () => res({ ok: true, saved: true }); }));
+  const a = room.webSocketMessage(clients[0], '{"t":"report"}');
+  await new Promise((r) => setTimeout(r, 5));
+  await room.webSocketMessage(clients[0], '{"t":"report"}');
+  open(); await a;
+  assert.equal(calls.length, 1);
+  assert.equal(clients[0].msgs.filter((m) => m.t === 'reported').length, 1);
+  assert.ok(Array.isArray(calls[0].body.art.now));   // 遊んでいる間は、いまの絵も証拠
+
+  const b = fakeRoom('result');
+  b.R.M.history.push({ words: [1, 2], miss: [0, 0] }); b.R.M.art[1] = [[0, 1, 1, 9, 9]]; b.R.M.gallery.push(b.R.M.art);   // セットが終わった直後：いまの絵＝さいごのセットの絵
+  const calls2 = fakeGuard(b.room, () => ({ ok: true, saved: true }));
+  await b.room.webSocketMessage(b.clients[0], '{"t":"report"}');
+  assert.equal(calls2[0].body.art.now, null);
+  assert.equal(calls2[0].body.art.sets.length, 1);
+});
+
+test('入るとき：見張り番が答えなければ、ブロックを確かめられないので2人を合わせない（busy）。答えれば入れる', async t => {
+  t.mock.method(Date, 'now', () => 5000);
+  for (const [reply, err] of [[() => null, 'busy'], [() => ({ blocked: true }), 'full'], [() => ({ blocked: false }), null]]) {
+    const { room, R, clients } = fakeRoom('wait', 1);
+    R.seats[0].h = 'hashA'; R.seats[0].ver = NET.ver;
+    fakeGuard(room, reply);
+    const ws = { a: { seat: -1 }, msgs: [], serializeAttachment(a) { this.a = a; }, deserializeAttachment() { return this.a; }, send(raw) { this.msgs.push(JSON.parse(raw)); }, close(code) { this.code = code; } };
+    clients.push(ws);
+    await room.webSocketMessage(ws, JSON.stringify({ t: 'hello', key: KB, ver: NET.ver }));
+    if (err) { assert.equal(last(ws, 'err').err, err); assert.equal(R.seats[1], null); } else assert.equal(ws.a.seat, 1);
+  }
+});
+
+test('もう一度：前の試合の便り（試合の番号 g がちがう）は受けとらない。同じ希望をくり返しても書かない・星は true か false だけ受ける', async t => {
+  let now = 5000;
+  t.mock.method(Date, 'now', () => now);
+  const { room, R, clients } = fakeRoom('done');
+  const g0 = R.M.g;
+  await room.webSocketMessage(clients[0], '{"t":"again"}');
+  const rows = room.state.storage.rows, sent = clients[1].msgs.length;
+  for (let n = 0; n < 8; n++) await room.webSocketMessage(clients[0], '{"t":"again"}');
+  assert.equal(room.state.storage.rows, rows); assert.equal(clients[1].msgs.length, sent);
+  await room.webSocketMessage(clients[1], '{"t":"again"}');
+  assert.equal(R.M.phase, 'play'); assert.equal(R.M.g, g0 + 1);
+  assert.equal(last(clients[0], 's').g, g0 + 1);
+  now += RULE.leadMs + 10;
+  {
+    const old = { t: 'draw', r: 1, g: g0, base: 0, keep: 0, add: [[0, 0, 0, 200, 200]] };
+    await room.webSocketMessage(clients[0], JSON.stringify(old));
+    assert.equal(R.M.art[0].length, 0);
+    await room.webSocketMessage(clients[0], JSON.stringify({ ...old, g: g0 + 1 }));
+    assert.equal(R.M.art[0].length, 1);
+    R.M.phase = 'judge';
+    await room.webSocketMessage(clients[0], JSON.stringify({ t: 'vote', r: R.M.round, g: g0 + 1, star: 'false' }));
+    assert.equal(R.M.ready[0], false);
+    await room.webSocketMessage(clients[0], JSON.stringify({ t: 'vote', r: R.M.round, g: g0 + 1, star: true }));
+    assert.equal(R.M.ready[0], true); assert.equal(R.M.voted[0], true);
+  }
+});

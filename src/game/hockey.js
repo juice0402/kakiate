@@ -5,7 +5,8 @@ import { keepAwake } from '../core/app.js';
 import { bgm } from '../core/sound.js';
 import { ask, closeAsk, toast } from '../core/ui.js';
 import { ICE, simulateIce, iceLine } from '../rules/hockey.js';
-import { game, leaveGame, reportPeer, sendAgain } from './flow.js';
+import { game, leaveGame, reportPeer, sendAgain, demo } from './flow.js';
+import { onLetGo } from './pad.js';
 import { t } from './i18n.js';
 
 const ink = '#203356', teal = '#00897f', coral = '#e65a40';
@@ -19,11 +20,12 @@ export function hockeyScene(el) {
   const home = () => { leaveGame(); go('title'); };
   act(q('ice-back'), home);
   act(q('ice-home'), async () => {
-    if (game.view.phase === 'done' || await ask(t('quitAsk'), { ok: t('quitOk'), cancel: t('quitNo') })) home();
+    if (!game.view || game.view.phase === 'done' || await ask(t('quitAsk'), { ok: t('quitOk'), cancel: t('quitNo') })) home();
   });
   act(q('ice-report'), async () => {
     if (!await ask(t('iceReport'), { ok: t('reportOk'), cancel: t('cancel'), danger: true })) return;
-    if (await reportPeer()) go('title', { msg: 'reportDone' }); else toast(t('reportFail'));
+    const told = await reportPeer();
+    if (told) go('title', { msg: told }); else toast(t('reportFail'));
   });
   act(again, sendAgain);
   act(swap, () => game.s.swap(game.room.lobby));
@@ -56,6 +58,7 @@ export function hockeyScene(el) {
     }
   });
   paper.addEventListener('lostpointercapture', e => { if (drag?.id === e.pointerId) drag = null; });
+  onLetGo(() => { drag = null; });   // 隠れた・向きが変わった：引きかけの線をやめる
 
   function stroke(x, y, a, b, color, width) {
     c.beginPath(); c.moveTo(x, y); c.lineTo(a, b); c.lineWidth = width; c.strokeStyle = color; c.stroke();
@@ -98,7 +101,7 @@ export function hockeyScene(el) {
   function tick() {
     const v = game.view;
     if (!v?.ice) return;
-    const i = v.i, done = v.phase === 'done', now = v.now + performance.now() - game.at;
+    const i = v.i, done = v.phase === 'done', now = game.demo ? v.now : v.now + performance.now() - game.at;   // 見本（?scene=hockey）は時計を進めない
     if (v !== seen) {
       if (h?.id !== v.ice.id || h.turn !== v.ice.turn) {
         pending = drag = null; trail = []; last = -Infinity;
@@ -139,6 +142,10 @@ export function hockeyScene(el) {
     put(note, game.net !== 'ok' ? t('netRetry') : v.peerGone ? t('peerGone') : !game.room?.on[1 - i] ? t('peerOff') :
       done ? (v.peerAgain ? t('againPeer') : '') : h.hits ? t('iceRally', h.hits) : t('iceHint'));
   }
-  return { el, enter() { seen = h = null; rev = -1; keepAwake(true); bgm('hockey'); tick(); },
+  return { el,
+    enter(p) {
+      if (!game.s && p && p.fixed) demo('hockey');   // 見本：止まった盤面を出す（試合がなくても「ホーム」でもどれる）
+      seen = h = null; rev = -1; keepAwake(true); bgm('hockey'); tick();
+    },
     leave() { keepAwake(false); closeAsk(); drag = null; }, tick };
 }

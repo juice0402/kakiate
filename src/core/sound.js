@@ -141,12 +141,12 @@ export function se(name) {
 }
 
 async function startBgm(name) {
-  const c = st.ctx;
+  const c = st.ctx, my = st.bgmSeq = (st.bgmSeq || 0) + 1;   // 通し番号：曲を読みこむ間に 同じ曲がもう一度たのまれても、鳴らすのは いちばん新しい1本だけ
   st.playing = name;
   let b = null;
   if (hasMedia(name)) b = await bufferOf(name);
   else if (MUSIC[name]) b = st.bufs[name] || (st.bufs[name] = render(MUSIC[name]));
-  if (!b || st.want !== name || !st.ctx) return;
+  if (!b || st.want !== name || my !== st.bgmSeq || !st.ctx) return;
   const s = c.createBufferSource(), g = c.createGain();
   s.buffer = b; s.loop = true; s.connect(g); g.connect(st.bg);
   g.gain.setValueAtTime(0, c.currentTime); g.gain.linearRampToValueAtTime(1, c.currentTime + 0.4);

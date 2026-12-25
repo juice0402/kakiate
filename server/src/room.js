@@ -6,8 +6,9 @@
 import { MATCH_V, tick, nextWake, draw, finalArt, answer, reveal, advance, vote, again, view } from '../../src/rules/match.js';
 import { NET } from '../../src/data/net.js';
 import { placeIce } from '../../src/rules/hockey.js';
-import { chooseMode, swapGame, newRoom, setReady, join, drop, report, roomView, roomDeadline, roomEvent, stale, empty, midMatch, LIMIT } from './logic.js';
+import { chooseMode, swapGame, newRoom, setReady, join, drop, report, evidence, roomView, roomDeadline, roomEvent, stale, empty, midMatch, LIMIT } from './logic.js';
 import { hash } from './hash.js';
+import { QUOTA } from './guard.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } });
 const ERR = ['key', 'ver', 'full', 'none'];
@@ -70,11 +71,13 @@ export class Room {
   }
   // ぜんぶ消す。目ざましもいっしょに消えることがあるので、おぼえている時刻をすてる（次の arm で本物を読む）
   wipe() { this.alarmAt = undefined; return this.state.storage.deleteAll(); }
-  // 見張り番（通報・ブロック）にきく。答えないときは null
-  ask(path, body) {
+  // 見張り番（通報・ブロック）にきく。答えないときは1回だけ聞きなおして、それでもだめなら null
+  // 見張り番をつないでいない所（手元のテスト）は { off: true }
+  async ask(path, body) {
     const g = this.env && this.env.GUARD;
-    if (!g) return Promise.resolve(null);
-    return g.get(g.idFromName('guard')).fetch(`https://guard${path}`, { method: 'POST', body: JSON.stringify(body) }).then((r) => r.json()).catch(() => null);
+    if (!g) return { off: true };
+    const once = () => g.get(g.idFromName('guard')).fetch(`https://guard${path}`, { method: 'POST', body: JSON.stringify(body) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    return (await once()) || (await once());
   }
   seatOf(ws) { const a = ws.deserializeAttachment(); return a ? a.seat : -1; }
   socks(seat) { return this.state.getWebSockets().filter((w) => (seat == null ? this.seatOf(w) >= 0 : this.seatOf(w) === seat)); }
@@ -217,7 +220,10 @@ export class Room {
       const other = R.seats.find((s) => s && s.h && s.h !== h);
       if (other && !R.seats.some((s) => s && s.key === m.key)) {
         const q = await this.ask('/blocked', { a: h, b: other.h });
-        if (q && q.blocked) { this.send(ws, { t: 'err', err: 'full' }); try { ws.close(4002, 'full'); } catch { /* もう閉じている */ } return; }
+        if (this.room !== R) return;
+        // 見張り番が答えない：ブロックの間がらか確かめられないまま、2人を合わせない（「いまは部屋が使えない」と伝える・待っている人はそのまま）
+        if (!q) { this.send(ws, { t: 'err', err: 'busy' }); try { ws.close(4012, 'busy'); } catch { /* もう閉じている */ } return; }
+        if (q.blocked) { this.send(ws, { t: 'err', err: 'full' }); try { ws.close(4002, 'full'); } catch { /* もう閉じている */ } return; }
       }
       if (this.room !== R) return;
       const hist = R.M ? R.M.history.length : 0;
@@ -281,14 +287,19 @@ export class Room {
     if (!M) return;
     if (m.t === 'report') {   // 通報：相手の絵だけを見張り番に残し、2人をブロックにして、試合を終える。通報した人はここで部屋を出る
       const me = R.seats[seat], peer = R.seats[1 - seat];
-      if (!me || !peer || me.told) { this.send(ws, { t: 'reported' }); return; }
-      const art = { now: M.art[1 - seat], word: M.players[1 - seat] ? M.players[1 - seat].word : null,
-        sets: M.gallery.map((g, k) => ({ word: M.history[k] ? M.history[k].words[1 - seat] : null, lines: g[1 - seat] })) };
-      await this.ask('/report', { code: R.code, by: me.h, who: peer.h, round: M.round, art });
+      if (!me || !peer || me.told) { this.send(ws, { t: 'reported', ok: true }); return; }
+      // 見張り番の返事を待つ間に 同じ通報が重なっても、1回だけ（メモリの印。返事は はじめの1通が出す）
+      const telling = this.telling || (this.telling = new Set());
+      if (telling.has(seat)) return;
+      telling.add(seat);
+      const art = evidence(M, 1 - seat, QUOTA.artBytes);
+      const q = await this.ask('/report', { code: R.code, by: me.h, who: peer.h, round: M.round, art });
+      telling.delete(seat);
       if (this.room !== R) return;
       const hist0 = M.history.length;
       report(R, seat, Date.now());
-      this.send(ws, { t: 'reported' });
+      // ok＝ブロックできた（見張り番が答えた）。できなくても、通報した人は部屋を出られる（ゲームは別の字を出す）
+      this.send(ws, { t: 'reported', ok: !!(q && q.ok), saved: !!(q && q.saved) });
       this.retire(ws);
       try { ws.close(1000, 'report'); } catch { /* もう閉じている */ }
       this.castRoom();
@@ -310,6 +321,8 @@ export class Room {
       }
       return;
     }
+    // g＝部屋の中の試合の番号：「もう一度」の前の試合の便り（セットと絵の版が同じ数にもどる）を受けとらない。古い版の端末は g を送らない
+    if (m.g !== undefined && m.g !== (M.g || 1)) return;
     const hist = M.history.length;
     let changed = false, what = 'core';
     if (m.t === 'draw' && m.r === M.round) {
@@ -333,7 +346,7 @@ export class Room {
     } else if (m.t === 'next') {
       if (advance(M, seat, m.r, m.ok, now, Math.random)) changed = true;
     } else if (m.t === 'vote' && m.r === M.round) {
-      if (vote(M, seat, !!m.star)) changed = true;
+      if (typeof m.star === 'boolean' && vote(M, seat, m.star)) changed = true;
     } else if (m.t === 'again') {
       const g = again(M, seat, now, Math.random);
       if (g) changed = true;
