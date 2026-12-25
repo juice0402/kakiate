@@ -15,6 +15,7 @@ import { waitScene } from './wait.js';
 import { playScene } from './play.js';
 import { resultScene } from './result.js';
 import { settingsScene } from './settings.js';
+import { pinField } from './kb.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -89,6 +90,7 @@ export function setupGame() {
   act($('b-settings'), () => { st.job++; cancelEnter(); say(''); go('settings'); });
   act($('b-howto'), () => { ask(t('howtoText'), { ok: t('close'), cancel: null }); });
   input.maxLength = CODE_LEN;
+  pinField(input, $('sc-title'), input.parentElement);   // 招待コードを打つ間：欄がキーボードにかくれる分だけ、ホームを上へ送る
 
   addScene('hockey', hockeyScene($('sc-hockey')));
   addScene('wait', waitScene($('sc-wait')));
