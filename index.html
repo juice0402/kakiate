@@ -700,7 +700,7 @@ html:not(:lang(ja)):not(:lang(ko)):not(:lang(zh)) #sc-wait.paired [data-state] {
     <li><span data-t="credits"></span><button class="btn small" data-credits data-t="see"></button></li>
     <li><span data-t="reset"></span><button class="btn small danger" data-reset data-t="resetBtn"></button></li>
   </ul>
-  <div class="menu"><button class="btn" data-back data-t="back"></button></div>
+  <div class="menu"><button class="btn" data-back data-t="back"></button><button class="btn" data-kobo data-t="koboBack" hidden></button></div>
 </section>
 
 </div>
@@ -1970,6 +1970,7 @@ const JA = {
   errNet: 'つながらなかったよ。電波をたしかめて、もう一度ためしてね',
   errMoved: 'ほかの画面で同じ部屋に入ったので、こちらは閉じたよ',
   errMany: '部屋をつくりすぎたみたい。少し待ってから、もう一度ためしてね',
+  koboBack: 'ゲーム工房にもどる',
   errBusy: 'いまは対戦の部屋が使えないみたい。ひとりで練習はできるよ',
   errOffline: 'このページでは対戦できないよ。ひとりで練習してね',
   waitTitle: '友だちをよぼう',
@@ -7383,6 +7384,9 @@ function settingsScene(el) {
     });
   });
   act(q('back'), () => go('title'));
+  const kobo = typeof window.KOBO_HOME === 'string' && /^\/[\w\-/]*$/.test(window.KOBO_HOME) && !window.APP_PLATFORM ? window.KOBO_HOME : '';
+  q('kobo').hidden = !kobo;
+  act(q('kobo'), () => { if (kobo) location.href = kobo; });
   return { el, enter: show };
 }
 return { settingsScene };
