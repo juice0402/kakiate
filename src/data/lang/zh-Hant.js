@@ -132,6 +132,7 @@ export const ZH_HANT = {
   reportAsk: "要檢舉對方嗎？\n\n・這場對戰會立刻結束喔\n・以後不會再跟對方分到同一個房間\n・對方畫的圖會送給管理團隊查看",
   reportOk: "檢舉",
   reportDone: "已檢舉，以後不會再跟對方分到同一個房間囉",
+  reportBlock: "已經離開房間囉。以後不會再跟對方分到同一間房囉",
   reportWeak: "已離開房間，檢舉好像沒送成功。",
   reportFail: "連線中斷，沒能送出檢舉。再試一次吧！",
   home: "首頁",

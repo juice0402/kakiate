@@ -136,6 +136,7 @@
   "reportAsk": "¿Quieres reportar a este rival?\n\n・La partida terminará aquí\n・No volverán a coincidir en la misma sala\n・El equipo del juego recibirá los dibujos de tu rival",
   "reportOk": "Reportar",
   "reportDone": "Reporte enviado. Ya no coincidirás con este rival en la misma sala",
+  "reportBlock": "Saliste de la sala. Ya no compartirás sala con esta persona.",
   "reportWeak": "Saliste de la sala. Parece que tu reporte no llegó.",
   "reportFail": "No se pudo enviar el reporte por falta de conexión. Inténtalo de nuevo",
   "home": "Inicio",

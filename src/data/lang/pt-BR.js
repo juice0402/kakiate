@@ -132,6 +132,7 @@ export const PT_BR = {
   reportAsk: "Quer denunciar esse rival?\n\n・A partida acaba aqui\n・Vocês não vão mais cair na mesma sala\n・Os desenhos do rival vão pra equipe do jogo",
   reportOk: "Denunciar",
   reportDone: "Denúncia enviada! Vocês não vão mais cair na mesma sala.",
+  reportBlock: "Você saiu da sala. Não vai mais cair na mesma sala que essa pessoa.",
   reportWeak: "Você saiu da sala. Parece que a denúncia não chegou.",
   reportFail: "Sem conexão! Não deu pra enviar a denúncia. Que tal tentar de novo?",
   home: "Início",

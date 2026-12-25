@@ -132,6 +132,7 @@ export const EN = {
   reportAsk: "Report this player?\n\n• This match will end here\n• You won't share a room with them again\n• Their drawings will be sent to our team",
   reportOk: "Report",
   reportDone: "Report sent. You won't share a room with this player again.",
+  reportBlock: "You left the room. You won't share a room with this player again.",
   reportWeak: "You left the room, but your report may not have gone through.",
   reportFail: "No connection, so your report didn't go through. Please try again.",
   home: "Home",

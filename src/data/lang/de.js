@@ -132,6 +132,7 @@ export const DE = {
   reportAsk: "Dein Gegenüber melden?\n\n・Das Spiel endet dann hier.\n・Ihr kommt nicht mehr in denselben Raum.\n・Das Spielteam bekommt die Bilder deines Gegenübers.",
   reportOk: "Melden",
   reportDone: "Meldung gesendet. Ihr kommt nicht mehr in denselben Raum.",
+  reportBlock: "Du hast den Raum verlassen. Ihr kommt nicht mehr in denselben Raum.",
   reportWeak: "Du hast den Raum verlassen. Deine Meldung kam wohl nicht an.",
   reportFail: "Keine Verbindung. Die Meldung ging nicht raus. Versuch’s nochmal!",
   home: "Start",

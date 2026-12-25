@@ -136,6 +136,7 @@
   "reportAsk": "Signaler ce joueur ?\n\n・La partie s’arrêtera ici\n・Vous ne serez plus jamais dans le même salon\n・Ses dessins seront envoyés à l’équipe du jeu",
   "reportOk": "Signaler",
   "reportDone": "Signalement envoyé. Vous ne serez plus jamais dans le même salon.",
+  "reportBlock": "Tu as quitté le salon. Tu ne seras plus dans le même salon que cette personne.",
   "reportWeak": "Tu as quitté le salon. Ton signalement ne semble pas être passé.",
   "reportFail": "Pas de connexion, le signalement n’a pas pu partir. Tu peux réessayer !",
   "home": "Accueil",
