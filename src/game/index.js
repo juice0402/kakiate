@@ -4,6 +4,7 @@ import { act } from '../core/guard.js';
 import { data } from '../core/save.js';
 import { bgm } from '../core/sound.js';
 import { ask } from '../core/ui.js';
+import { mediaUrl } from '../core/art.js';
 import { CODE_LEN, cleanCode, validCode } from '../rules/code.js';
 import { initLang, t, lang } from './i18n.js';
 import { game, startSolo, hostRoom, enterRoom, savedRoom, leaveGame } from './flow.js';
@@ -31,6 +32,7 @@ function setLogo() {
 export function setupGame() {
   initLang();
   setLogo();
+  for (const el of document.querySelectorAll('img[data-art]')) { const u = mediaUrl(el.dataset.art); if (u) el.src = u; }   // キャラの絵（src/data/media.js の表から）
   const msg = $('t-msg'), input = $('in-code'), resume = $('b-resume');
   const say = (key) => { msg.textContent = key ? t(key) : ''; };
   const first = cleanCode(new URLSearchParams(location.search).get('room'));

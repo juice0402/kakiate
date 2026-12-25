@@ -43,11 +43,14 @@
 | src/data/game.js | ゲームの数字（ペンの色 PEN・ひとり練習 SOLO・幕 STAGE・答えの札 FUDA） |
 | src/data/net.js | 通信の数字と版（NET.ver・サーバーの場所・絵を送る間） |
 | src/data/words.js | お題の表（12/24 に 60 → 938）：かたまり BLOCKS［段, id のならび］→ WORDS（通信では番号）・WORD_LV（番号 → 段。1＝見てすぐ描ける 362・2＝動き・しごと・場所・行事 351・3＝気持ちや概念 225）と、ひとり練習の見本の絵 SAMPLES。**足すときは いちばん下に新しいかたまり**（とちゅうに入れない）→ lang/ja-words.js に名前 → NET.ver を上げる |
-| src/data/lang/ja.js・index.js | 言葉の表（日本語がもと）と、言語のならび LANGS |
+| src/data/lang/ja.js・index.js | 言葉の表（日本語がもと）と、言語のならび LANGS（9つ：ja・en・de・fr・es・pt-BR・ko・zh-Hans・zh-Hant） |
+| src/data/lang/<言語>.js・<言語>-words.js | **自動で作るファイル・手で直さない**（元は i18n/<言語>.json と i18n/<言語>-words.json・`node tools/lang.mjs`）。読むのは i18n/ のほう |
+| i18n/ | 言葉の表の元（日本語のほか）と、翻訳の係に見せる日本語の写し ja.json・ja-words.json。お題の値は「名前 \| 別の言い方 \| …」 |
+| tools/lang.mjs | 言葉の表の道具：作りなおす・`--check`（npm test の前に）・`--report`（足りない字・{0} の数・同じ答えのお題・打てない字）・`--take <フォルダ>`（翻訳の係の <言語>.json を取りこむ） |
 | src/data/lang/ja-words.js | お題の名前 JA_WORDS（画面に出る・正解）と別の言い方 JA_ALT（これも正解）。かなで書く・同じ音を2つのお題に書かない（npm test が止める）。確かめの道具が「表にない言葉」に使う字（ばいおりん・ひみつのことば・ぽぽちのえ）は足さない |
 | src/rules/match.js（約215） | **対戦のきまり**（通信も保存もしない）：RULE（数字。roundLv＝セットごとのお題の段［1,1,2,2,3］・2人は同じ段）・MATCH_V（試合の形の版）・newMatch(rand, used)・dealWords（お題をくばる：段ごとに2つずつ・M.used＝この部屋で出たお題は出しきるまで出さない。「もう一度」と遊びの切りかえ〔server の R.used〕でも持ちこす・ホッケーではくばらない）・startRound・finishRound（作品）・advance（次へ）・here（いるよ）・button（ローカル操作）・reveal（答え合わせ）・tick（切断・ヒントの段）・draw（絵）・finalArt・answer（字で答える）・vote（星・点は変わらない）・again・forfeit・view。サーバーとひとり練習が同じ物を使う |
 | src/rules/art-sync.js | **絵の差分の送り**（12/24 #17）：applyArt（keep＝前と同じ線の数・add＝足す線・tail＝さいごの線にのびた座標）・artSender（端末の送り手：送った絵と版 rev をおぼえて、変わった分だけ送る・retry でまるごと送りなおす・final は結果の版と手元が同じなら fin を省く） |
-| src/rules/answer.js | **字の答えの判定**：readAnswer（かなにそろえる・かなでなければ null）・soundKey（のばす音のゆれをそろえる）・wordOf（字 → お題の番号）・answerText・hintOf。正解の字は src/data/lang/ja.js の words と alt（別の言い方） |
+| src/rules/answer.js | **字の答えの判定（言語ごと・12/25）**：readAnswer(字, 言語)＝日本語は かな・韓国語はハングル・中国語は漢字・ほかはラテン文字（小文字・アクセントの印をとる・頭の冠詞をとる）。その言語の字でなければ null。answerKey（日本語は音の形 soundKey）・isHit（当たりか。同じ言葉のお題が2つあってもよい・複数形の s とドイツ語の ae はゆるく・中国語は簡体と繁体のどちらでも）・wordOf・answerText・hintOf・cleanLang。席の言語は hello の lang（server の seat.lang）→ match.js の answer と view に渡す |
 | src/rules/hockey.js | **お絵描きホッケーのきまり**（12/24 #19・GPT）：ICE（数字）・newIce・simulateIce（8ms きざみ・サーバーと両端末が同じ計算。長さは len＝＋・×・Math.sqrt だけ。Math.hypot は使わない＝ブラウザごとに さいごの1けたが ちがう）・scoreIce（得点はサーバーだけが決める）・iceLine（線の形の確かめ）・placeIce（線を置く・0.3秒あける） |
 | src/rules/code.js | 招待コード（5字・makeCode・cleanCode・validCode） |
 | src/game/index.js | ホーム（部屋をつくる・参加・練習・遊び方）と setupGame（場面を足す）・shotSave |
@@ -134,6 +137,14 @@ title（ホーム）・wait（待合・遊びをえらぶ）・play（お絵描�
 - 通信k8（試合の形の版 4）。全5セット。得点・勝敗・時間切れ・未描画の失格・インク消費上限は廃止。描画データは通信保護のため360本・8000数値以内。かな入力、誤答3回目以降の2秒待ち、45秒・60秒のヒントは継続。
 - 1試合は始まってから60分まで（LIMIT.lifetimeMs・room.from。待合は部屋を作ってから）。「もう一度」で数えなおす（友だちと何試合も遊ぶのは止めない）・再接続や直前の操作では延びない。最後の操作から3分（RULE.idleAskMs）で「まだいる？」、さらに30秒（RULE.idleGraceMs）で閉鎖。どちらかの有効操作で無操作の時計だけをリセット。自動ヒント・接続確認は対象外。練習には適用しない。
 - 双方が正解するか、双方が「答えを見る」に同意すると作品を表示。次セットは双方のOKを待つ。両操作は成立前に取り消せる。切断で同意を解除。20秒の切断や退出で終了。練習は自分だけで進める。最後に星を贈るか見送り、双方の再戦希望で新しい試合。
+
+## 言葉（9つの言語・12/25〜・claude/code-rules.md の G）
+- 言語は `?lang=<言語>` → 設定の「ことば」（opt.lang・変えると読みこみ直す）→ 端末の言語 → 日本語 の順（src/game/i18n.js。中国語は 台湾・香港・マカオと Hant が繁体）
+- お題は番号で送るので、言語がちがう2人でも遊べる。答えは自分の言語で打つ（席の言語は hello の lang・通信 k11）。打った字は、そのまま相手へは行かない（前と同じ）
+- 日本語に字を足したら：ja.js（お題は words.js と ja-words.js）→ `node tools/lang.mjs`（写し i18n/ja*.json）→ 枝を push → codex-irai に【翻訳】（画面の字は「元 i18n/ja.json・先 i18n/{lang}.json」で8言語まとめて／お題は「元 i18n/ja-words.json・先 i18n/{lang}-words.json」で**言語ごとに1本**・本文に「- 枝：<枝>」。ねらいの文は codex-irai の #34・#35 が見本）→ 枝 honyaku/<番号> の <言語>.json を `node tools/lang.mjs --take <フォルダ>` → `--report` を見て直す → `node tools/lang.mjs` → ビルド
+- 題（言語ごと）は i18n/<言語>.json の title と shareText（しょーくんと決める）。日本語のほかは字のロゴ（1語目が赤）
+- 見た目：長いお題は お題の行を1行に入るまで小さく（play.js の fitTopic）・長い答えの札は字を小さく ○ を横にのばす（fuda.js の long）。`python3 tools/shot.py --lang de --sizes all` で はみ出しを見る
+- 確かめの道具は日本語の端末として開く（locale ja-JP）。ほかの言語は `--lang`（shot.py）か URL の `?lang=`
 
 ## 確かめ
 - `npm test`（きまり・部屋・招待コード・ひな形の部品）・`node tools/build.mjs --check`
