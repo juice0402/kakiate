@@ -141,7 +141,8 @@ export const JA = {
   resetAsk: 'セーブを消して最初からにする？ 音の設定は残るよ',
   resetOk: '消す',
   resetDone: 'セーブを消しました',
-  creditsText: '字：端末の字\n音：コードで作った音\n絵：コードで描いた絵',
+  creditsText: '字：端末の字\n音と曲：コードで作った音\n楽器の音：FluidR3_GM（Frank Wen・MIT ライセンス）\n絵：コードで描いた絵と、AI で作ったキャラクターの絵',
+  lang: 'ことば', langAuto: 'おまかせ',
   rotate: '縦にしてね',
   // お題の名前と別の言い方は ja-words.js（数が多いので分けた）
   words: JA_WORDS,

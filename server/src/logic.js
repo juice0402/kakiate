@@ -2,6 +2,7 @@
 // 部屋：{ v, code, made, seen, closed, seats:[席, 席], M（試合。2人とも準備OKまで null） }
 // 席：null か { key（合鍵）, h（合鍵のハッシュ。通報とブロック用）, ver, on（つながっている）, gone（試合のあとで出た）, told（通報した） }。席0は部屋を作った人
 import { RULE, newMatch, beginGame, setOnline, forfeit, walkout } from '../../src/rules/match.js';
+import { cleanLang } from '../../src/rules/answer.js';
 
 export const LIMIT = {
   lifetimeMs: 60 * 60e3, // 1試合の上限：試合が始まってから（待合は部屋を作ってから）。「もう一度」で数えなおす・入り直しでは変わらない
@@ -72,7 +73,7 @@ export function setReady(room, seat, ready, lobby, now, rand) {
 }
 
 // 入る：同じ合鍵なら同じ席にもどる。あいていれば座る。試合が始まったあとは新しい人は入れない。版がちがえば入れない
-export function join(room, { key, ver, h = '' }, now, rand) {
+export function join(room, { key, ver, h = '', lang }, now, rand) {
   if (typeof key !== 'string' || !/^[\w-]{16,64}$/.test(key) || typeof ver !== 'string' || ver.length > 16) return { err: 'key' };
   if (room.closed) return { err: 'none' };
   let seat = room.seats.findIndex((s) => s && s.key === key);
@@ -81,13 +82,14 @@ export function join(room, { key, ver, h = '' }, now, rand) {
     if (s.gone) return { err: 'none' };
     if (s.ver !== ver) return { err: 'ver' };
     s.on = true;
+    s.lang = cleanLang(lang);   // 入り直しで言語が変わっていてもよい
   } else {
     if (room.M) return { err: 'full' };
     const first = room.seats.find(Boolean);
     if (first && first.ver !== ver) return { err: 'ver' };
     seat = room.seats.findIndex((s) => !s);
     if (seat < 0) return { err: 'full' };
-    room.seats[seat] = { key, h, ver, on: true };
+    room.seats[seat] = { key, h, ver, on: true, lang: cleanLang(lang) };
   }
   room.seen = now;
   if (room.M) setOnline(room.M, seat, true, now);

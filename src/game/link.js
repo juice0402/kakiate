@@ -42,7 +42,7 @@ export async function createRoom() {
   }
 }
 
-export function makeLink(code, key, cb) {
+export function makeLink(code, key, cb, lang) {
   const sender = artSender();
   let transit = 0, iceView = null;
   const st = { confirmed: 0, told: null, ws: null, closed: false, ever: false, tries: 0, last: 0, pinged: 0, downAt: 0, timer: null, beat: null, peer: [], artRound: 0, round: 0, gal: [] };
@@ -78,7 +78,7 @@ export function makeLink(code, key, cb) {
     let ws;
     try { ws = new WebSocket(url); } catch (e) { lost(); return; }
     st.ws = ws; st.last = now();
-    ws.onopen = () => { st.last = now(); tx({ t: 'hello', key, ver: NET.ver }); };
+    ws.onopen = () => { st.last = now(); tx({ t: 'hello', key, ver: NET.ver, lang }); };
     ws.onmessage = (e) => {
       if (ws !== st.ws || typeof e.data !== 'string') return;
       st.last = now();

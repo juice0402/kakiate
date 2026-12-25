@@ -88,6 +88,8 @@ button:focus-visible,input:focus {outline:3px solid #006a84;outline-offset:2px;}
   border:solid white;border-width:0 0 4px 4px;transform:rotate(-45deg);filter:drop-shadow(0 1px 1px #203356);
 }
 .pen.eraser {font-size:.9rem;}
+html:not([lang=ja]) .pen.eraser {font-size:.625rem;letter-spacing:-.02em;padding-inline:0;overflow:hidden;}
+html[lang=ko] .pen.eraser,html[lang^=zh] .pen.eraser {font-size:.75rem;}
 .pen.eraser[aria-pressed="true"] {outline-color:var(--line);background:#ffe380;}
 .hint {font-weight:700;}
 /* 入力中も同じレイアウト。キーボードは下の紙に重ねる。 */

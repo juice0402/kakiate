@@ -12,43 +12,7 @@
 
 <!-- タイトル（スクリプトがこけても見えるように、ここだけ hidden なし）。字は data-t で言葉の表から入れなおす -->
 <section class="scene" id="sc-title">
-  <svg class="mascot" viewBox="0 0 360 200" aria-hidden="true" stroke="#203356" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
-    <defs>
-      <linearGradient id="feather" x2="0" y2="1"><stop stop-color="white"/><stop offset=".78" stop-color="#fffdf4"/><stop offset="1" stop-color="#c8e9ed"/></linearGradient>
-      <path id="spark" d="M0-13 4-4 14 0 4 4 0 13-4 4-14 0-4-4Z" fill="#ffdc55" stroke-width="3"/>
-    </defs>
-    <ellipse cx="180" cy="177" rx="141" ry="14" fill="#269a9b" opacity=".19" stroke="none"/>
-    <g fill="none" stroke-width="3"><path stroke="#269b9d" stroke-dasharray="5 7" d="M15 128C-3 78 57 98 44 75S3 89 53 99M281 50Q354 6 335 94"/>
-      <path stroke="#ff8260" d="m56 29 8 8m8-20 4 13m230 111 11-5m-9 16 13 2"/>
-    </g>
-    <use href="#spark" x="32" y="51"/><use href="#spark" x="312" y="36"/><use href="#spark" x="329" y="114"/>
-    <g transform="rotate(-11 111 111)">
-      <rect x="43" y="57" width="134" height="115" rx="10" fill="#ffa040"/>
-      <rect x="43" y="49" width="134" height="115" rx="10" fill="#fffef8"/>
-      <path d="M61 44v13m19-13v13m19-13v13m19-13v13m19-13v13m19-13v13" stroke-width="6"/>
-      <g stroke-width="3.5">
-        <path fill="#7ae2ce" d="M70 104 75 74 93 87Q105 83 116 88L138 74 141 109Q150 143 106 143T70 104Z"/>
-        <path fill="none" d="M90 110v4m30-4v4m-22 9q4 7 8 0 4 7 8 0m-26-2-20-1m19 6-15 4m51-9 16-2m-15 7 12 3"/>
-      </g>
-    </g>
-    <g fill="#ffc845"><ellipse cx="193" cy="175" rx="22" ry="11"/><ellipse cx="263" cy="175" rx="22" ry="11"/></g>
-    <path fill="url(#feather)" d="M217 44Q192 18 222 31Q220 3 240 32Q268 20 248 46C278 53 284 91 286 103Q327 157 283 138C275 185 182 187 168 133Q140 116 165 92Q170 50 217 44Z"/>
-    <g stroke="none" fill="#ffaf9e"><ellipse cx="191" cy="98" rx="11" ry="6"/><ellipse cx="256" cy="98" rx="11" ry="6"/></g>
-    <path d="m196 69 9-3m33 0 9 3" stroke-width="5"/>
-    <path d="M202 84v6m39-6v6" stroke-width="7"/>
-    <path fill="#ffbd36" stroke-width="3" d="M211 97q10-10 21 0-11 15-21 0Z"/>
-    <g class="drawing-arm">
-      <g transform="rotate(29 151 107)">
-        <rect x="139" y="40" width="24" height="94" rx="6" fill="#ffca42"/>
-        <path d="M139 62V47q0-7 7-7h10q7 0 7 7v15Z" fill="#ff8094"/>
-        <path d="M139 61h24v9h-24z" fill="#a7e9e4"/>
-        <path d="M139 130h24l-12 24Z" fill="#ffe4ba"/><path d="M147 147h8l-4 7Z"/>
-        <path d="M146 78v44" stroke="#fff0a4" stroke-width="5"/>
-      </g>
-      <path fill="url(#feather)" d="M166 105Q153 96 144 106C130 123 149 139 170 134"/>
-    </g>
-    <use href="#spark" x="53" y="165"/><path d="M89 177q31 10 61-2" stroke="#ff7956" fill="none" stroke-width="5"/>
-  </svg>
+  <img class="mascot" data-art="hanpen-title" alt="" width="622" height="600">
   <h1 class="logo" aria-label="ギスるバトル">
     <svg class="logo-art" viewBox="0 0 330 204" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
       <g class="lg-gisu">
@@ -67,6 +31,7 @@
         <g stroke="#203356" stroke-width="9"><path d="M170 118L176 128M184 114L190 124"/></g>
       </g>
     </svg>
+    <span class="logo-text" data-logo hidden></span>
   </h1>
   <p class="sub" data-t="sub">仲良く遊んでね！</p>
   <div class="menu">
@@ -100,8 +65,8 @@
     </div>
     <p class="mode-label" data-t="modePick"></p>
     <div class="mode-pick" data-modes hidden>
-      <button class="modecard" data-mode="draw"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l1-5L17 3q1-1 2 0l2 2q1 1 0 2L8 20zM14 6l4 4M4 16l4 4"/></svg><b data-t="modeDraw"></b><span data-t="modeDrawSub"></span></button>
-      <button class="modecard" data-mode="hockey"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="16" cy="8.5" r="4.5"/><path d="M3 19.5l12-3.5M9.5 6.5L6 5.5M9 10.5l-3.5 1"/></svg><b data-t="modeIce"></b><span data-t="modeIceSub"></span></button>
+      <button class="modecard" data-mode="draw"><img data-art="hanpen-oekaki" alt=""><b data-t="modeDraw"></b><span data-t="modeDrawSub"></span></button>
+      <button class="modecard" data-mode="hockey"><img data-art="hanpen-hockey" alt=""><b data-t="modeIce"></b><span data-t="modeIceSub"></span></button>
     </div>
     <p class="sub" data-state role="status"></p>
     <div class="lobby-pair" data-pair hidden>
@@ -199,6 +164,7 @@
     <li><span data-t="sound"></span><button class="btn small" data-mute></button></li>
     <li><span data-t="bgm"></span><input type="range" min="0" max="100" step="5" data-bgm data-t-label="bgm"></li>
     <li><span data-t="se"></span><input type="range" min="0" max="100" step="5" data-se data-t-label="se"></li>
+    <li><span data-t="lang"></span><select class="pick" data-lang data-t-label="lang"></select></li>
     <li><span data-t="credits"></span><button class="btn small" data-credits data-t="see"></button></li>
     <li><span data-t="reset"></span><button class="btn small danger" data-reset data-t="resetBtn"></button></li>
   </ul>

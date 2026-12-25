@@ -27,7 +27,7 @@ async def main(scenes, webkit):
         if not scenes:
             probe = await open_page(browser, port, '', *SIZES['phone'], 1, errs); scenes = await probe.evaluate('() => __hina.scenes()'); await probe.close()
         for scene in scenes:
-            pg = await browser.new_page(viewport={'width': 390, 'height': 844}, device_scale_factor=2)
+            pg = await browser.new_page(locale='ja-JP', viewport={'width': 390, 'height': 844}, device_scale_factor=2)
             pg.on('pageerror', lambda e, scene=scene: errs.append(f'{scene}: {e}'))
             pg.on('console', lambda m, scene=scene: errs.append(f'{scene}: {m.text}') if m.type == 'error' else None)
             await pg.add_init_script(LONGTASK); await pg.goto(f'http://127.0.0.1:{port}/index.html?scene={scene}&seed=7')

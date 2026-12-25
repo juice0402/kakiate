@@ -3,6 +3,7 @@
 import { RULE, shuffle, newMatch, startRound, finishRound, finalArt, tick, draw, answer, advance, view } from '../rules/match.js';
 import { WORDS, WORD_LV, SAMPLES } from '../data/words.js';
 import { SOLO } from '../data/game.js';
+import { lang } from './i18n.js';
 
 // 線の頭から、点の数で frac ぶんだけ取り出す
 export function partial(lines, frac) {
@@ -30,7 +31,7 @@ export function makeSolo(cb, { rand = Math.random, now = Date.now } = {}) {
   const mine = RULE.roundLv.map((lv) => rest.splice(rest.findIndex((i) => WORD_LV[i] === lv), 1)[0]);   // 自分のお題も、セットごとの段から
   M.deck = keys.flatMap((k, n) => [mine[n], WORDS.indexOf(k)]);   // 自分のお題・見本のお題 の順
   let shown = -1;
-  const emit = () => cb.view({ ...view(M, 0, now()), solo: true });
+  const emit = () => cb.view({ ...view(M, 0, now(), lang()), solo: true });
   startRound(M, now(), rand);
   emit();
   return {
@@ -58,7 +59,7 @@ export function makeSolo(cb, { rand = Math.random, now = Date.now } = {}) {
       return !!r;
     },
     final(lines) { if (finalArt(M, 0, M.round, lines.map((l) => l.slice()), now())) cb.gallery(M.gallery); },
-    answer(text) { if (answer(M, 0, text, now())) emit(); },
+    answer(text) { if (answer(M, 0, text, now(), lang())) emit(); },
     reveal(ok) {
       if (!ok || M.phase !== 'play' || now() < M.begin) return;
       M.art[1] = sampleLines(M.players[1].word);

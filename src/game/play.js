@@ -1,7 +1,7 @@
 // 対戦の場面：上に相手の絵（かなで打って当てる）・下に自分の絵（描く）。試合のようすは flow.js の game から読む
 // キーボードが出ている間は、画面の位置を固定（自分の紙に重なる）
 import { RULE } from '../rules/match.js';
-import { readAnswer, soundKey } from '../rules/answer.js';
+import { readAnswer, answerKey } from '../rules/answer.js';
 import { PEN, STAGE, FUDA_MINE } from '../data/game.js';
 import { NET } from '../data/net.js';
 import { go } from '../core/scene.js';
@@ -10,7 +10,7 @@ import { onResize } from '../core/screen.js';
 import { se, bgm } from '../core/sound.js';
 import { haptic, keepAwake } from '../core/app.js';
 import { ask, closeAsk, toast } from '../core/ui.js';
-import { t, wordName } from './i18n.js';
+import { t, wordName, lang } from './i18n.js';
 import { makePad, showArt, fitBox } from './pad.js';
 import { makeFuda } from './fuda.js';
 import { game, lockLeft, leadLeft, sendDraw, sendFinal, sendAnswer, sendReveal, leaveGame, reportPeer, demo, holdScene } from './flow.js';
@@ -27,6 +27,13 @@ export function playScene(el) {
 
   // 字は、変わったときだけ書く（毎こま DOM をさわらない）
   const put = (name, node, text) => { if (s.txt[name] !== text) { s.txt[name] = text; node.textContent = text; } };
+  // お題の行：長い名前（2語のお題がある言語）は、1行に入るまで字を小さくする（行がふえて絵の大きさが変わらないように）
+  const fitTopic = () => {
+    const b = ui.topic, room = () => b.parentElement.clientWidth;
+    b.style.fontSize = ''; b.style.whiteSpace = 'nowrap';
+    for (let n = 1; n <= 6 && b.scrollWidth > room(); n++) b.style.fontSize = `${1.0625 - n * 0.07}rem`;
+    if (b.scrollWidth > room()) b.style.whiteSpace = '';
+  };
 
   // ペン：色6つ（5は消しゴム）
   PEN.colors.forEach((col, c) => {
@@ -57,6 +64,7 @@ export function playScene(el) {
   if (vv) { vv.addEventListener('resize', fitKb); vv.addEventListener('scroll', fitKb); }
   ui.ans.addEventListener('focus', () => { clearTimeout(s.blurTimer); s.focus = true; fitKb(); });
   ui.ans.addEventListener('blur', () => { s.blurTimer = setTimeout(() => { s.focus = false; fitKb(); }, 200); });
+  ui.ans.lang = lang(); ui.ans.maxLength = lang() === 'ja' ? 24 : 40;   // 答えの欄：キーボードの言語の手がかりと、長さ（ほかの言語は2語の答えがある）
   ui.ans.addEventListener('compositionstart', () => { s.composing = true; });
   ui.ans.addEventListener('compositionend', () => { s.composing = false; });
 
@@ -86,13 +94,14 @@ export function playScene(el) {
     if (!v || v.phase !== 'play' || !raw.trim() || v.hit || leadLeft() > 0 || game.net !== 'ok') return;
     if (!v.available) { flash('stWait'); return; }
     if (lockLeft() > 0) return;   // 待ちの間：字は残しておく
-    const kana = readAnswer(raw);
+    const L = lang(), kana = readAnswer(raw, L);   // そろえた字（日本語は かな）
     if (!kana) { flash('ansKana'); se('ng'); return; }
     clearBox();
-    const key = soundKey(kana);
-    if (v.said.some((x) => soundKey(x) === key)) { flash('ansDup'); return; }
-    sendAnswer(kana);
-    holdScene(fuda.slam(kana));   // 札をたたきつける（○✕ は、返事が来てから judge で）
+    const key = answerKey(kana, L);
+    if (v.said.some((x) => answerKey(x, L) === key)) { flash('ansDup'); return; }
+    const shown = L === 'ja' ? kana : raw.normalize('NFKC').trim().replace(/\s+/g, ' ').slice(0, 32);   // 札に出す字（日本語は かな・ほかは打ったまま）
+    sendAnswer(shown);
+    holdScene(fuda.slam(shown));   // 札をたたきつける（○✕ は、返事が来てから judge で）
   };
   // ここだけ act を使わない（Enter でも送るので form の submit で受ける）。連打は、欄が空になることとサーバーの待ちで止まる
   ui.form.addEventListener('submit', (ev) => { ev.preventDefault(); submit(); });
@@ -126,6 +135,7 @@ export function playScene(el) {
     s.veilEnd = v.available || v.hit || v.miss ? 0 : performance.now() + leadLeft() + STAGE.curtainMs;
     pad.set([]);
     put('topic', ui.topic, t('topic', wordName(v.word)));
+    fitTopic();
     se('go');
   };
 

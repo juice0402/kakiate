@@ -3,6 +3,12 @@
 // note：A はプロンプトか依頼書のパス、C は出どころ（配布元・ライセンス）
 // 使い方：絵は art.img('<name>')、音は sound.se('<name>')・sound.bgm('<name>')、字は CSS の url(media:<name>)
 export const MEDIA = [
+  { name: 'hanpen-title', file: 'media/art/hanpen-title.webp', kind: 'A', tool: 'Codex', date: '2026-12-25', note: 'art-irai requests/kakiate/hanpen-title.md（タイトル画面・元の絵 sources/kakiate/hanpen.png＝ねりもんの はんぺん）' },
+  { name: 'hanpen-oekaki', file: 'media/art/hanpen-oekaki.webp', kind: 'A', tool: 'Codex', date: '2026-12-25', note: 'art-irai requests/kakiate/hanpen-oekaki.md（遊びの札：お絵描きバトル・元の絵 sources/kakiate/hanpen.png＝ねりもんの はんぺん）' },
+  { name: 'hanpen-hockey', file: 'media/art/hanpen-hockey.webp', kind: 'A', tool: 'Codex', date: '2026-12-25', note: 'art-irai requests/kakiate/hanpen-hockey.md（遊びの札：お絵描きホッケー・元の絵 sources/kakiate/hanpen.png＝ねりもんの はんぺん）' },
   // { name: 'hero', file: 'media/art/hero.webp', kind: 'A', tool: 'Codex', date: '2026-12-20', note: 'art-irai requests/<記号>/hero.md' },
   // { name: 'coin', file: 'media/sfx/coin.mp3', kind: 'C', tool: 'コード', date: '2026-12-20', note: 'tools/sfx で作った音' },
+  { name: 'title', file: 'media/bgm/title.mp3', kind: 'C', tool: 'コード', date: '2026-12-25', note: 'tools/bgm/make_bgm.py で作った曲・楽器の音 FluidR3_GM（Frank Wen・MIT）' },
+  { name: 'play', file: 'media/bgm/play.mp3', kind: 'C', tool: 'コード', date: '2026-12-25', note: 'tools/bgm/make_bgm.py で作った曲・楽器の音 FluidR3_GM（Frank Wen・MIT）' },
+  { name: 'hockey', file: 'media/bgm/hockey.mp3', kind: 'C', tool: 'コード', date: '2026-12-25', note: 'tools/bgm/make_bgm.py で作った曲・楽器の音 FluidR3_GM（Frank Wen・MIT）' },
 ];

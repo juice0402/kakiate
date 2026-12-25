@@ -15,7 +15,7 @@
 - セーブのキー kakiate.v1。項目を足すだけなら版はそのまま。名前や意味を変える・消すときは config.js の saveVersion を上げ、save-migrate.js と tests/fixtures/save-v<前の版>.json
 - 絵と音は src/data/media.js の表から（A か C・claude/game-art-rule.md）。ゲームの中の絵は Codex（art-irai）
 - 対戦のきまりは src/rules/match.js（サーバー server/ とひとり練習が同じ物を使う）。きまり・お題の表・便りの形を変えたら src/data/net.js の NET.ver を上げる
-- 画面の字は src/data/lang/ja.js（コードに直書きしない・data-t か t()）
+- 画面の字は src/data/lang/ja.js（コードに直書きしない・data-t か t()）。ほかの8言語は i18n/<言語>.json と i18n/<言語>-words.json を直して `node tools/lang.mjs`（src/data/lang/<言語>.js は自動で作る・手で直さない）。日本語に字を足したら codex-irai の【翻訳】（docs/MAP.md の「言葉」）
 - サーバーは main に入ると出る（.github/workflows/server.yml）。2台でためすページ https://kakiate-api.juice-juice-0402.workers.dev
 - 確かめ：`npm test`・`python3 tools/shot.py --sizes all`（9つの大きさ）・`python3 tools/solocheck.py`・通信は docs/MAP.md の「確かめ」
 - 公開・ライセンスなし。ほかのゲームの名前や「〇〇風」を、コード・コメント・issue・PR に書かない

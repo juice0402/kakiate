@@ -24,7 +24,7 @@ async def main(webkit, out):
     srv = serve(); port = srv.server_address[1]; out.mkdir(parents=True, exist_ok=True); bad = []
     async with async_playwright() as p:
         b = await launch(p, webkit)
-        cx = await b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2)
+        cx = await b.new_context(locale='ja-JP', viewport={'width': 390, 'height': 844}, device_scale_factor=2)
         pg = await cx.new_page()
         await pg.goto(f'http://127.0.0.1:{port}/index.html')
         await wait_for(pg, '() => window.__hina && __hina.ready'); await pg.wait_for_timeout(350)

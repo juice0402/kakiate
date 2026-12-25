@@ -2,6 +2,7 @@
 import { go } from '../core/scene.js';
 import { act } from '../core/guard.js';
 import { keepAwake } from '../core/app.js';
+import { bgm } from '../core/sound.js';
 import { ask, closeAsk, toast } from '../core/ui.js';
 import { ICE, simulateIce, iceLine } from '../rules/hockey.js';
 import { game, leaveGame, reportPeer, sendAgain } from './flow.js';
@@ -138,6 +139,6 @@ export function hockeyScene(el) {
     put(note, game.net !== 'ok' ? t('netRetry') : v.peerGone ? t('peerGone') : !game.room?.on[1 - i] ? t('peerOff') :
       done ? (v.peerAgain ? t('againPeer') : '') : h.hits ? t('iceRally', h.hits) : t('iceHint'));
   }
-  return { el, enter() { seen = h = null; rev = -1; keepAwake(true); tick(); },
+  return { el, enter() { seen = h = null; rev = -1; keepAwake(true); bgm('hockey'); tick(); },
     leave() { keepAwake(false); closeAsk(); drag = null; }, tick };
 }

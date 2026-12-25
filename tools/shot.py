@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """場面のスクショを大きさごとに撮って1枚にならべ、見た目の気になる所を数える（道具の見本・ほかの道具もこの形）。
 
-使い方:  python3 tools/shot.py [場面 ...] [--sizes phone|ipad|all|390x844,...] [--webkit] [--steps こま数] [--out フォルダ] [--strict]
+使い方:  python3 tools/shot.py [場面 ...] [--sizes phone|ipad|all|390x844,...] [--lang en] [--webkit] [--steps こま数] [--out フォルダ] [--strict]
          場面を書かないと、ページの __hina.scenes() のぜんぶ。--sizes を書かないと phone
 出力:    <out>/shots.png（行＝場面・列＝大きさ）と、1枚1行「場面 大きさ：はみ出し・小さい押せる所・字のあふれ」、エラー
          ページのエラーがあれば 1 で終わる（--strict は気になる所があっても 1）
@@ -17,6 +17,7 @@ SIZES = {'small': (360, 640), 'se': (375, 667), 'phone': (390, 844), 'max': (430
          'mini': (768, 1024), 'air': (820, 1180), 'airl': (1180, 820), 'pro': (1032, 1376)}
 GROUPS = {'phone': ['phone'], 'phones': ['small', 'se', 'phone', 'max', 'land'], 'ipad': ['mini', 'air', 'airl', 'pro'], 'all': list(SIZES)}
 CELL_H = 320
+LANG = ''   # --lang <言語>：その言語で開く（?lang=）
 
 # 見た目の気になる所（ページの中で数える）。#dev（調べる道具）は数えない
 CHECK = r"""() => {
@@ -64,10 +65,10 @@ async def launch(p, webkit):
 
 
 async def open_page(b, port, scene, w, h, steps, errs):
-    pg = await b.new_page(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=w < 900 and not b.browser_type.name == 'firefox')
+    pg = await b.new_page(locale='ja-JP', viewport={'width': w, 'height': h}, has_touch=True, is_mobile=w < 900 and not b.browser_type.name == 'firefox')
     pg.on('pageerror', lambda e: errs.append(f'{scene} {w}x{h}: {e}'))
     pg.on('console', lambda m: errs.append(f'{scene} {w}x{h}: {m.text}') if m.type == 'error' else None)
-    await pg.goto(f'http://127.0.0.1:{port}/index.html?scene={scene}&seed=7')
+    await pg.goto(f'http://127.0.0.1:{port}/index.html?scene={scene}&seed=7{LANG}')
     await pg.wait_for_function('window.__hina && window.__hina.ready', timeout=10000)
     await pg.evaluate(f'() => {{ __hina.freeze(true); __hina.step({steps}); }}')
     await pg.wait_for_timeout(250)   # 切りかえの動き（0.16秒）が終わるまで
@@ -125,6 +126,7 @@ if __name__ == '__main__':
         if name in a:
             i = a.index(name); v = a[i + 1]; del a[i:i + 2]; return v
         return default
+    lg = opt('--lang', ''); LANG = f'&lang={lg}' if lg else ''
     sizes = opt('--sizes', 'phone'); steps = int(opt('--steps', '90')); out = pathlib.Path(opt('--out', str(ROOT / 'tools' / 'out')))
     webkit = '--webkit' in a; strict = '--strict' in a
     a = [x for x in a if x not in ('--webkit', '--strict')]

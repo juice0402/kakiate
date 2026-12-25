@@ -12,7 +12,7 @@ bounds = """() => ['.bar','[data-other]','[data-answer]','[data-mine]','.tools']
 with sync_playwright() as pw:
     browser = (pw.webkit if '--webkit' in sys.argv else pw.chromium).launch()
     for width, height, visible in [(768,940,620),(390,844,480),(375,667,370),(820,1180,730)]:
-        page = browser.new_page(viewport=dict(width=width,height=height))
+        page = browser.new_page(locale='ja-JP', viewport=dict(width=width,height=height))
         page.goto(url + '?scene=play&kb=280')
         page.wait_for_timeout(350)
         before = page.evaluate(bounds)

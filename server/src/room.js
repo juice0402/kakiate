@@ -81,7 +81,8 @@ export class Room {
   send(ws, o) { try { ws.send(JSON.stringify(o)); } catch { /* もう閉じている */ } }
   cast(fn) { for (const w of this.socks()) this.send(w, fn(this.seatOf(w))); }
   castRoom() { this.cast((seat) => roomView(this.room, seat)); }
-  castView(now) { const M = this.room.M; if (M) this.cast((seat) => ({ t: 's', ...view(M, seat, now) })); }
+  langOf(seat) { const s = this.room.seats[seat]; return s ? s.lang : undefined; }   // 席の言語（答えの判定とヒントに使う。古い席は undefined＝日本語）
+  castView(now) { const M = this.room.M; if (M) this.cast((seat) => ({ t: 's', ...view(M, seat, now, this.langOf(seat)) })); }
   castGal(k) { const M = this.room.M; this.cast(() => ({ t: 'gal', k, a: M.gallery[k] })); }
   retire(ws) { try { ws.serializeAttachment({ seat: -2 }); } catch { /* もう閉じている */ } }
   // さいごに便りが来た時（自動の返事をした ping か、入った時）
@@ -220,7 +221,7 @@ export class Room {
       }
       if (this.room !== R) return;
       const hist = R.M ? R.M.history.length : 0;
-      const r = join(R, { key: m.key, ver: m.ver, h }, now, Math.random);
+      const r = join(R, { key: m.key, ver: m.ver, h, lang: m.lang }, now, Math.random);
       if (r.err) { this.send(ws, { t: 'err', err: r.err }); try { ws.close(4000 + ERR.indexOf(r.err), r.err); } catch { /* もう閉じている */ } return; }
       for (const old of this.socks(r.seat)) { this.retire(old); try { old.close(4009, 'moved'); } catch { /* もう閉じている */ } }   // 同じ席の古いつなぎは切る
       ws.serializeAttachment({ seat: r.seat, at: now });
@@ -326,7 +327,7 @@ export class Room {
     } else if (m.t === 'fin') {
       if (finalArt(M, seat, m.r, m.lines, now)) { this.active(now); this.castGal(M.gallery.length - 1); await this.save('gal'); }
     } else if (m.t === 'ans' && m.r === M.round) {
-      if (answer(M, seat, m.x, now)) changed = true;
+      if (answer(M, seat, m.x, now, this.langOf(seat))) changed = true;
     } else if (m.t === 'reveal') {
       if (reveal(M, seat, m.r, m.ok, now)) changed = true;
     } else if (m.t === 'next') {

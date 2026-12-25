@@ -14,12 +14,12 @@ let step = 0;
 const ok = (name) => console.log(`${String(++step).padStart(2)} OK ${name}`);
 
 class Client {
-  constructor(code, k, ver = NET.ver) { Object.assign(this, { code, k, ver, msgs: [], s: null, room: null, art: null, mine: null, gal: [], err: null, up: 0, down: 0, closed: false }); }
+  constructor(code, k, ver = NET.ver, lang) { Object.assign(this, { code, k, ver, lang, msgs: [], s: null, room: null, art: null, mine: null, gal: [], err: null, up: 0, down: 0, closed: false }); }
   open() {
     return new Promise((resolve, reject) => {
       const ws = (this.ws = new WebSocket(`${WS}/v1/rooms/${this.code}/ws`));
       this.closed = false;
-      ws.onopen = () => { this.tx({ t: 'hello', key: this.k, ver: this.ver }); resolve(this); };
+      ws.onopen = () => { this.tx({ t: 'hello', key: this.k, ver: this.ver, lang: this.lang }); resolve(this); };
       const beat = setInterval(() => { if (ws.readyState !== 1) clearInterval(beat); else if (!this.mute) ws.send('{"t":"ping"}'); }, 4000);   // ゲームと同じ ping（mute＝電波が切れたふり）
       ws.onerror = () => reject(new Error('つながらない'));
       ws.onclose = (e) => { this.closed = true; this.closeCode = e.code; };
@@ -288,6 +288,28 @@ if (adm.status === 200) {
 // ---- 7 通信の量（1試合・1人ぶん）
 console.log(`通信の量：1試合と再戦の始まりまでで 送り ${(match1.up / 1024).toFixed(1)}KB・受け ${(match1.down / 1024).toFixed(1)}KB（この確かめは絵が小さい）`);
 a.tx({ t: 'leave' }); b.tx({ t: 'leave' }); await sleep(200);
+
+// ---- 言語がちがう2人（日本語と英語）：お題は番号で届く・答えは自分の言語で打つ・ヒントも自分の言語
+{
+  const code = await newRoom();
+  const a = await new Client(code, key('j')).open(); await a.until((c) => c.room && c.room.n === 1, 4000, '部屋');
+  const b = await new Client(code, key('e'), NET.ver, 'en').open();
+  await readyPair(a, b);
+  await a.until((c) => c.s && c.s.phase === 'play', 4000, '試合の始まり'); await b.until((c) => c.s && c.s.phase === 'play');
+  await afterLead(a);
+  a.tx({ t: 'draw', r: 1, lines: LINE }); b.tx({ t: 'draw', r: 1, lines: LINE });
+  await a.until((c) => c.s.available); await b.until((c) => c.s.available);
+  b.tx({ t: 'ans', r: 1, x: answerText(a.s.word) }); await sleep(300);          // 英語の席に かな：受けとらない（まちがいにも数えない）
+  assert.equal(b.s.hit, false); assert.equal(b.s.miss, 0);
+  b.tx({ t: 'ans', r: 1, x: 'Zzzqq' }); await b.until((c) => c.s.miss === 1, 3000, '英語のまちがい');
+  await a.until((c) => c.s.peerTries.length === 1); assert.deepEqual(a.s.peerTries, [-1]);
+  b.tx({ t: 'ans', r: 1, x: ` The ${answerText(a.s.word, 'en').toUpperCase()} ` }); await b.until((c) => c.s.hit, 3000, '英語で正解');
+  a.tx({ t: 'ans', r: 1, x: answerText(b.s.word, 'en') }); await sleep(300);    // 日本語の席に英語：受けとらない
+  assert.equal(a.s.hit, false);
+  a.tx({ t: 'ans', r: 1, x: answerText(b.s.word) }); await a.until((c) => c.s.phase === 'result', 3000, '日本語で正解 → 結果');
+  ok('言語がちがう2人：日本語の席は かな・英語の席は英語で当たる（ほかの言語の字は受けとらない）');
+  a.tx({ t: 'leave' }); await sleep(200);
+}
 
 // ---- 8 （--slow のときだけ・約80秒）75秒を過ぎた回答と、大きな絵の通信の量
 if (process.argv.includes('--slow')) {
