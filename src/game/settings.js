@@ -31,5 +31,9 @@ export function settingsScene(el) {
     });
   });
   act(q('back'), () => go('title'));
+  // 「ゲーム工房にもどる」：工房のページが index.html に window.KOBO_HOME='/kobo/<記号>' を足したときだけ出る（/ で始まる道だけ・アプリでは出ない）
+  const kobo = typeof window.KOBO_HOME === 'string' && /^\/[\w\-/]*$/.test(window.KOBO_HOME) && !window.APP_PLATFORM ? window.KOBO_HOME : '';
+  q('kobo').hidden = !kobo;
+  act(q('kobo'), () => { if (kobo) location.href = kobo; });
   return { el, enter: show };
 }

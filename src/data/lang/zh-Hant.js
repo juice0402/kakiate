@@ -51,6 +51,7 @@ export const ZH_HANT = {
   errNet: "連不上耶。看看網路有沒有通，再試一次吧",
   errMoved: "你已經從別的畫面進入這個房間，這邊就先關囉",
   errMany: "好像開了太多房間，等一下再試試吧",
+  koboBack: "回到遊戲工坊",
   errBusy: "暫時沒辦法開房間或加入房間，還是可以玩「單人練習」喔！",
   errOffline: "這個頁面不能對戰，先來單人練習吧",
   waitTitle: "找朋友一起玩吧",

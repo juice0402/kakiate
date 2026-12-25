@@ -48,6 +48,7 @@
   "errNet": "Oups, la connexion a échoué. Vérifie ta connexion et réessaie.",
   "errMoved": "Tu as rejoint ce salon sur un autre écran, alors on l’a fermé ici.",
   "errMany": "Oups, tu as créé un peu trop de salons. Réessaie dans un petit moment.",
+  "koboBack": "Retour à l’Atelier",
   "errBusy": "Les salons sont indisponibles pour le moment. Tu peux t’entraîner en solo !",
   "errOffline": "Ici, on ne peut pas jouer à deux. Tu peux t’entraîner en solo !",
   "waitTitle": "Invite un copain !",

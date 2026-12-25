@@ -90,6 +90,7 @@
 | tests/*.test.mjs | npm test（shape・save・wallet・guard・input・build・78こ）。tests/helpers.mjs はにせの localStorage とボタン |
 | tests/fixtures/save-v1.json | 前の版のセーブ（移しかえの確かめ） |
 | docs/kobo/ | App Store 用の見本：app.sample.json（【ios】が写す）・gamecenter.sample.json |
+| docs/kobo/*.png・tools/kobo.py | 工房（あそびトーク）に出す絵：cover.png（表紙 800x1200＝はんぺんとロゴ）・shot1〜3.png（480x720＝練習の対戦・結果・ホッケー）・icon.png（app-icon.png の写し）。作り方 `python3 tools/kobo.py`。工房の記号は gisuru-battle。「ゲーム工房にもどる」は設定のいちばん下（settings.js：index.html に `window.KOBO_HOME='/kobo/gisuru-battle'` があるときだけ出る・アプリでは出ない。確かめ `python3 tools/kobo.py --back`） |
 
 ## 道具との約束（window.__hina・src/core/hooks.js）
 ready・bootMs（起動の時間）・kaki()（試合のようす）・cfg（{ id, saveVersion, start }）・scenes()・scene()・go(名前, params)・freeze(true/false)・step(こま数)・fps()・snap()・saveNow()・saveStatus()・errors()

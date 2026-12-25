@@ -51,6 +51,7 @@ export const DE = {
   errNet: "Keine Verbindung. Schau mal, ob du Empfang hast, und versuch’s noch mal.",
   errMoved: "Du bist dem Raum woanders beigetreten. Hier ist er jetzt zu.",
   errMany: "Das waren wohl zu viele Räume auf einmal. Warte kurz und versuch’s dann noch mal.",
+  koboBack: "Zur Spielewerkstatt",
   errBusy: "Die Spielräume gehen gerade nicht. Allein üben kannst du aber trotzdem!",
   errOffline: "Auf dieser Seite kannst du nur allein üben.",
   waitTitle: "Lad jemanden ein!",
