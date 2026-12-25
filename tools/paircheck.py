@@ -203,7 +203,7 @@ async def main(webkit, out, base):
         await wait_for(D, "() => __hina.scene() === 'title' && __hina.kaki().kind === ''", 6000)
         if '通報したよ' not in await D.locator('#t-msg').inner_text(): bad.append('通報したあとの知らせが出ない')
         if not await D.locator('#b-resume').is_hidden(): bad.append('通報したあとも「対戦にもどる」が出ている')
-        await wait_for(A, "() => { const k = __hina.kaki(); return k.phase === 'done' && k.view.peerGone && k.view.loser === null; }", 4000)
+        await wait_for(A, "() => { const k = __hina.kaki(); return __hina.scene() === 'result' && k.phase === 'done' && k.view.peerGone && k.view.loser === null; }", 4000)   # 結果の場面に切りかわるのも待つ（さいごの札を見せる1こまの待ちがある）
         await A.wait_for_timeout(300)
         if '通報' in await A.locator('#sc-result [data-note]').inner_text(): bad.append('通報された人に通報と伝えている')
         if await A.locator('#sc-result [data-report]').is_hidden(): bad.append('結果の画面に通報のボタンがない')

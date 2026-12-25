@@ -63,7 +63,12 @@ function forget() { if (data.room) { data.room = ''; data.roomAt = 0; markDirty(
 
 function callbacks(onFail) {
   return {
-    view(v) { const before = game.view ? game.view.phase : ''; game.view = v; game.at = now(); game.rev++; count(v, before); route(); },
+    view(v) {
+      const before = game.view ? game.view.phase : ''; game.view = v; game.at = now(); game.rev++; count(v, before);
+      // セットが終わった知らせ：対戦の場面が さいごの札（相手の正解の ○）を出せるように、1こま待ってから結果へ（札が出れば、そこで holdScene がのびる）
+      if (before === 'play' && v.phase !== 'play' && current() === 'play') holdScene(now() + 120);
+      route();
+    },
     peer(lines) { game.peer = lines; game.peerRev++; },
     retryArt() { game.retryRev++; },
     mine(lines, r) { game.mine = lines; game.mineRound = r || 0; game.mineRev++; },
@@ -74,7 +79,19 @@ function callbacks(onFail) {
   };
 }
 
+// ホームからの入り方（つくる・参加）は1つだけ。ほかの操作（練習・設定・別の参加）で、前の頼みをやめる
+// （おそい返事があとから来て、練習や設定のとちゅうで待合へ飛ばないように＝codex-irai#46 の 2）
+let attempt = 0, pending = null;
+export function cancelEnter() {
+  attempt++;
+  const p = pending; pending = null;
+  if (!p) return;
+  if (game.kind === 'net' && !game.room) reset('', '');   // まだ入れていない つなぎを閉じる
+  p('');
+}
+
 export function startSolo(opts) {
+  cancelEnter();
   reset('solo', '');
   game.demo = !!(opts && opts.demo);
   game.s = makeSolo(callbacks(() => {}), opts);
@@ -83,10 +100,11 @@ export function startSolo(opts) {
 
 // 席の合鍵（この端末のしるし）。設定のほうに持つ（「最初から」で消えない＝ブロックがはずれない）。前の版はセーブに入れていた
 function seatKey() {
-  if (!opt.seat) {
+  const ok = (k) => typeof k === 'string' && /^[\w-]{16,54}$/.test(k);   // サーバーが受けとる形（logic.js の join。?p= の付けたしの分だけ短く）
+  if (!ok(opt.seat)) {   // ない・こわれている：前の版の合鍵か、新しい合鍵に
     const a = new Uint8Array(16);
     crypto.getRandomValues(a);
-    opt.seat = data.seatKey || Array.from(a, (x) => x.toString(16).padStart(2, '0')).join('');
+    opt.seat = ok(data.seatKey) ? data.seatKey : Array.from(a, (x) => x.toString(16).padStart(2, '0')).join('');
     saveOpt();
   }
   const p = new URLSearchParams(location.search).get('p');   // 同じブラウザの2つのタブでためすとき：?p=2
@@ -95,14 +113,19 @@ function seatKey() {
 
 // 部屋に入る。入れたら ''、だめなら言葉の表の名前（errNone など）を返す
 export function enterRoom(code) {
+  cancelEnter();
   reset('net', code);
   return new Promise((resolve) => {
     let first = true;
+    const done = (err) => { if (pending === done) pending = null; resolve(err); };
+    pending = done;
     const cb = callbacks((err) => {
       const was = game.s; game.s = null;
       reset('', '');
-      if (err !== 'errMoved') forget();   // 席をゆずっただけのときは、部屋のコードを消さない（同じブラウザのもう1つの画面が使っている）
-      if (first) { first = false; if (err === 'errNet') whyDown().then(resolve); else resolve(err); } else if (was) go('title', { msg: err });   // 1回も入れなかった：電波か、部屋が止まっているかを見分ける
+      // 部屋のコードを消すのは、その部屋がもう使えないときだけ。消さない：席をゆずっただけ（同じブラウザのもう1つの画面が使っている）・
+      // 1回も入れなかった部屋が、もどれる部屋とは別・電波でつながらなかっただけ
+      if (err !== 'errMoved' && !(first && (err === 'errNet' || data.room !== code))) forget();
+      if (first) { first = false; if (err === 'errNet') whyDown().then(done); else done(err); } else if (was) go('title', { msg: err });   // 1回も入れなかった：電波か、部屋が止まっているかを見分ける
     });
     const room = cb.room;
     cb.room = (r) => {
@@ -110,15 +133,18 @@ export function enterRoom(code) {
       if (r.waiting && game.view) {
         game.view = null; game.gallery = []; game.galRev++; route();
       }
-      if (data.room !== code) { data.room = code; data.roomAt = Date.now(); markDirty(); flush(); }
-      if (first) { first = false; resolve(''); route(); }
+      if (data.room !== code || first) { data.room = code; data.roomAt = Date.now(); markDirty(); flush(); }   // 入れるたびに、もどれる間（15分）を数えなおす
+      if (first) { first = false; done(''); route(); }
     };
     game.s = makeLink(code, seatKey(), cb, lang());
   });
 }
 
 export async function hostRoom() {
+  cancelEnter();
+  const n = attempt;
   const r = await createRoom();
+  if (n !== attempt) return '';   // 待っている間に、ほかの操作をした
   if (!r.code) return r.err;
   return enterRoom(r.code);
 }
@@ -129,6 +155,7 @@ export function savedRoom() {
 }
 
 export function leaveGame() {
+  cancelEnter();
   const wasNet = game.kind === 'net';
   reset('', '');
   if (wasNet) forget();
@@ -145,13 +172,15 @@ export function demo(scene) {
   game.at = now(); game.rev++;
 }
 
-// 相手を通報する：届いたら試合を出てホームへ（true）。届かなければ何もしない（false）
+// 相手を通報する：届いたら試合を出てホームへ（ホームに出す字の名前 reportDone か reportWeak を返す）。届かなければ何もしない（''）
+// reportWeak＝部屋は出られたが、サーバーがブロックを記録できなかった（「もう同じ部屋にならない」と約束しない）
 export async function reportPeer() {
   const s = game.s;
-  if (!s || game.kind !== 'net' || game.net !== 'ok') return false;
-  if (!(await s.report())) return false;
+  if (!s || game.kind !== 'net' || game.net !== 'ok') return '';
+  const how = await s.report();
+  if (!how) return '';
   if (game.s === s) { game.s = null; reset('', ''); forget(); }   // つなぎは、返事が来た時にもう閉じている
-  return true;
+  return how === 'weak' ? 'reportWeak' : 'reportDone';
 }
 
 export const sendDraw = (lines) => (game.s ? game.s.draw(lines) : false);

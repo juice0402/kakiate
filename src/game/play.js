@@ -17,6 +17,7 @@ import { fitText, fitPh } from './fit.js';
 import { game, lockLeft, leadLeft, sendDraw, sendFinal, sendAnswer, sendReveal, leaveGame, reportPeer, demo, holdScene } from './flow.js';
 
 const ANS_SHOWN = 32;   // ほかの言語の答え：札に出す長さ（こえた分は「…」。送る字と確かめる字は、打った全部）
+const ANS_WAIT = 2600;   // 答えを送ったあと、返事（○✕）を待つ間。この間は次の答えを送らない（返事が来ればすぐ解ける・来なくても この長さで解ける＝FUDA.waitMs と同じ）
 const ANS_RAW = 60;     // 打った字がこれより長ければ送らない。欄に maxlength はつけない（貼りつけた字の末尾をブラウザが切ると、ちがう答えが当たりになる）
 
 export function playScene(el) {
@@ -104,6 +105,7 @@ export function playScene(el) {
     if (!v || v.phase !== 'play' || !raw.trim() || v.hit || leadLeft() > 0 || game.net !== 'ok') return;
     if (!v.available) { flash('stWait'); return; }
     if (lockLeft() > 0) return;   // 待ちの間：字は残しておく
+    if (performance.now() - (s.askedAt || -1e9) < ANS_WAIT) return;   // 前の答えの返事を待つ間：字は残しておく（次の札に前の ○✕ がつかないように）
     if (raw.length > ANS_RAW) { clearBox(); flash('ansKana'); se('ng'); return; }
     // ほかの言語：確かめる字・送る字は同じ（打った全部）。札に出すときだけ短くする（前は送る字も切っていて、長い字の末尾が落ちて ちがう答えが当たりになった）
     const L = lang(), typed = L === 'ja' ? raw : raw.normalize('NFKC').trim().replace(/\s+/g, ' ');
@@ -113,7 +115,7 @@ export function playScene(el) {
     const key = answerKey(kana, L);
     if (v.said.some((x) => answerKey(x, L) === key)) { flash('ansDup'); return; }
     const sent = L === 'ja' ? kana : typed;   // 送る字（日本語は かな・ほかは打ったまま）
-    sendAnswer(sent);
+    sendAnswer(sent); s.askedAt = performance.now();
     holdScene(fuda.slam([...sent].length > ANS_SHOWN ? `${[...sent].slice(0, ANS_SHOWN - 1).join('')}…` : sent));   // 札をたたきつける（○✕ は、返事が来てから judge で）
   };
   // ここだけ act を使わない（Enter でも送るので form の submit で受ける）。連打は、欄が空になることとサーバーの待ちで止まる
@@ -125,6 +127,7 @@ export function playScene(el) {
   const miss = () => { se('ng'); flash('stLock'); ui.form.classList.remove('ng'); void ui.form.offsetWidth; ui.form.classList.add('ng'); };
   // 当たった・まちがえた：札に印をのせる（その間は、結果へ進むのを少し待つ）
   const judge = (v) => {
+    if (v.hit !== s.hit || v.miss !== s.miss) s.askedAt = 0;   // 返事が来た
     if (v.hit && !s.hit) { ui.ans.value = ''; ui.ans.blur(); holdScene(fuda.judge(true)); } else if (v.miss > s.miss) holdScene(fuda.judge(false));
     s.hit = v.hit; s.miss = v.miss;
     // 相手が答えた：自分の紙に札 → ✕（まちがい）か ○（当てられた）
@@ -142,7 +145,7 @@ export function playScene(el) {
   };
   const newRound = (v) => {
     s.retryRev = game.retryRev; s.round = v.round; s.dirty = false; s.sentAt = -1e9; s.sentOnce = false; s.full = false; s.began = 0;
-    s.hit = v.hit; s.miss = v.miss; s.flashEnd = 0; ui.ans.value = ''; s.ended = false; fuda.clear(); fudaMine.clear();
+    s.hit = v.hit; s.miss = v.miss; s.askedAt = 0; s.flashEnd = 0; ui.ans.value = ''; s.ended = false; fuda.clear(); fudaMine.clear();
     s.solved = v.solved; s.peerMiss = v.peerMiss || 0;
     // 幕：セットのはじめだけ（入り直しで、もう絵が届いている・答えたあとなら出さない）
     s.veilEnd = v.available || v.hit || v.miss ? 0 : performance.now() + leadLeft() + STAGE.curtainMs;
@@ -191,7 +194,8 @@ export function playScene(el) {
     const my = ++s.asking;
     ask(t('reportAsk'), { ok: t('reportOk'), cancel: t('cancel'), danger: true }).then(async (yes) => {
       if (my !== s.asking || !yes) return;
-      if (await reportPeer()) go('title', { msg: 'reportDone' }); else toast(t('reportFail'), 2600);
+      const told = await reportPeer();
+      if (told) go('title', { msg: told }); else toast(t('reportFail'), 2600);
     });
   }, { anyTime: true });
 
@@ -213,7 +217,11 @@ export function playScene(el) {
       const v = game.view;
       if (!v) return;
       // セットが終わった：札の ○✕ を見せている間だけ、この場面にいる（flow.js の holdScene）
-      if (v.phase !== 'play') { if (v.round === s.round && s.rev !== game.rev) { s.rev = game.rev; judge(v); } if (s.round) finish(); return; }
+      if (v.phase !== 'play') {
+        if (v.round === s.round && s.rev !== game.rev) { s.rev = game.rev; judge(v); if (v.hit && put('status', ui.status, t('stHitBoth'))) fitText(ui.status, 0.56); }   // 古い案内（つぎはあなたの番）を残さない
+        if (s.round) finish();
+        return;
+      }
       if (s.rev !== game.rev) { s.rev = game.rev; apply(v); }
       // 入り直したとき：サーバーが持っている自分の絵をもどす（同じセットの絵だけ・もう描いていたら上書きしない）
       if (s.mineRev !== game.mineRev) {

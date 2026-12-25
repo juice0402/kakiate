@@ -42,7 +42,7 @@ export function shuffle(list, rand) {
   return a;
 }
 
-// 初回の送信判定用＝線1本につき10＋線の長さ。形がちがう絵は -1
+// 初回の送信判定用＝線1本につき10＋線の長さ。形がちがう絵は -1。消しゴムの線は数えない（白紙に消しゴムだけで「描いた」にならない）
 export function inkOf(lines, measure = true) {
   if (!Array.isArray(lines) || lines.length > RULE.maxLines) return -1;
   let n = 0, nums = 0;
@@ -55,7 +55,7 @@ export function inkOf(lines, measure = true) {
       const v = l[i];
       if (!Number.isInteger(v) || v < 0 || v > (i % 2 ? RULE.W : RULE.H)) return -1;
     }
-    if (!measure) continue;
+    if (!measure || l[0] === RULE.colors - 1) continue;
     n += RULE.inkLine;
     for (let i = 3; i < l.length; i += 2) n += Math.hypot(l[i] - l[i - 2], l[i + 1] - l[i - 1]);
   }
@@ -273,9 +273,10 @@ export function vote(M, i, star) {
 // もう一度：2人ともえらんだら新しい試合。'start'・'wait'・できなければ null
 export function again(M, i, t, rand) {
   if (M.phase !== 'done' || M.off.some(Boolean) || M.gone[0] || M.gone[1]) return null;
+  const had = M.again[i] && !(M.swap && M.swap[i]);   // もうえらんである：何も変わらない（同じ便りのたびに保存・知らせをしない）
   if (M.swap) M.swap[i] = false;
   M.again[i] = true;
-  if (!(M.again[0] && M.again[1])) return 'wait';
+  if (!(M.again[0] && M.again[1])) return had ? null : 'wait';
   const off = M.off;
   Object.assign(M, newMatch(rand, M.used), { off });
   delete M.swap;

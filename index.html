@@ -1413,12 +1413,12 @@ function se(name) {
   }, 'se');
 }
 async function startBgm(name) {
-  const c = st.ctx;
+  const c = st.ctx, my = st.bgmSeq = (st.bgmSeq || 0) + 1;   // 通し番号：曲を読みこむ間に 同じ曲がもう一度たのまれても、鳴らすのは いちばん新しい1本だけ
   st.playing = name;
   let b = null;
   if (hasMedia(name)) b = await bufferOf(name);
   else if (MUSIC[name]) b = st.bufs[name] || (st.bufs[name] = render(MUSIC[name]));
-  if (!b || st.want !== name || !st.ctx) return;
+  if (!b || st.want !== name || my !== st.bgmSeq || !st.ctx) return;
   const s = c.createBufferSource(), g = c.createGain();
   s.buffer = b; s.loop = true; s.connect(g); g.connect(st.bg);
   g.gain.setValueAtTime(0, c.currentTime); g.gain.linearRampToValueAtTime(1, c.currentTime + 0.4);
@@ -2051,6 +2051,7 @@ const JA = {
   reportAsk: 'この相手を通報する？\n\n・この対戦はここで終わるよ\n・この相手とは、もう同じ部屋にならないよ\n・相手が描いた絵が運営に送られるよ',
   reportOk: '通報する',
   reportDone: '通報したよ。この相手とは、もう同じ部屋にならないよ',
+  reportWeak: '部屋を出たよ。通報はうまく届かなかったみたい',
   reportFail: 'つながっていなくて通報できなかったよ。もう一度ためしてね',
   home: 'ホーム',
   galMineWord: '自分「{0}」', galPeerWord: '相手「{0}」',
@@ -5427,7 +5428,7 @@ return { fitText, fitPh };
 // src/data/net.js
 __m["src/data/net.js"] = (function () {
 const NET = {
-  ver: 'k11',
+  ver: 'k12',
   api: 'https://kakiate-api.juice-juice-0402.workers.dev',   // 部屋のサーバー（server/）。このページ自体がそこから出ているときは、同じ所を使う
   sendMs: 2000,        // 絵を送る間（約2秒ごと＝12/24 しょーくん「反映が少し遅い気がするから2秒くらいに」。はじめは5秒）
   firstMs: 1000,       // 描きはじめてから、はじめの絵を送るまで（点のような絵が届かないように）
@@ -5717,7 +5718,7 @@ function inkOf(lines, measure = true) {
       const v = l[i];
       if (!Number.isInteger(v) || v < 0 || v > (i % 2 ? RULE.W : RULE.H)) return -1;
     }
-    if (!measure) continue;
+    if (!measure || l[0] === RULE.colors - 1) continue;
     n += RULE.inkLine;
     for (let i = 3; i < l.length; i += 2) n += Math.hypot(l[i] - l[i - 2], l[i + 1] - l[i - 1]);
   }
@@ -5899,9 +5900,10 @@ function vote(M, i, star) {
 }
 function again(M, i, t, rand) {
   if (M.phase !== 'done' || M.off.some(Boolean) || M.gone[0] || M.gone[1]) return null;
+  const had = M.again[i] && !(M.swap && M.swap[i]);   // もうえらんである：何も変わらない（同じ便りのたびに保存・知らせをしない）
   if (M.swap) M.swap[i] = false;
   M.again[i] = true;
-  if (!(M.again[0] && M.again[1])) return 'wait';
+  if (!(M.again[0] && M.again[1])) return had ? null : 'wait';
   const off = M.off;
   Object.assign(M, newMatch(rand, M.used), { off });
   delete M.swap;
@@ -6121,7 +6123,7 @@ function makeLink(code, key, cb, lang) {
     if (!m || typeof m.t !== 'string') return;
     if (m.t === 'pong') { transit = Math.max(0, Math.min(150, (now() - st.pinged) / 2)); return; }
     if (m.t === 'err') { fail(m.err); return; }
-    if (m.t === 'reported') { if (st.told) st.told(true); return; }
+    if (m.t === 'reported') { if (st.told) st.told(m.ok === false ? 'weak' : 'done'); return; }   // ok:false＝部屋は出られたが、ブロックの記録ができなかった
     if (m.t === 'room') {
       st.ever = true; st.tries = 0;
       if (st.downAt) { st.downAt = 0; }
@@ -6166,8 +6168,11 @@ function makeLink(code, key, cb, lang) {
     clearTimeout(st.timer);
     if (st.ws) lost(); else open();
   }
+  const born = performance.now();
   st.beat = setInterval(() => {
-    if (st.closed || !st.ws) return;
+    if (st.closed) return;
+    if (!st.ever && now() - born > 10000) { fail('net'); return; }
+    if (!st.ws) return;
     const t = now();
     if (t - st.last > NET.deadMs) { lost(); return; }
     if (isOpen() && t - st.pinged >= NET.pingMs) { st.pinged = t; tx({ t: 'ping' }); }
@@ -6194,9 +6199,9 @@ function makeLink(code, key, cb, lang) {
     leave() { tx({ t: 'leave' }); close(); },
     report() {
       return new Promise((resolve) => {
-        if (!tx({ t: 'report' })) { resolve(false); return; }
-        const timer = setTimeout(() => { st.told = null; resolve(false); }, 4000);
-        st.told = (ok) => { clearTimeout(timer); st.told = null; st.closed = true; close(); resolve(ok); };
+        if (st.told || !tx({ t: 'report' })) { resolve(''); return; }
+        const timer = setTimeout(() => { st.told = null; resolve(''); }, 4000);
+        st.told = (how) => { clearTimeout(timer); st.told = null; st.closed = true; close(); resolve(how); };
       });
     },
   };
@@ -6255,7 +6260,11 @@ function reset(kind, code) {
 function forget() { if (data.room) { data.room = ''; data.roomAt = 0; markDirty(); flush(); } }
 function callbacks(onFail) {
   return {
-    view(v) { const before = game.view ? game.view.phase : ''; game.view = v; game.at = now(); game.rev++; count(v, before); route(); },
+    view(v) {
+      const before = game.view ? game.view.phase : ''; game.view = v; game.at = now(); game.rev++; count(v, before);
+      if (before === 'play' && v.phase !== 'play' && current() === 'play') holdScene(now() + 120);
+      route();
+    },
     peer(lines) { game.peer = lines; game.peerRev++; },
     retryArt() { game.retryRev++; },
     mine(lines, r) { game.mine = lines; game.mineRound = r || 0; game.mineRev++; },
@@ -6265,31 +6274,44 @@ function callbacks(onFail) {
     fail(err) { onFail(err); },
   };
 }
+let attempt = 0, pending = null;
+function cancelEnter() {
+  attempt++;
+  const p = pending; pending = null;
+  if (!p) return;
+  if (game.kind === 'net' && !game.room) reset('', '');   // まだ入れていない つなぎを閉じる
+  p('');
+}
 function startSolo(opts) {
+  cancelEnter();
   reset('solo', '');
   game.demo = !!(opts && opts.demo);
   game.s = makeSolo(callbacks(() => {}), opts);
   route();
 }
 function seatKey() {
-  if (!opt.seat) {
+  const ok = (k) => typeof k === 'string' && /^[\w-]{16,54}$/.test(k);   // サーバーが受けとる形（logic.js の join。?p= の付けたしの分だけ短く）
+  if (!ok(opt.seat)) {   // ない・こわれている：前の版の合鍵か、新しい合鍵に
     const a = new Uint8Array(16);
     crypto.getRandomValues(a);
-    opt.seat = data.seatKey || Array.from(a, (x) => x.toString(16).padStart(2, '0')).join('');
+    opt.seat = ok(data.seatKey) ? data.seatKey : Array.from(a, (x) => x.toString(16).padStart(2, '0')).join('');
     saveOpt();
   }
   const p = new URLSearchParams(location.search).get('p');   // 同じブラウザの2つのタブでためすとき：?p=2
   return p ? `${opt.seat}-${p.replace(/[^\w]/g, '').slice(0, 8)}` : opt.seat;
 }
 function enterRoom(code) {
+  cancelEnter();
   reset('net', code);
   return new Promise((resolve) => {
     let first = true;
+    const done = (err) => { if (pending === done) pending = null; resolve(err); };
+    pending = done;
     const cb = callbacks((err) => {
       const was = game.s; game.s = null;
       reset('', '');
-      if (err !== 'errMoved') forget();   // 席をゆずっただけのときは、部屋のコードを消さない（同じブラウザのもう1つの画面が使っている）
-      if (first) { first = false; if (err === 'errNet') whyDown().then(resolve); else resolve(err); } else if (was) go('title', { msg: err });   // 1回も入れなかった：電波か、部屋が止まっているかを見分ける
+      if (err !== 'errMoved' && !(first && (err === 'errNet' || data.room !== code))) forget();
+      if (first) { first = false; if (err === 'errNet') whyDown().then(done); else done(err); } else if (was) go('title', { msg: err });   // 1回も入れなかった：電波か、部屋が止まっているかを見分ける
     });
     const room = cb.room;
     cb.room = (r) => {
@@ -6297,14 +6319,17 @@ function enterRoom(code) {
       if (r.waiting && game.view) {
         game.view = null; game.gallery = []; game.galRev++; route();
       }
-      if (data.room !== code) { data.room = code; data.roomAt = Date.now(); markDirty(); flush(); }
-      if (first) { first = false; resolve(''); route(); }
+      if (data.room !== code || first) { data.room = code; data.roomAt = Date.now(); markDirty(); flush(); }   // 入れるたびに、もどれる間（15分）を数えなおす
+      if (first) { first = false; done(''); route(); }
     };
     game.s = makeLink(code, seatKey(), cb, lang());
   });
 }
 async function hostRoom() {
+  cancelEnter();
+  const n = attempt;
   const r = await createRoom();
+  if (n !== attempt) return '';   // 待っている間に、ほかの操作をした
   if (!r.code) return r.err;
   return enterRoom(r.code);
 }
@@ -6312,6 +6337,7 @@ function savedRoom() {
   return data.room && Date.now() - data.roomAt < NET.roomKeepMs ? data.room : '';
 }
 function leaveGame() {
+  cancelEnter();
   const wasNet = game.kind === 'net';
   reset('', '');
   if (wasNet) forget();
@@ -6327,10 +6353,11 @@ function demo(scene) {
 }
 async function reportPeer() {
   const s = game.s;
-  if (!s || game.kind !== 'net' || game.net !== 'ok') return false;
-  if (!(await s.report())) return false;
+  if (!s || game.kind !== 'net' || game.net !== 'ok') return '';
+  const how = await s.report();
+  if (!how) return '';
   if (game.s === s) { game.s = null; reset('', ''); forget(); }   // つなぎは、返事が来た時にもう閉じている
-  return true;
+  return how === 'weak' ? 'reportWeak' : 'reportDone';
 }
 const sendDraw = (lines) => (game.s ? game.s.draw(lines) : false);
 const sendFinal = (lines) => { if (game.s && !game.demo) game.s.final(lines); };
@@ -6345,7 +6372,99 @@ function debugState() {
   return { kind: game.kind, code: game.code, net: game.net, phase: v ? v.phase : '', round: v ? v.round : 0, view: v, lead: leadLeft(),
     peer: game.peer.length, gallery: game.gallery.length, room: game.room, answer: m && m.players[1] ? answerText(m.players[1].word, lang()) : null, myText: v && v.word !== undefined ? answerText(v.word, lang()) : '' };
 }
-return { game, lockLeft, leadLeft, holdScene, startSolo, enterRoom, hostRoom, savedRoom, leaveGame, demo, reportPeer, sendDraw, sendFinal, sendAnswer, sendReveal, sendNext, sendVote, sendAgain, debugState };
+return { game, lockLeft, leadLeft, holdScene, cancelEnter, startSolo, enterRoom, hostRoom, savedRoom, leaveGame, demo, reportPeer, sendDraw, sendFinal, sendAnswer, sendReveal, sendNext, sendVote, sendAgain, debugState };
+})();
+// src/game/pad.js
+__m["src/game/pad.js"] = (function () {
+const { RULE, inkOf } = __m["src/rules/match.js"];
+const { PEN } = __m["src/data/game.js"];
+const { fitCanvas } = __m["src/core/screen.js"];
+function onLetGo(fn) {
+  document.addEventListener('visibilitychange', () => { if (document.hidden) fn(); });
+  for (const ev of ['pagehide', 'blur', 'orientationchange']) window.addEventListener(ev, fn);
+}
+function pen(cx, c) {
+  cx.strokeStyle = PEN.colors[c] || PEN.colors[0];
+  cx.lineWidth = c === RULE.colors - 1 ? PEN.eraser : PEN.width;
+  cx.lineCap = 'round'; cx.lineJoin = 'round';
+}
+function showArt(cv, lines, w, h) {
+  const k = fitCanvas(cv, w, h) * (w / RULE.W);
+  const cx = cv.getContext('2d');
+  cx.setTransform(1, 0, 0, 1, 0, 0);
+  cx.clearRect(0, 0, cv.width, cv.height);
+  cx.setTransform(k, 0, 0, k, 0, 0);
+  for (const l of lines) {
+    pen(cx, l[0]);
+    cx.beginPath();
+    cx.moveTo(l[1], l[2]);
+    for (let i = 1; i < l.length; i += 2) cx.lineTo(l[i], l[i + 1]);
+    cx.stroke();
+  }
+  return k;
+}
+function fitBox(bw, bh) {
+  const w = Math.max(40, Math.floor(Math.min(bw, bh * RULE.W / RULE.H)));
+  return [w, Math.floor(w * RULE.H / RULE.W)];
+}
+function makePad(cv, { onChange = () => {}, onFull = () => {} } = {}) {
+  const s = { lines: [], color: 0, active: null, ink: 0, nums: 0, on: false, w: 80, h: 50, k: 1 };
+  const cx = cv.getContext('2d');
+  const redraw = () => { s.k = showArt(cv, s.lines, s.w, s.h); };
+  const clamp = (v, max) => Math.max(0, Math.min(max, Math.round(v)));
+  const at = (e, r) => [clamp((e.clientX - r.left) / r.width * RULE.W, RULE.W), clamp((e.clientY - r.top) / r.height * RULE.H, RULE.H)];
+  const seg = (c, x0, y0, x1, y1) => {
+    cx.setTransform(s.k, 0, 0, s.k, 0, 0);
+    pen(cx, c);
+    cx.beginPath(); cx.moveTo(x0, y0); cx.lineTo(x1, y1); cx.stroke();
+  };
+  const stop = () => { s.active = null; };
+  cv.addEventListener('pointerdown', (e) => {
+    if (!s.on || s.active !== null || e.button > 0) return;
+    if (s.nums + 3 > RULE.maxNums || s.lines.length >= RULE.maxLines) { onFull(); return; }
+    e.preventDefault();
+    s.rect = cv.getBoundingClientRect();   // 紙の位置は、線1本の間おぼえておく（動くたびに はからない。大きさが変わったら はかりなおす）
+    const [x, y] = at(e, s.rect);
+    s.active = e.pointerId;
+    try { cv.setPointerCapture(e.pointerId); } catch (err) { /* 指がもう はなれた */ }
+    s.lines.push([s.color, x, y]);
+    s.nums += 3; if (s.color !== RULE.colors - 1) s.ink += RULE.inkLine;   // 消しゴムは描いた量に数えない
+    seg(s.color, x, y, x, y);
+    onChange();
+  });
+  cv.addEventListener('pointermove', (e) => {
+    if (s.active !== e.pointerId) return;
+    const l = s.lines[s.lines.length - 1];
+    if (!l) return;
+    const r = s.rect || (s.rect = cv.getBoundingClientRect());
+    const evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
+    let moved = false;
+    for (const ev of (evs.length ? evs : [e])) {
+      const [x, y] = at(ev, r), px = l[l.length - 2], py = l[l.length - 1];
+      const d = Math.hypot(x - px, y - py);
+      if (d < PEN.minMove) continue;
+      if (s.nums + 2 > RULE.maxNums) { onFull(); stop(); break; }
+      l.push(x, y); s.nums += 2; if (l[0] !== RULE.colors - 1) s.ink += d; moved = true;
+      seg(l[0], px, py, x, y);
+    }
+    if (moved) onChange();
+  });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(ev, (e) => { if (s.active === e.pointerId) stop(); });
+  onLetGo(stop);
+  return {
+    lines: () => s.lines,
+    ink: () => s.ink,
+    color: () => s.color,
+    setColor(c) { s.color = c; },
+    enable(on) { s.on = !!on; if (!on) stop(); },
+    release: stop,
+    undo() { stop(); if (s.lines.pop()) { s.nums = s.lines.reduce((n, l) => n + l.length, 0); s.ink = Math.max(0, inkOf(s.lines)); redraw(); onChange(); } },
+    clear() { stop(); if (s.lines.length) { s.lines = []; s.nums = 0; s.ink = 0; redraw(); onChange(); } },
+    set(lines) { stop(); s.lines = lines.map((l) => l.slice()); s.nums = s.lines.reduce((n, l) => n + l.length, 0); s.ink = Math.max(0, inkOf(s.lines)); redraw(); },
+    size(w, h) { s.w = w; s.h = h; s.rect = null; redraw(); },
+  };
+}
+return { onLetGo, showArt, fitBox, makePad };
 })();
 // src/game/hockey.js
 __m["src/game/hockey.js"] = (function () {
@@ -6356,6 +6475,7 @@ const { bgm } = __m["src/core/sound.js"];
 const { ask, closeAsk, toast } = __m["src/core/ui.js"];
 const { ICE, simulateIce, iceLine } = __m["src/rules/hockey.js"];
 const { game, leaveGame, reportPeer, sendAgain } = __m["src/game/flow.js"];
+const { onLetGo } = __m["src/game/pad.js"];
 const { t } = __m["src/game/i18n.js"];
 const ink = '#203356', teal = '#00897f', coral = '#e65a40';
 const put = (el, s) => { if (el.textContent !== s) el.textContent = s; };
@@ -6367,11 +6487,12 @@ function hockeyScene(el) {
   const home = () => { leaveGame(); go('title'); };
   act(q('ice-back'), home);
   act(q('ice-home'), async () => {
-    if (game.view.phase === 'done' || await ask(t('quitAsk'), { ok: t('quitOk'), cancel: t('quitNo') })) home();
+    if (!game.view || game.view.phase === 'done' || await ask(t('quitAsk'), { ok: t('quitOk'), cancel: t('quitNo') })) home();
   });
   act(q('ice-report'), async () => {
     if (!await ask(t('iceReport'), { ok: t('reportOk'), cancel: t('cancel'), danger: true })) return;
-    if (await reportPeer()) go('title', { msg: 'reportDone' }); else toast(t('reportFail'));
+    const told = await reportPeer();
+    if (told) go('title', { msg: told }); else toast(t('reportFail'));
   });
   act(again, sendAgain);
   act(swap, () => game.s.swap(game.room.lobby));
@@ -6403,6 +6524,7 @@ function hockeyScene(el) {
     }
   });
   paper.addEventListener('lostpointercapture', e => { if (drag?.id === e.pointerId) drag = null; });
+  onLetGo(() => { drag = null; });   // 隠れた・向きが変わった：引きかけの線をやめる
   function stroke(x, y, a, b, color, width) {
     c.beginPath(); c.moveTo(x, y); c.lineTo(a, b); c.lineWidth = width; c.strokeStyle = color; c.stroke();
   }
@@ -6652,93 +6774,6 @@ function waitScene(el) {
 }
 return { waitScene };
 })();
-// src/game/pad.js
-__m["src/game/pad.js"] = (function () {
-const { RULE, inkOf } = __m["src/rules/match.js"];
-const { PEN } = __m["src/data/game.js"];
-const { fitCanvas } = __m["src/core/screen.js"];
-function pen(cx, c) {
-  cx.strokeStyle = PEN.colors[c] || PEN.colors[0];
-  cx.lineWidth = c === RULE.colors - 1 ? PEN.eraser : PEN.width;
-  cx.lineCap = 'round'; cx.lineJoin = 'round';
-}
-function showArt(cv, lines, w, h) {
-  const k = fitCanvas(cv, w, h) * (w / RULE.W);
-  const cx = cv.getContext('2d');
-  cx.setTransform(1, 0, 0, 1, 0, 0);
-  cx.clearRect(0, 0, cv.width, cv.height);
-  cx.setTransform(k, 0, 0, k, 0, 0);
-  for (const l of lines) {
-    pen(cx, l[0]);
-    cx.beginPath();
-    cx.moveTo(l[1], l[2]);
-    for (let i = 1; i < l.length; i += 2) cx.lineTo(l[i], l[i + 1]);
-    cx.stroke();
-  }
-  return k;
-}
-function fitBox(bw, bh) {
-  const w = Math.max(40, Math.floor(Math.min(bw, bh * RULE.W / RULE.H)));
-  return [w, Math.floor(w * RULE.H / RULE.W)];
-}
-function makePad(cv, { onChange = () => {}, onFull = () => {} } = {}) {
-  const s = { lines: [], color: 0, active: null, ink: 0, nums: 0, on: false, w: 80, h: 50, k: 1 };
-  const cx = cv.getContext('2d');
-  const redraw = () => { s.k = showArt(cv, s.lines, s.w, s.h); };
-  const clamp = (v, max) => Math.max(0, Math.min(max, Math.round(v)));
-  const at = (e, r) => [clamp((e.clientX - r.left) / r.width * RULE.W, RULE.W), clamp((e.clientY - r.top) / r.height * RULE.H, RULE.H)];
-  const seg = (c, x0, y0, x1, y1) => {
-    cx.setTransform(s.k, 0, 0, s.k, 0, 0);
-    pen(cx, c);
-    cx.beginPath(); cx.moveTo(x0, y0); cx.lineTo(x1, y1); cx.stroke();
-  };
-  const stop = () => { s.active = null; };
-  cv.addEventListener('pointerdown', (e) => {
-    if (!s.on || s.active !== null || e.button > 0) return;
-    if (s.nums + 3 > RULE.maxNums || s.lines.length >= RULE.maxLines) { onFull(); return; }
-    e.preventDefault();
-    s.rect = cv.getBoundingClientRect();   // 紙の位置は、線1本の間おぼえておく（動くたびに はからない。大きさが変わったら はかりなおす）
-    const [x, y] = at(e, s.rect);
-    s.active = e.pointerId;
-    try { cv.setPointerCapture(e.pointerId); } catch (err) { /* 指がもう はなれた */ }
-    s.lines.push([s.color, x, y]);
-    s.nums += 3; s.ink += RULE.inkLine;
-    seg(s.color, x, y, x, y);
-    onChange();
-  });
-  cv.addEventListener('pointermove', (e) => {
-    if (s.active !== e.pointerId) return;
-    const l = s.lines[s.lines.length - 1];
-    if (!l) return;
-    const r = s.rect || (s.rect = cv.getBoundingClientRect());
-    const evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
-    let moved = false;
-    for (const ev of (evs.length ? evs : [e])) {
-      const [x, y] = at(ev, r), px = l[l.length - 2], py = l[l.length - 1];
-      const d = Math.hypot(x - px, y - py);
-      if (d < PEN.minMove) continue;
-      if (s.nums + 2 > RULE.maxNums) { onFull(); stop(); break; }
-      l.push(x, y); s.nums += 2; s.ink += d; moved = true;
-      seg(l[0], px, py, x, y);
-    }
-    if (moved) onChange();
-  });
-  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(ev, (e) => { if (s.active === e.pointerId) stop(); });
-  return {
-    lines: () => s.lines,
-    ink: () => s.ink,
-    color: () => s.color,
-    setColor(c) { s.color = c; },
-    enable(on) { s.on = !!on; if (!on) stop(); },
-    release: stop,
-    undo() { stop(); if (s.lines.pop()) { s.nums = s.lines.reduce((n, l) => n + l.length, 0); s.ink = Math.max(0, inkOf(s.lines)); redraw(); onChange(); } },
-    clear() { stop(); if (s.lines.length) { s.lines = []; s.nums = 0; s.ink = 0; redraw(); onChange(); } },
-    set(lines) { stop(); s.lines = lines.map((l) => l.slice()); s.nums = s.lines.reduce((n, l) => n + l.length, 0); s.ink = Math.max(0, inkOf(s.lines)); redraw(); },
-    size(w, h) { s.w = w; s.h = h; s.rect = null; redraw(); },
-  };
-}
-return { showArt, fitBox, makePad };
-})();
 // src/game/fuda.js
 __m["src/game/fuda.js"] = (function () {
 const { FUDA } = __m["src/data/game.js"];
@@ -6822,6 +6857,7 @@ const { makeFuda } = __m["src/game/fuda.js"];
 const { fitText, fitPh } = __m["src/game/fit.js"];
 const { game, lockLeft, leadLeft, sendDraw, sendFinal, sendAnswer, sendReveal, leaveGame, reportPeer, demo, holdScene } = __m["src/game/flow.js"];
 const ANS_SHOWN = 32;   // ほかの言語の答え：札に出す長さ（こえた分は「…」。送る字と確かめる字は、打った全部）
+const ANS_WAIT = 2600;   // 答えを送ったあと、返事（○✕）を待つ間。この間は次の答えを送らない（返事が来ればすぐ解ける・来なくても この長さで解ける＝FUDA.waitMs と同じ）
 const ANS_RAW = 60;     // 打った字がこれより長ければ送らない。欄に maxlength はつけない（貼りつけた字の末尾をブラウザが切ると、ちがう答えが当たりになる）
 function playScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
@@ -6892,6 +6928,7 @@ function playScene(el) {
     if (!v || v.phase !== 'play' || !raw.trim() || v.hit || leadLeft() > 0 || game.net !== 'ok') return;
     if (!v.available) { flash('stWait'); return; }
     if (lockLeft() > 0) return;   // 待ちの間：字は残しておく
+    if (performance.now() - (s.askedAt || -1e9) < ANS_WAIT) return;   // 前の答えの返事を待つ間：字は残しておく（次の札に前の ○✕ がつかないように）
     if (raw.length > ANS_RAW) { clearBox(); flash('ansKana'); se('ng'); return; }
     const L = lang(), typed = L === 'ja' ? raw : raw.normalize('NFKC').trim().replace(/\s+/g, ' ');
     const kana = readAnswer(typed, L);   // そろえた字（日本語は かな）
@@ -6900,13 +6937,14 @@ function playScene(el) {
     const key = answerKey(kana, L);
     if (v.said.some((x) => answerKey(x, L) === key)) { flash('ansDup'); return; }
     const sent = L === 'ja' ? kana : typed;   // 送る字（日本語は かな・ほかは打ったまま）
-    sendAnswer(sent);
+    sendAnswer(sent); s.askedAt = performance.now();
     holdScene(fuda.slam([...sent].length > ANS_SHOWN ? `${[...sent].slice(0, ANS_SHOWN - 1).join('')}…` : sent));   // 札をたたきつける（○✕ は、返事が来てから judge で）
   };
   ui.form.addEventListener('submit', (ev) => { ev.preventDefault(); submit(); });
   for (const ev of ['pointerdown', 'mousedown']) ui.send.addEventListener(ev, (e) => e.preventDefault());
   const miss = () => { se('ng'); flash('stLock'); ui.form.classList.remove('ng'); void ui.form.offsetWidth; ui.form.classList.add('ng'); };
   const judge = (v) => {
+    if (v.hit !== s.hit || v.miss !== s.miss) s.askedAt = 0;   // 返事が来た
     if (v.hit && !s.hit) { ui.ans.value = ''; ui.ans.blur(); holdScene(fuda.judge(true)); } else if (v.miss > s.miss) holdScene(fuda.judge(false));
     s.hit = v.hit; s.miss = v.miss;
     const pm = v.peerMiss || 0;
@@ -6922,7 +6960,7 @@ function playScene(el) {
   };
   const newRound = (v) => {
     s.retryRev = game.retryRev; s.round = v.round; s.dirty = false; s.sentAt = -1e9; s.sentOnce = false; s.full = false; s.began = 0;
-    s.hit = v.hit; s.miss = v.miss; s.flashEnd = 0; ui.ans.value = ''; s.ended = false; fuda.clear(); fudaMine.clear();
+    s.hit = v.hit; s.miss = v.miss; s.askedAt = 0; s.flashEnd = 0; ui.ans.value = ''; s.ended = false; fuda.clear(); fudaMine.clear();
     s.solved = v.solved; s.peerMiss = v.peerMiss || 0;
     s.veilEnd = v.available || v.hit || v.miss ? 0 : performance.now() + leadLeft() + STAGE.curtainMs;
     pad.set([]);
@@ -6964,7 +7002,8 @@ function playScene(el) {
     const my = ++s.asking;
     ask(t('reportAsk'), { ok: t('reportOk'), cancel: t('cancel'), danger: true }).then(async (yes) => {
       if (my !== s.asking || !yes) return;
-      if (await reportPeer()) go('title', { msg: 'reportDone' }); else toast(t('reportFail'), 2600);
+      const told = await reportPeer();
+      if (told) go('title', { msg: told }); else toast(t('reportFail'), 2600);
     });
   }, { anyTime: true });
   return {
@@ -6984,7 +7023,11 @@ function playScene(el) {
     tick() {
       const v = game.view;
       if (!v) return;
-      if (v.phase !== 'play') { if (v.round === s.round && s.rev !== game.rev) { s.rev = game.rev; judge(v); } if (s.round) finish(); return; }
+      if (v.phase !== 'play') {
+        if (v.round === s.round && s.rev !== game.rev) { s.rev = game.rev; judge(v); if (v.hit && put('status', ui.status, t('stHitBoth'))) fitText(ui.status, 0.56); }   // 古い案内（つぎはあなたの番）を残さない
+        if (s.round) finish();
+        return;
+      }
       if (s.rev !== game.rev) { s.rev = game.rev; apply(v); }
       if (s.mineRev !== game.mineRev) {
         s.mineRev = game.mineRev;
@@ -7046,7 +7089,7 @@ function fitCap(c) {
 function resultScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
   const ui = { title: q('title'), dots: q('dots'), pair: q('res-pair'), note: q('note'), judge: q('judge'), next: q('advance'), cont: q('continue'), end: q('end'), again: q('again'), report: q('report'), gallery: q('gallery') };
-  const s = { rev: -1, galKey: '', note: '', phase: '', asking: 0, vote: '' };
+  const s = { rev: -1, galKey: '', note: '', phase: '', asking: 0, vote: '', voteAt: 0 };
   const titleOf = (v) => {
     if (v.phase === 'result') return t('resSet', v.round);
     if (v.phase === 'judge') return t('resJudge');
@@ -7104,8 +7147,9 @@ function resultScene(el) {
     chip(q('res-peer'), end ? v.peerAgain : v.peerReady, end && v.peerSwap, end && v.peerGone);
     q('exit').hidden = end; q('home').hidden = !end;
     ui.judge.hidden = v.phase !== 'judge';
-    if (v.phase !== 'judge' || !v.ready) s.vote = '';
-    for (const k of ['star', 'skip']) { const b = q(k); b.disabled = !!v.ready; b.classList.toggle('picked', !!v.ready && s.vote === k); }
+    const voting = v.phase === 'judge' && !v.ready && !!s.vote && performance.now() - s.voteAt < 3000;
+    if (v.phase !== 'judge' || (!v.ready && !voting)) s.vote = '';
+    for (const k of ['star', 'skip']) { const b = q(k); b.disabled = !!v.ready || voting; b.classList.toggle('picked', (!!v.ready || voting) && s.vote === k); }
     ui.cont.hidden = !one;
     ui.next.textContent = t(v.ready ? 'cancelNext' : 'resNext');
     ui.next.classList.toggle('big', !v.ready);
@@ -7141,8 +7185,9 @@ function resultScene(el) {
     const yes = await ask(t(game.view.solo ? 'quitSolo' : 'quitAsk'), { ok: t('quitOk'), cancel: t('quitNo') });
     if (my === s.asking && yes) { leaveGame(); go('title'); }
   });
-  act(q('star'), () => { s.vote = 'star'; sendVote(true); se('star'); });
-  act(q('skip'), () => { s.vote = 'skip'; sendVote(false); });
+  const pick = (k) => { if (s.vote || !game.view || game.view.ready) return false; s.vote = k; s.voteAt = performance.now(); s.rev = -1; sendVote(k === 'star'); return true; };
+  act(q('star'), () => { if (pick('star')) se('star'); });
+  act(q('skip'), () => { pick('skip'); });
   act(q('swap'), () => game.s.swap(game.room.lobby));
   act(q('again'), () => sendAgain());
   act(q('home'), () => { leaveGame(); go('title'); });
@@ -7150,7 +7195,8 @@ function resultScene(el) {
     const my = ++s.asking;
     ask(t('reportAsk'), { ok: t('reportOk'), cancel: t('cancel'), danger: true }).then(async (yes) => {
       if (my !== s.asking || !yes) return;
-      if (await reportPeer()) go('title', { msg: 'reportDone' }); else toast(t('reportFail'), 2600);
+      const told = await reportPeer();
+      if (told) go('title', { msg: told }); else toast(t('reportFail'), 2600);
     });
   }, { anyTime: true });
   onResize(() => { if (!el.hidden) { show(); fitText(ui.note, 0.76); } });
@@ -7165,6 +7211,7 @@ function resultScene(el) {
     },
     leave() { closeAsk(); s.asking++; },
     tick() {
+      if (s.vote && game.view && !game.view.ready && performance.now() - s.voteAt >= 3000) { s.voteAt = 0; s.rev = -1; }   // 返事が来なかった：もう一度えらべる
       if (s.rev !== game.rev) { s.rev = game.rev; show(); } else note();
     },
   };
@@ -7219,7 +7266,7 @@ const { CODE_LEN, cleanCode, validCode } = __m["src/rules/code.js"];
 const { initLang, t, lang } = __m["src/game/i18n.js"];
 const { fitText, fitPh } = __m["src/game/fit.js"];
 const { onResize } = __m["src/core/screen.js"];
-const { game, startSolo, hostRoom, enterRoom, savedRoom, leaveGame } = __m["src/game/flow.js"];
+const { game, startSolo, hostRoom, enterRoom, savedRoom, leaveGame, cancelEnter } = __m["src/game/flow.js"];
 const { hockeyScene } = __m["src/game/hockey.js"];
 const { waitScene } = __m["src/game/wait.js"];
 const { playScene } = __m["src/game/play.js"];
@@ -7255,16 +7302,16 @@ function setupGame() {
     say(busyKey);
     const err = await job();
     if (n === st.job) say(err);
+    showResume();
   };
+  const showResume = () => { const code = savedRoom(); resume.hidden = !code; if (code) resume.textContent = t('resume', code); };
   addScene('title', {
     el: $('sc-title'),
     enter(p) {
       if (game.s) leaveGame();   // ホームに来たら試合は終わり（ボタンからは、先に leaveGame している）
       say(p.msg || '');
       fitTitle();
-      const code = savedRoom();
-      resume.hidden = !code;
-      resume.textContent = t('resume', code);
+      showResume();
       const invite = st.invite; st.invite = '';
       if (invite) {
         input.value = invite;
@@ -7284,10 +7331,10 @@ function setupGame() {
     input.blur();
     return enter(() => enterRoom(code), 'joining');
   });
-  act(resume, () => { const code = savedRoom(); return code ? enter(() => enterRoom(code), 'joining') : null; });
-  act($('b-solo'), () => { st.job++; say(''); startSolo(); });
+  act(resume, () => { const code = savedRoom(); if (!code) { showResume(); return null; } return enter(() => enterRoom(code), 'joining'); });
+  act($('b-solo'), () => { st.job++; say(''); startSolo(); });   // startSolo が、待っている つくる・参加をやめる
   onResize(() => { if (!$('sc-title').hidden) fitTitle(); });
-  act($('b-settings'), () => go('settings'));
+  act($('b-settings'), () => { st.job++; cancelEnter(); say(''); go('settings'); });
   act($('b-howto'), () => { ask(t('howtoText'), { ok: t('close'), cancel: null }); });
   input.maxLength = CODE_LEN;
   addScene('hockey', hockeyScene($('sc-hockey')));

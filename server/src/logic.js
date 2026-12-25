@@ -125,6 +125,21 @@ export function report(room, seat, now) {
   return true;
 }
 
+// 通報の証拠：通報された人（seat）の絵だけ＝いまの絵と、終わったセットの絵。
+// セットが終わった直後は いまの絵＝さいごのセットの絵なので、同じ物を2回入れない。大きすぎるときは古いセットから外して max 文字に入れる
+// （入らないと見張り番が記録を残せない＝ブロックだけになる）
+export function evidence(M, seat, max) {
+  const sets = (M.gallery || []).map((g, k) => ({ word: M.history[k] ? M.history[k].words[seat] : null, lines: g[seat] }));
+  const now = M.art ? M.art[seat] : null, last = sets.length ? sets[sets.length - 1].lines : null;
+  const dup = !!last && !!now && JSON.stringify(last) === JSON.stringify(now);
+  const art = { now: dup ? null : now, word: M.players[seat] ? M.players[seat].word : null, sets };
+  if (dup) art.nowIsLast = true;
+  let cut = 0;
+  while (art.sets.length && JSON.stringify(art).length > max) { art.sets.shift(); cut++; }
+  if (cut) art.cut = cut;   // 外したセットの数（古いほうから）
+  return art;
+}
+
 export const empty = (room) => room.seats.every((s) => !s || !s.on);
 // 試合のとちゅう（見回りがいる間）
 export const midMatch = (room) => !!room.M && ['play', 'result', 'judge', 'hockey'].includes(room.M.phase);

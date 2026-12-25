@@ -54,10 +54,10 @@
 | src/rules/hockey.js | **お絵描きホッケーのきまり**（12/24 #19・GPT）：ICE（数字）・newIce・simulateIce（8ms きざみ・サーバーと両端末が同じ計算。長さは len＝＋・×・Math.sqrt だけ。Math.hypot は使わない＝ブラウザごとに さいごの1けたが ちがう）・scoreIce（得点はサーバーだけが決める）・iceLine（線の形の確かめ）・placeIce（線を置く・0.3秒あける） |
 | src/rules/code.js | 招待コード（5字・makeCode・cleanCode・validCode） |
 | src/game/index.js | ホーム（部屋をつくる・参加・練習・遊び方）と setupGame（場面を足す）・shotSave |
-| src/game/flow.js | 試合の流れ：game（届いた物を1か所に）・startSolo・hostRoom・enterRoom・leaveGame・send〜・場面の切りかえ（route）・demo（?scene= の絵）・debugState |
+| src/game/flow.js | 試合の流れ：game（届いた物を1か所に）・startSolo・hostRoom・enterRoom・leaveGame・send〜・場面の切りかえ（route）・demo（?scene= の絵）・debugState・cancelEnter（ホームからの入り方〔つくる・参加〕は1つだけ。練習・設定・別の参加で、前の頼みをやめる＝おそい返事で場面が飛ばない）・席の合鍵は形を確かめる（こわれていたら作りなおす） |
 | src/game/solo.js | ひとり練習（きまりをこの端末で動かす・相手は見本の絵） |
-| src/game/link.js | 部屋とのつなぎ（WebSocket・つなぎ直し・apiBase・createRoom） |
-| src/game/pad.js | 描く所（makePad：指の追従・通信量の保護）と、絵を描く showArt・fitBox |
+| src/game/link.js | 部屋とのつなぎ（WebSocket・つなぎ直し・apiBase・createRoom）・whyDown（つながらなかったわけ：入口 /v1/health が答えれば errBusy＝部屋が止まっている・答えなければ errNet＝電波）・入るときは部屋の知らせ（room）が10秒来なければあきらめる |
+| src/game/pad.js | 描く所（makePad：指の追従・通信量の保護。消しゴムの線は描いた量に数えない）と、絵を描く showArt・fitBox・onLetGo（隠れた・ほかへ行った・向きが変わったら指をはなす。ホッケーも使う） |
 | src/game/hockey.js | お絵描きホッケーの場面（自分はいつも下・指をはなした線だけ送る・パックは端末で動かす・ゴールに着いたら goal で時計の確かめをたのむ） |
 | src/game/play.js | 対戦の場面（上＝相手の絵と答えの欄・下＝自分の絵・約2秒ごとの送り）。入力中も mobile.css で両方の紙をそのまま表示。キーボードは下の紙に重なる。`?kb=280` でキーボードのふり |。**横にひろい画面（幅900px より広く・横長＝iPad の横）では、相手の絵と自分の紙を左右にならべる**（mobile.css のさいご・答えの欄は絵の上＝キーボードにかくれない）。**幕**：セットのはじめの10秒（data/game.js の STAGE.curtainMs・見た目だけ）は相手の側を赤い幕でかくし、答えの欄も使えない（入り直しで絵がもう届いていたら出さない）。**まちがえた答えは ならべない**（音・絵の上のひとこと・欄のひとゆれだけ＝高さが変わらない。相手のまちがいは下の1行に出る）
 | src/game/fuda.js | **答えの札**（12/25・見た目だけ）：makeFuda → slam（打った答えを相手の絵にたたきつける・場所は左上か右上・かたむきも毎回ちがう・絵の大きさに合わせる）→ judge（返事が来たら、札が着いてから ○〔赤〕か ✕〔青〕をかぶせる。音とひとことはその瞬間）。まちがいの札は少しして落ちる・正解の札はセットの終わりまで・返事が来なければ印なしで落ちる。**相手の答えの札**も同じ部品で自分の紙に出る（play.js の fudaMine・conf＝FUDA_MINE：四すみのどこか・小さめ・紙はゆらさない。字は お題の表にある言葉だけ・ほかは「？？？」＝打った字そのものは届かない。きっかけは view の peerMiss と solved）。○ は札をぐるっと囲む形。数字は data/game.js の FUDA・見た目は game.css の .fuda・音は sounds.js の slam。札を見せている間は flow.js の holdScene で結果へ進むのを待つ（長くても1.6秒。さいごの絵は待たずに送る＝play.js の finish） |
@@ -70,8 +70,8 @@
 | src/game/game.css | 見た目（スケッチブックと文具・色は :root の変数） |
 | server/src/index.js | サーバーの入口（/v1/health・POST /v1/rooms・/v1/rooms/<コード>/ws・ほかはゲームのページ） |
 | server/src/room.js | 部屋（Durable Object）：通信と保存だけ。便りの前にかならず時計を進める・目ざまし（alarm・arm）・保存（save・saveArt＝変わった行だけ） |
-| server/src/logic.js | 部屋のきまり（席・入る・切れる・出る・通報・片づけ） |
-| server/src/guard.js | 見張り番（Durable Object・全体で1つ・SQLite）：通報の記録・ブロック・部屋を作る回数の上限 |
+| server/src/logic.js | 部屋のきまり（席・入る・切れる・出る・通報・片づけ）・evidence（通報の証拠の絵：同じ絵を2回入れない・大きすぎたら古いセットから外して見張り番の上限に入れる） |
+| server/src/guard.js | 見張り番（Durable Object・全体で1つ・SQLite）：通報の記録・ブロック・部屋を作る回数の上限。片づけの目ざまし（1時間ごと）は、期限のある記録が残っている間だけ |
 | server/src/hash.js | 合鍵や IP を、もとにもどせない短い字にする |
 | server/tools/public.mjs・wrangler.toml | ゲームの index.html を server/public に写す・サーバーの設定（kakiate-api） |
 | tools/build.mjs（197） | ビルド |
@@ -107,6 +107,7 @@ title（ホーム）・wait（待合・遊びをえらぶ）・play（お絵描�
 - 便り（JSON）：受ける room・s・art（相手の絵：足した線だけ keep・add・tail／入り直しは full と mine と rev）・artRetry（版ずれ・間隔不足で受けとらなかった＝次はまるごと送りなおす）・gal（作品）・err／送る hello（合鍵と版）・ping・draw（前から変わった分だけ＝base〔版〕・keep・add・tail・約2秒ごと。サーバーは base が自分の版と同じときだけ受けとる）・fin（セットの終わりの絵）・ans（x＝打った字。かなにそろえて送る）・here（いるよ）・button（ローカル操作）・reveal（答えを見る）・next（次へ）・vote・again・leave
 - 招待：待合に QR（中身は link.js の inviteUrl＝`<遊ぶページ>?room=<コード>`）。その住所で開くと、1回だけそのまま部屋に入り、住所から ?room= を外す（index.js）
 - **通報とブロック**：対戦の画面の旗と、結果の「この相手を通報」→ 確かめの窓 → report の便り。サーバーは通報された人の絵だけを見張り番に残し、2人の合鍵のハッシュの組をブロックにして、試合を終える（match.js の walkout＝勝ち負けなし）。通報した人はホームへ・された人には「相手は部屋を出たよ」だけ。ブロックの2人は、どちらの部屋でもいっしょにならない（入ろうとすると「いっぱい」）。通報は90日で消す
+- **部屋が止まっているとき（12/25・連絡板 B5＝Cloudflare の使用料の上限など）**：サーバーの入口は、部屋（Durable Objects）が答えないとき 落ちずに 503。ゲームは「いまは対戦の部屋が使えないみたい。ひとりで練習はできるよ」（errBusy）と出してホームにいる（電波がないときは errNet）。通報の返事 reported は ok（ブロックできたか）つき：できなかったときは reportWeak（「もう同じ部屋にならない」と約束しない）。入るときのブロックの照会は、見張り番が答えなければ通す（止めると、見張り番の不調でだれも入れなくなるため）
 - **部屋を作る回数**：1つの IP から1分に30・1日に300まで（こえると 429 →「部屋をつくりすぎたみたい」）。wrangler.toml の vars ROOMS_PER_MIN・ROOMS_PER_DAY で変えられる
 - 管理の入口：GET /v1/admin/reports（?id= で1件と絵）。ヘッダー Authorization: Bearer <Worker の秘密 ADMIN_KEY>。秘密を入れるまで閉じている（管理ページはまだない）
 - 席の合鍵は設定（opt.seat。「最初から」でも変わらない）。部屋のコードもセーブ（room・15分）→ リロードしても「対戦にもどる」
@@ -151,7 +152,7 @@ title（ホーム）・wait（待合・遊びをえらぶ）・play（お絵描�
 - 確かめの道具は日本語の端末として開く（locale ja-JP）。ほかの言語は `--lang`（shot.py）か URL の `?lang=`
 
 ## 確かめ
-- `npm test`（きまり・部屋・招待コード・ひな形の部品）・`node tools/build.mjs --check`
+- `npm test`（きまり・部屋・招待コード・ひな形の部品・総点検の直し tests/v1-fixes.test.mjs）・`node tools/build.mjs --check`
 - `python3 tools/shot.py --sizes all`・`python3 tools/mash.py 20`・`python3 tools/savecheck.py`・`python3 tools/perf.py`
 - `python3 tools/langlook.py`：9つの言語の見た目（長い言葉・2人の場面・約2分。まだ CI には入れていない）
 - `python3 tools/solocheck.py`：ひとり練習の通し（約1分）
