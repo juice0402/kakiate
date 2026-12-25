@@ -51,6 +51,7 @@ export const ES = {
   errNet: "No pudimos conectar. Revisa tu conexión e inténtalo de nuevo",
   errMoved: "Entraste a la misma sala desde otra pantalla, así que la cerramos aquí",
   errMany: "Parece que creaste demasiadas salas. Espera un poquito e inténtalo de nuevo",
+  koboBack: "Volver al taller",
   errBusy: "Parece que las salas no están disponibles por ahora. ¡Puedes practicar por tu cuenta!",
   errOffline: "En esta página no se puede jugar en pareja, pero puedes practicar a solas",
   waitTitle: "¡Invita a alguien!",

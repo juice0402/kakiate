@@ -48,6 +48,7 @@
   "errNet": "Não deu pra conectar. Que tal conferir a conexão e tentar de novo?",
   "errMoved": "Você entrou na mesma sala em outra tela, então ela fechou por aqui",
   "errMany": "Parece que você criou salas demais. Espere um pouquinho e tente de novo",
+  "koboBack": "Voltar à Oficina",
   "errBusy": "As salas estão fora do ar por enquanto. Mas dá pra treinar sozinho!",
   "errOffline": "Nesta página não dá pra jogar em dupla. Que tal treinar a sós?",
   "waitTitle": "Chame alguém pra jogar!",

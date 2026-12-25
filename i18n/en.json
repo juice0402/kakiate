@@ -48,6 +48,7 @@
   "errNet": "Couldn't connect. Check your connection and try again.",
   "errMoved": "You joined this room on another screen, so we closed it here.",
   "errMany": "Looks like you've made too many rooms. Give it a moment and try again.",
+  "koboBack": "Back to Game Workshop",
   "errBusy": "Rooms are down for now. You can still practice on your own!",
   "errOffline": "You can't play together on this page, but you can practice solo!",
   "waitTitle": "Invite a friend",
