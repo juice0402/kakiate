@@ -6984,6 +6984,7 @@ const { fitText, fitPh } = __m["src/game/fit.js"];
 const { game, lockLeft, leadLeft, sendDraw, sendFinal, sendAnswer, sendReveal, leaveGame, reportPeer, demo, holdScene } = __m["src/game/flow.js"];
 const { lift, drop, calm } = __m["src/game/kb.js"];
 const ANS_SHOWN = 32;   // ほかの言語の答え：札に出す長さ（こえた分は「…」。送る字と確かめる字は、打った全部）
+const APPLE = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) || /[?&]apple=1/.test(location.search);
 const ANS_WAIT = 2600;   // 答えを送ったあと、返事（○✕）を待つ間。この間は次の答えを送らない（返事が来ればすぐ解ける・来なくても この長さで解ける＝FUDA.waitMs と同じ。そのあとに来た返事は judge が送った順にむすびつける）
 const ANS_RAW = 60;     // 打った字がこれより長ければ送らない。欄に maxlength はつけない（貼りつけた字の末尾をブラウザが切ると、ちがう答えが当たりになる）
 function playScene(el) {
@@ -7050,7 +7051,12 @@ function playScene(el) {
   onResize(size);
   if (window.ResizeObserver) { const ro = new ResizeObserver(size); ro.observe(ui.boxMine); ro.observe(ui.boxOther); }
   const flash = (key) => { s.flash = t(key); s.flashEnd = performance.now() + 1600; };
-  const clearBox = () => { if (s.composing) { ui.ans.blur(); ui.ans.value = ''; ui.ans.focus(); } else ui.ans.value = ''; };
+  const clearBox = () => {
+    if (!s.composing) { ui.ans.value = ''; return; }
+    if (!APPLE) { ui.ans.blur(); ui.ans.value = ''; ui.ans.focus(); return; }
+    const old = ui.ans.value; ui.ans.value = ''; s.composing = false;
+    setTimeout(() => { if (ui.ans.value && ui.ans.value === old) ui.ans.value = ''; }, 0);
+  };
   const submit = () => {
     const v = game.view, raw = ui.ans.value;
     if (!v || v.phase !== 'play' || !raw.trim() || v.hit || leadLeft() > 0 || game.net !== 'ok') return;

@@ -18,6 +18,8 @@ import { game, lockLeft, leadLeft, sendDraw, sendFinal, sendAnswer, sendReveal, 
 import { lift, drop, calm } from './kb.js';
 
 const ANS_SHOWN = 32;   // ほかの言語の答え：札に出す長さ（こえた分は「…」。送る字と確かめる字は、打った全部）
+// iPhone・iPad（iPad は Mac と名のることがある → 指でさわれる Mac も入れる）。?apple=1 は確かめ用
+const APPLE = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) || /[?&]apple=1/.test(location.search);
 const ANS_WAIT = 2600;   // 答えを送ったあと、返事（○✕）を待つ間。この間は次の答えを送らない（返事が来ればすぐ解ける・来なくても この長さで解ける＝FUDA.waitMs と同じ。そのあとに来た返事は judge が送った順にむすびつける）
 const ANS_RAW = 60;     // 打った字がこれより長ければ送らない。欄に maxlength はつけない（貼りつけた字の末尾をブラウザが切ると、ちがう答えが当たりになる）
 
@@ -102,7 +104,14 @@ export function playScene(el) {
   // 答える：かなにそろえて送る（変換しないままでよい）。かなでない字・もう答えた言葉は送らずに知らせる
   const flash = (key) => { s.flash = t(key); s.flashEnd = performance.now() + 1600; };
   // 欄を空にする。変換のとちゅうなら、いちど欄から出て入りなおす（とちゅうの字がキーボードに残らないように）
-  const clearBox = () => { if (s.composing) { ui.ans.blur(); ui.ans.value = ''; ui.ans.focus(); } else ui.ans.value = ''; };
+  // iPhone・iPad は出入りしない：出て入りなおすと、キーボードは出たままなのに 字が欄に入らなくなる（続けて答えられない）。
+  // 空にするだけで変換は終わる。おくれて確定の字が入ってきたら、それも消す（次に打った字は消さない）
+  const clearBox = () => {
+    if (!s.composing) { ui.ans.value = ''; return; }
+    if (!APPLE) { ui.ans.blur(); ui.ans.value = ''; ui.ans.focus(); return; }
+    const old = ui.ans.value; ui.ans.value = ''; s.composing = false;
+    setTimeout(() => { if (ui.ans.value && ui.ans.value === old) ui.ans.value = ''; }, 0);
+  };
   const submit = () => {
     const v = game.view, raw = ui.ans.value;
     if (!v || v.phase !== 'play' || !raw.trim() || v.hit || leadLeft() > 0 || game.net !== 'ok') return;
