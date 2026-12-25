@@ -123,8 +123,9 @@ export function enterRoom(code) {
       const was = game.s; game.s = null;
       reset('', '');
       // 部屋のコードを消すのは、その部屋がもう使えないときだけ。消さない：席をゆずっただけ（同じブラウザのもう1つの画面が使っている）・
-      // 1回も入れなかった部屋が、もどれる部屋とは別・電波でつながらなかっただけ
-      if (err !== 'errMoved' && !(first && (err === 'errNet' || data.room !== code))) forget();
+      // 電波でつながらなかっただけ（入る前でも、試合のとちゅうで つなぎ直しをあきらめたときでも。部屋はまだあるかもしれない → 15分は「対戦にもどる」）・
+      // 1回も入れなかった部屋が、もどれる部屋とは別
+      if (err !== 'errMoved' && err !== 'errNet' && !(first && data.room !== code)) forget();
       if (first) { first = false; if (err === 'errNet') whyDown().then(done); else done(err); } else if (was) go('title', { msg: err });   // 1回も入れなかった：電波か、部屋が止まっているかを見分ける
     });
     const room = cb.room;
@@ -174,13 +175,14 @@ export function demo(scene) {
 
 // 相手を通報する：届いたら試合を出てホームへ（ホームに出す字の名前 reportDone か reportWeak を返す）。届かなければ何もしない（''）
 // reportWeak＝部屋は出られたが、サーバーがブロックを記録できなかった（「もう同じ部屋にならない」と約束しない）
+// reportBlock＝ブロックはできたが、通報の記録（絵）は残らなかった（「通報したよ」と言わない）
 export async function reportPeer() {
   const s = game.s;
   if (!s || game.kind !== 'net' || game.net !== 'ok') return '';
   const how = await s.report();
   if (!how) return '';
   if (game.s === s) { game.s = null; reset('', ''); forget(); }   // つなぎは、返事が来た時にもう閉じている
-  return how === 'weak' ? 'reportWeak' : 'reportDone';
+  return how === 'weak' ? 'reportWeak' : how === 'block' ? 'reportBlock' : 'reportDone';
 }
 
 export const sendDraw = (lines) => (game.s ? game.s.draw(lines) : false);

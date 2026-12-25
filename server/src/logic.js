@@ -134,9 +134,8 @@ export function evidence(M, seat, max) {
   const dup = !!last && !!now && JSON.stringify(last) === JSON.stringify(now);
   const art = { now: dup ? null : now, word: M.players[seat] ? M.players[seat].word : null, sets };
   if (dup) art.nowIsLast = true;
-  let cut = 0;
-  while (art.sets.length && JSON.stringify(art).length > max) { art.sets.shift(); cut++; }
-  if (cut) art.cut = cut;   // 外したセットの数（古いほうから）
+  // 外したセットの数 cut（古いほうから）も入れた形で長さをはかる（あとから足すと、ぎりぎりで上限をこえる）
+  while (art.sets.length && JSON.stringify(art).length > max) { art.sets.shift(); art.cut = (art.cut || 0) + 1; }
   return art;
 }
 

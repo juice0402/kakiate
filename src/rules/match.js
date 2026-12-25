@@ -311,5 +311,5 @@ export function view(M, i, t, lang) {
     artRev: p.rev || 0, hit: !!p.hit, sent: !!p.first, available: !!q.first, solved: !!q.hit,
     hint: M.phase === 'play' && M.hint && !p.hit && q.first ? hintOf(q.word, M.hint, lang) : null, gotStar: M.phase === 'done' && !!M.voted[1 - i],
     reveal: !!M.reveal?.[i], peerReveal: !!M.reveal?.[1-i],
-    history: M.history, loser: M.loser, ready: !!M.ready[i], peerReady: !!M.ready[1 - i], again: !!M.again[i], peerAgain: !!M.again[1 - i], peerGone: !!M.gone[1 - i] };
+    history: M.history, loser: M.loser, ready: !!M.ready[i], myStar: !!M.voted[i], peerReady: !!M.ready[1 - i], again: !!M.again[i], peerAgain: !!M.again[1 - i], peerGone: !!M.gone[1 - i] };
 }

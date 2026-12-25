@@ -2051,6 +2051,7 @@ const JA = {
   reportAsk: 'この相手を通報する？\n\n・この対戦はここで終わるよ\n・この相手とは、もう同じ部屋にならないよ\n・相手が描いた絵が運営に送られるよ',
   reportOk: '通報する',
   reportDone: '通報したよ。この相手とは、もう同じ部屋にならないよ',
+  reportBlock: '部屋を出たよ。この相手とは、もう同じ部屋にならないよ',
   reportWeak: '部屋を出たよ。通報はうまく届かなかったみたい',
   reportFail: 'つながっていなくて通報できなかったよ。もう一度ためしてね',
   home: 'ホーム',
@@ -5948,7 +5949,7 @@ function view(M, i, t, lang) {
     artRev: p.rev || 0, hit: !!p.hit, sent: !!p.first, available: !!q.first, solved: !!q.hit,
     hint: M.phase === 'play' && M.hint && !p.hit && q.first ? hintOf(q.word, M.hint, lang) : null, gotStar: M.phase === 'done' && !!M.voted[1 - i],
     reveal: !!M.reveal?.[i], peerReveal: !!M.reveal?.[1-i],
-    history: M.history, loser: M.loser, ready: !!M.ready[i], peerReady: !!M.ready[1 - i], again: !!M.again[i], peerAgain: !!M.again[1 - i], peerGone: !!M.gone[1 - i] };
+    history: M.history, loser: M.loser, ready: !!M.ready[i], myStar: !!M.voted[i], peerReady: !!M.ready[1 - i], again: !!M.again[i], peerAgain: !!M.again[1 - i], peerGone: !!M.gone[1 - i] };
 }
 return { MATCH_V, RULE, shuffle, inkOf, newMatch, beginGame, dealWords, startRound, finishRound, reveal, advance, tick, nextWake, setOnline, draw, finalArt, answer, vote, again, forfeit, walkout, view };
 })();
@@ -6122,7 +6123,7 @@ function makeLink(code, key, cb, lang) {
     if (!apiBase()) { setTimeout(() => fail('net'), 0); return; }
     let ws;
     try { ws = new WebSocket(url); } catch (e) { lost(); return; }
-    st.ws = ws; st.last = now();
+    st.ws = ws; st.last = now(); st.openAt = now(); st.gotRoom = false;
     ws.onopen = () => { st.last = now(); tx({ t: 'hello', key, ver: NET.ver, lang }); };
     ws.onmessage = (e) => {
       if (ws !== st.ws || typeof e.data !== 'string') return;
@@ -6139,9 +6140,9 @@ function makeLink(code, key, cb, lang) {
     if (!m || typeof m.t !== 'string') return;
     if (m.t === 'pong') { transit = Math.max(0, Math.min(150, (now() - st.pinged) / 2)); return; }
     if (m.t === 'err') { fail(m.err); return; }
-    if (m.t === 'reported') { if (st.told) st.told(m.ok === false ? 'weak' : 'done'); return; }   // ok:false＝部屋は出られたが、ブロックの記録ができなかった
+    if (m.t === 'reported') { if (st.told) st.told(m.ok === false ? 'weak' : m.saved === false ? 'block' : 'done'); return; }
     if (m.t === 'room') {
-      st.ever = true; st.tries = 0;
+      st.ever = true; st.tries = 0; st.gotRoom = true;
       if (st.downAt) { st.downAt = 0; }
       cb.net('ok'); cb.room(m);
       return;
@@ -6190,6 +6191,7 @@ function makeLink(code, key, cb, lang) {
     if (!st.ever && now() - born > 10000) { fail('net'); return; }
     if (!st.ws) return;
     const t = now();
+    if (!st.gotRoom && t - st.openAt > 10000) { lost(); return; }
     if (t - st.last > NET.deadMs) { lost(); return; }
     if (isOpen() && t - st.pinged >= NET.pingMs) { st.pinged = t; tx({ t: 'ping' }); }
   }, 1000);
@@ -6326,7 +6328,7 @@ function enterRoom(code) {
     const cb = callbacks((err) => {
       const was = game.s; game.s = null;
       reset('', '');
-      if (err !== 'errMoved' && !(first && (err === 'errNet' || data.room !== code))) forget();
+      if (err !== 'errMoved' && err !== 'errNet' && !(first && data.room !== code)) forget();
       if (first) { first = false; if (err === 'errNet') whyDown().then(done); else done(err); } else if (was) go('title', { msg: err });   // 1回も入れなかった：電波か、部屋が止まっているかを見分ける
     });
     const room = cb.room;
@@ -6373,7 +6375,7 @@ async function reportPeer() {
   const how = await s.report();
   if (!how) return '';
   if (game.s === s) { game.s = null; reset('', ''); forget(); }   // つなぎは、返事が来た時にもう閉じている
-  return how === 'weak' ? 'reportWeak' : 'reportDone';
+  return how === 'weak' ? 'reportWeak' : how === 'block' ? 'reportBlock' : 'reportDone';
 }
 const sendDraw = (lines) => (game.s ? game.s.draw(lines) : false);
 const sendFinal = (lines) => { if (game.s && !game.demo) game.s.final(lines); };
@@ -6873,13 +6875,13 @@ const { makeFuda } = __m["src/game/fuda.js"];
 const { fitText, fitPh } = __m["src/game/fit.js"];
 const { game, lockLeft, leadLeft, sendDraw, sendFinal, sendAnswer, sendReveal, leaveGame, reportPeer, demo, holdScene } = __m["src/game/flow.js"];
 const ANS_SHOWN = 32;   // ほかの言語の答え：札に出す長さ（こえた分は「…」。送る字と確かめる字は、打った全部）
-const ANS_WAIT = 2600;   // 答えを送ったあと、返事（○✕）を待つ間。この間は次の答えを送らない（返事が来ればすぐ解ける・来なくても この長さで解ける＝FUDA.waitMs と同じ）
+const ANS_WAIT = 2600;   // 答えを送ったあと、返事（○✕）を待つ間。この間は次の答えを送らない（返事が来ればすぐ解ける・来なくても この長さで解ける＝FUDA.waitMs と同じ。そのあとに来た返事は judge が送った順にむすびつける）
 const ANS_RAW = 60;     // 打った字がこれより長ければ送らない。欄に maxlength はつけない（貼りつけた字の末尾をブラウザが切ると、ちがう答えが当たりになる）
 function playScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
   const ui = { set: q('set'), reveal: q('reveal'), topic: q('topic'), status: q('status'), hint: q('hint'),
     ready: q('ready'), report: q('report'), tools: q('tools'), form: q('answer'), ans: q('ans'), send: q('send'), curtain: q('curtain'), count: q('count'), other: q('other'), boxMine: el.querySelector('[data-box="mine"]'), boxOther: el.querySelector('[data-box="other"]') };
-  const s = { rev: -1, peerRev: -1, mineRev: -1, round: 0, dirty: false, sentAt: -1e9, sentOnce: false, ow: 80, oh: 50, txt: {}, full: false, asking: 0, began: 0, net: 'ok',
+  const s = { q: [], rev: -1, peerRev: -1, mineRev: -1, round: 0, dirty: false, sentAt: -1e9, sentOnce: false, ow: 80, oh: 50, txt: {}, full: false, asking: 0, began: 0, net: 'ok',
     hit: false, miss: 0, veilEnd: 0, veil: null, flash: '', flashEnd: 0, focus: false, composing: false, baseH: 0, kbTimer: 0, blurTimer: 0 };
   const vv = window.visualViewport;
   const fakeKb = Number(new URLSearchParams(location.search).get('kb')) || 0;   // 確かめ用：キーボードの高さのふり（?kb=280）
@@ -6944,7 +6946,7 @@ function playScene(el) {
     if (!v || v.phase !== 'play' || !raw.trim() || v.hit || leadLeft() > 0 || game.net !== 'ok') return;
     if (!v.available) { flash('stWait'); return; }
     if (lockLeft() > 0) return;   // 待ちの間：字は残しておく
-    if (performance.now() - (s.askedAt || -1e9) < ANS_WAIT) return;   // 前の答えの返事を待つ間：字は残しておく（次の札に前の ○✕ がつかないように）
+    if (s.q.length && performance.now() - s.q[s.q.length - 1].at < ANS_WAIT) return;   // 前の答えの返事を待つ間：字は残しておく
     if (raw.length > ANS_RAW) { clearBox(); flash('ansKana'); se('ng'); return; }
     const L = lang(), typed = L === 'ja' ? raw : raw.normalize('NFKC').trim().replace(/\s+/g, ' ');
     const kana = readAnswer(typed, L);   // そろえた字（日本語は かな）
@@ -6953,15 +6955,27 @@ function playScene(el) {
     const key = answerKey(kana, L);
     if (v.said.some((x) => answerKey(x, L) === key)) { flash('ansDup'); return; }
     const sent = L === 'ja' ? kana : typed;   // 送る字（日本語は かな・ほかは打ったまま）
-    sendAnswer(sent); s.askedAt = performance.now();
-    holdScene(fuda.slam([...sent].length > ANS_SHOWN ? `${[...sent].slice(0, ANS_SHOWN - 1).join('')}…` : sent));   // 札をたたきつける（○✕ は、返事が来てから judge で）
+    const shown = [...sent].length > ANS_SHOWN ? `${[...sent].slice(0, ANS_SHOWN - 1).join('')}…` : sent;
+    s.q.push({ key, shown, at: performance.now() });   // 返事待ちの列（返事は送った順に来る → judge でむすびつける）
+    sendAnswer(sent);
+    holdScene(fuda.slam(shown));   // 札をたたきつける（○✕ は、返事が来てから judge で）
   };
   ui.form.addEventListener('submit', (ev) => { ev.preventDefault(); submit(); });
   for (const ev of ['pointerdown', 'mousedown']) ui.send.addEventListener(ev, (e) => e.preventDefault());
   const miss = () => { se('ng'); flash('stLock'); ui.form.classList.remove('ng'); void ui.form.offsetWidth; ui.form.classList.add('ng'); };
   const judge = (v) => {
-    if (v.hit !== s.hit || v.miss !== s.miss) s.askedAt = 0;   // 返事が来た
-    if (v.hit && !s.hit) { ui.ans.value = ''; ui.ans.blur(); holdScene(fuda.judge(true)); } else if (v.miss > s.miss) holdScene(fuda.judge(false));
+    if (v.miss > s.miss) {   // まちがい：さいごにまちがえた言葉（said の末尾）と同じ答えまでが、返事ずみ
+      const k = v.said.length ? answerKey(v.said[v.said.length - 1], lang()) : '', n = s.q.findIndex((e) => e.key === k);
+      if (n >= 0) s.q.splice(0, n + 1);
+      if (n < 0 || !s.q.length) holdScene(fuda.judge(false)); else miss();   // いま出ている札の返事でなければ、札には印をつけない（音とひとことだけ）
+    }
+    if (v.hit && !s.hit) {   // 当たり：返事待ちの いちばん古い答え。いま出ている札とちがえば、その札を出しなおしてから ○
+      const e = s.q[0], last = s.q[s.q.length - 1];
+      ui.ans.value = ''; ui.ans.blur();
+      if (e && e !== last) fuda.slam(e.shown);
+      holdScene(fuda.judge(true));
+      s.q = [];
+    }
     s.hit = v.hit; s.miss = v.miss;
     const pm = v.peerMiss || 0;
     if (v.solved && !s.solved) { holdScene(fudaMine.slam(wordName(v.word))); holdScene(fudaMine.judge(true)); }
@@ -6976,7 +6990,7 @@ function playScene(el) {
   };
   const newRound = (v) => {
     s.retryRev = game.retryRev; s.round = v.round; s.dirty = false; s.sentAt = -1e9; s.sentOnce = false; s.full = false; s.began = 0;
-    s.hit = v.hit; s.miss = v.miss; s.askedAt = 0; s.flashEnd = 0; ui.ans.value = ''; s.ended = false; fuda.clear(); fudaMine.clear();
+    s.hit = v.hit; s.miss = v.miss; s.q = []; s.flashEnd = 0; ui.ans.value = ''; s.ended = false; fuda.clear(); fudaMine.clear();
     s.solved = v.solved; s.peerMiss = v.peerMiss || 0;
     s.veilEnd = v.available || v.hit || v.miss ? 0 : performance.now() + leadLeft() + STAGE.curtainMs;
     pad.set([]);
@@ -7027,7 +7041,7 @@ function playScene(el) {
     enter(p) {
       if (!game.s && p.fixed) demo('play');
       if (!game.s) { go('title'); return; }
-      s.rev = -1; s.peerRev = -1; s.round = 0; s.txt = {}; ui.ans.value = ''; s.veil = null; s.veilEnd = 0; ui.form.classList.remove('ng'); s.ended = false; fuda.clear(); fudaMine.clear();
+      s.rev = -1; s.peerRev = -1; s.round = 0; s.q = []; s.txt = {}; ui.ans.value = ''; s.veil = null; s.veilEnd = 0; ui.form.classList.remove('ng'); s.ended = false; fuda.clear(); fudaMine.clear();
       s.mineRev = -1;
       pens(); size(); keepAwake(true); bgm('play');
     },
@@ -7165,7 +7179,8 @@ function resultScene(el) {
     ui.judge.hidden = v.phase !== 'judge';
     const voting = v.phase === 'judge' && !v.ready && !!s.vote && performance.now() - s.voteAt < 3000;
     if (v.phase !== 'judge' || (!v.ready && !voting)) s.vote = '';
-    for (const k of ['star', 'skip']) { const b = q(k); b.disabled = !!v.ready || voting; b.classList.toggle('picked', (!!v.ready || voting) && s.vote === k); }
+    const picked = v.ready ? (v.myStar ? 'star' : 'skip') : voting ? s.vote : '';
+    for (const k of ['star', 'skip']) { const b = q(k); b.disabled = !!v.ready || voting || game.net !== 'ok'; b.classList.toggle('picked', picked === k); }
     ui.cont.hidden = !one;
     ui.next.textContent = t(v.ready ? 'cancelNext' : 'resNext');
     ui.next.classList.toggle('big', !v.ready);
@@ -7201,7 +7216,7 @@ function resultScene(el) {
     const yes = await ask(t(game.view.solo ? 'quitSolo' : 'quitAsk'), { ok: t('quitOk'), cancel: t('quitNo') });
     if (my === s.asking && yes) { leaveGame(); go('title'); }
   });
-  const pick = (k) => { if (s.vote || !game.view || game.view.ready) return false; s.vote = k; s.voteAt = performance.now(); s.rev = -1; sendVote(k === 'star'); return true; };
+  const pick = (k) => { if (s.vote || !game.view || game.view.ready || game.net !== 'ok') return false; s.vote = k; s.voteAt = performance.now(); s.rev = -1; sendVote(k === 'star'); return true; };
   act(q('star'), () => { if (pick('star')) se('star'); });
   act(q('skip'), () => { pick('skip'); });
   act(q('swap'), () => game.s.swap(game.room.lobby));

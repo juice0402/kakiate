@@ -97,7 +97,9 @@ export function resultScene(el) {
     // えらんだら、サーバーの返事を待つ間も2つとも押せない（先に届いたほうが決まるので、あとから押したほうの印にならないように）
     const voting = v.phase === 'judge' && !v.ready && !!s.vote && performance.now() - s.voteAt < 3000;
     if (v.phase !== 'judge' || (!v.ready && !voting)) s.vote = '';
-    for (const k of ['star', 'skip']) { const b = q(k); b.disabled = !!v.ready || voting; b.classList.toggle('picked', (!!v.ready || voting) && s.vote === k); }
+    // 決まったあとの印は、サーバーが受けとったほう（myStar）。返事がおそくて えらび直していても、相手に届いた物と同じになる。切れている間は押せない
+    const picked = v.ready ? (v.myStar ? 'star' : 'skip') : voting ? s.vote : '';
+    for (const k of ['star', 'skip']) { const b = q(k); b.disabled = !!v.ready || voting || game.net !== 'ok'; b.classList.toggle('picked', picked === k); }
     ui.cont.hidden = !one;
     ui.next.textContent = t(v.ready ? 'cancelNext' : 'resNext');
     ui.next.classList.toggle('big', !v.ready);
@@ -136,7 +138,7 @@ export function resultScene(el) {
     const yes = await ask(t(game.view.solo ? 'quitSolo' : 'quitAsk'), { ok: t('quitOk'), cancel: t('quitNo') });
     if (my === s.asking && yes) { leaveGame(); go('title'); }
   });
-  const pick = (k) => { if (s.vote || !game.view || game.view.ready) return false; s.vote = k; s.voteAt = performance.now(); s.rev = -1; sendVote(k === 'star'); return true; };
+  const pick = (k) => { if (s.vote || !game.view || game.view.ready || game.net !== 'ok') return false; s.vote = k; s.voteAt = performance.now(); s.rev = -1; sendVote(k === 'star'); return true; };
   act(q('star'), () => { if (pick('star')) se('star'); });
   act(q('skip'), () => { pick('skip'); });
   act(q('swap'), () => game.s.swap(game.room.lobby));

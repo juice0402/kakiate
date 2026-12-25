@@ -94,7 +94,7 @@ export function makeLink(code, key, cb, lang) {
     if (!apiBase()) { setTimeout(() => fail('net'), 0); return; }
     let ws;
     try { ws = new WebSocket(url); } catch (e) { lost(); return; }
-    st.ws = ws; st.last = now();
+    st.ws = ws; st.last = now(); st.openAt = now(); st.gotRoom = false;
     ws.onopen = () => { st.last = now(); tx({ t: 'hello', key, ver: NET.ver, lang }); };
     ws.onmessage = (e) => {
       if (ws !== st.ws || typeof e.data !== 'string') return;
@@ -112,9 +112,10 @@ export function makeLink(code, key, cb, lang) {
     if (!m || typeof m.t !== 'string') return;
     if (m.t === 'pong') { transit = Math.max(0, Math.min(150, (now() - st.pinged) / 2)); return; }
     if (m.t === 'err') { fail(m.err); return; }
-    if (m.t === 'reported') { if (st.told) st.told(m.ok === false ? 'weak' : 'done'); return; }   // ok:false＝部屋は出られたが、ブロックの記録ができなかった
+    // ok:false＝部屋は出られたが、ブロックできなかった（weak）。saved:false＝ブロックはできたが、通報の記録は残らなかった（block：1日の上限など）
+    if (m.t === 'reported') { if (st.told) st.told(m.ok === false ? 'weak' : m.saved === false ? 'block' : 'done'); return; }
     if (m.t === 'room') {
-      st.ever = true; st.tries = 0;
+      st.ever = true; st.tries = 0; st.gotRoom = true;
       if (st.downAt) { st.downAt = 0; }
       cb.net('ok'); cb.room(m);
       return;
@@ -166,6 +167,8 @@ export function makeLink(code, key, cb, lang) {
     if (!st.ever && now() - born > 10000) { fail('net'); return; }
     if (!st.ws) return;
     const t = now();
+    // つなぎ直したあとも同じ：このつなぎで room が10秒来なければ、切れたものとして つなぎ直す（あきらめるまでの時間は lost が数える）
+    if (!st.gotRoom && t - st.openAt > 10000) { lost(); return; }
     if (t - st.last > NET.deadMs) { lost(); return; }
     if (isOpen() && t - st.pinged >= NET.pingMs) { st.pinged = t; tx({ t: 'ping' }); }
   }, 1000);
@@ -190,7 +193,7 @@ export function makeLink(code, key, cb, lang) {
     vote: (star) => tx({ t: 'vote', r: st.round, star: !!star }),
     again: () => tx({ t: 'again' }),
     leave() { tx({ t: 'leave' }); close(); },
-    // 通報：サーバーの返事（reported）を4秒まで待つ。届いたら 'done' か 'weak'（サーバーがこのつなぎを閉じる）・届かなければ ''
+    // 通報：サーバーの返事（reported）を4秒まで待つ。届いたら 'done'・'block'・'weak'（サーバーがこのつなぎを閉じる）・届かなければ ''
     report() {
       return new Promise((resolve) => {
         if (st.told || !tx({ t: 'report' })) { resolve(''); return; }
