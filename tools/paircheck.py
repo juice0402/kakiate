@@ -205,7 +205,7 @@ async def main(webkit, out, base):
         if not await D.locator('#b-resume').is_hidden(): bad.append('通報したあとも「対戦にもどる」が出ている')
         await wait_for(A, "() => { const k = __hina.kaki(); return k.phase === 'done' && k.view.peerGone && k.view.loser === null; }", 4000)
         await A.wait_for_timeout(300)
-        if '通報' in await A.locator('#sc-result .card [data-note]').inner_text(): bad.append('通報された人に通報と伝えている')
+        if '通報' in await A.locator('#sc-result [data-note]').inner_text(): bad.append('通報された人に通報と伝えている')
         if await A.locator('#sc-result [data-report]').is_hidden(): bad.append('結果の画面に通報のボタンがない')
         r = await A.evaluate(CHECK)
         if r['over'] or r['small'] or r['clip']: bad.append(f'結果の画面の見た目 {r}')

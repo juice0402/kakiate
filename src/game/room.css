@@ -1,0 +1,85 @@
+/* 待合（遊びをえらぶ・準備OK）とリザルトの見た目（12/25 の刷新）。mobile.css のあとに読む
+   考え方：いちばん押すボタンは下（親指がとどく所）・出る／通報は上の細い帯・2人の「OK」は同じ形の札で見せる */
+
+/* 上の細い帯：左に「出る／ホーム」・まん中に題・右に通報や部屋のコード */
+.roombar { flex: none; display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; }
+.roombar > .btn { flex: none; padding: 0.25rem 0.7rem; background: #f7f5ff; }
+.roomchip { margin-left: auto; display: flex; align-items: baseline; gap: 0.4rem; padding: 0.2rem 0.6rem; font-size: 0.8125rem; font-weight: 700; color: var(--muted); background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); }
+.roomchip b { font: 800 1.0625rem/1.3 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 0.12em; color: #07575a; -webkit-user-select: text; user-select: text; }
+
+/* 待合 */
+#sc-wait { justify-content: flex-start; }
+#sc-wait .card { margin-top: auto; margin-bottom: auto; gap: 0.7rem; }
+.invite { display: flex; flex-direction: column; gap: 0.6rem; }
+.invite[hidden] { display: none; }
+#sc-wait .qr { width: min(46%, 22vh); }
+.mode-label { margin-bottom: -0.25rem; font-size: 0.875rem; }
+
+/* 遊びの札：絵・名前・ひとこと。えらんでいる札は色と太いふちとチェック */
+.mode-pick { grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.modecard { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.2rem; min-height: 6.75rem; padding: 0.7rem 0.35rem 0.6rem; font: inherit; color: var(--text); background: #fff; border: 2px solid var(--line); border-radius: var(--radius); box-shadow: 0 3px 0 var(--line); cursor: pointer; }
+.modecard svg { width: 2.5rem; height: 2.5rem; fill: none; stroke: var(--line); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.modecard b { font-size: clamp(0.875rem, 3.9vw, 1.0625rem); line-height: 1.3; }
+.modecard span { font-size: 0.75rem; line-height: 1.35; color: var(--muted); word-break: keep-all; overflow-wrap: anywhere; }   /* 「・」の所で折る */
+.modecard:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
+.modecard[aria-pressed="false"] { opacity: 0.72; }
+.modecard[aria-pressed="true"] { background: #bff0e5; border-width: 3px; padding: calc(0.7rem - 1px) calc(0.35rem - 1px) calc(0.6rem - 1px); box-shadow: 0 3px 0 var(--line), inset 0 0 0 2px #fff; }
+.modecard[aria-pressed="true"] span { color: #07575a; font-weight: 700; }
+.modecard[aria-pressed="true"]::after { content: "✓"; position: absolute; right: -0.45rem; top: -0.55rem; width: 1.6rem; height: 1.6rem; display: flex; align-items: center; justify-content: center; font-size: 1rem; font-weight: 900; line-height: 1; color: var(--text); background: var(--yellow); border: 2px solid var(--line); border-radius: 50%; }
+.modecard[aria-pressed="true"]::before { content: none; }   /* mobile.css の、字のチェックは使わない */
+.modecard:disabled { opacity: 0.5; }
+/* 相手が来る前：招待が主役なので、遊びの札は小さく（ひとことはしまう） */
+#sc-wait:not(.paired) .modecard { flex-direction: row; justify-content: center; gap: 0.3rem; min-height: 3rem; padding: 0.3rem 0.2rem; }
+#sc-wait:not(.paired) .modecard svg { flex: none; width: 1.25rem; height: 1.25rem; }
+#sc-wait:not(.paired) .modecard b { font-size: clamp(0.72rem, 3.3vw, 0.9375rem); white-space: nowrap; }
+#sc-wait:not(.paired) .modecard span, #sc-wait:not(.paired) .modecard::after { display: none; }
+
+/* 2人の札（準備OK・次へOK）：左が自分・右が相手 */
+.lobby-pair { gap: 0.5rem; }
+.lobby-pair div { display: flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.5rem 0.25rem; }
+.lobby-pair b.ok { color: #07575a; }
+.lobby-pair div:has(b.ok) { box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px #1fae95; }
+.lobby-pair.mini div { padding: 0.3rem 0.25rem; }
+.lobby-pair.mini span, .lobby-pair.mini b { font-size: 0.875rem; }
+.lobby-pair[hidden] { display: none; }
+#sc-wait [data-lobby-ready]:not(.big) { background: #f7f5ff; }
+
+/* リザルト：上に題と進みぐあい・まん中に作品・下に「OK」とボタン */
+#sc-result { gap: 0.5rem; }
+#sc-result .gallery { align-content: center; }
+.res-title { flex: 1; min-width: 0; text-align: center; }
+.res-title h2 { font-size: 1.25rem; line-height: 1.3; }
+.dots { display: flex; justify-content: center; gap: 0.35rem; margin-top: 0.15rem; }
+.dots i { width: 0.6rem; height: 0.6rem; background: #fff; border: 2px solid var(--line); border-radius: 50%; }
+.dots i.on { background: var(--yellow); }
+.dots[hidden] { display: none; }
+.flagbtn { display: flex; align-items: center; gap: 0.25rem; font-size: 0.8125rem; color: var(--muted); }
+.flagbtn svg { width: 1.125rem; height: 1.125rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.flagbtn[hidden] { display: none; }
+/* 題をまん中に保つ：左右のボタンがないときも、同じ幅をあけておく */
+#sc-result .roombar > .btn { min-width: 4.25rem; justify-content: center; }
+#sc-result .roombar > .btn[hidden] { display: block; visibility: hidden; }
+#sc-result .roombar > [data-exit][hidden], #sc-result .roombar > [data-home][hidden] { display: none; }   /* 左上は、どちらか1つがいつも出ている */
+.gallery.one .galhead { height: 30px; font-size: 1rem; line-height: 30px; font-weight: 800; }
+.gallery.one figcaption { display: none; }
+.res-foot { flex: none; display: flex; flex-direction: column; gap: 0.4rem; padding: 0.55rem 0.7rem 0.75rem; background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); box-shadow: var(--paper-shadow); margin: 0 0.125rem 0.3rem; }
+/* 下の箱は、どの場面でも同じ高さ（ひとこと1行・2人の札・ボタン1段）。場面が変わっても、作品とボタンの場所が動かない */
+.res-foot .note { height: 1.4rem; line-height: 1.4rem; overflow: hidden; text-align: center; font-size: 0.9375rem; }
+.res-foot .row2 { margin-top: 0; }
+.res-foot .row2[hidden] { display: none; }
+.res-foot .row2 .btn { min-height: 3.5rem; font-size: 1.0625rem; }
+#sc-result .res-foot .row2 .btn:not(.big) { flex: 0 0 38%; padding: 0.15rem 0.25rem; font-size: 0.9375rem; line-height: 1.25; background: #f7f5ff; }   /* 2行になっても、段の高さは変わらない */
+#sc-result [data-continue] [data-advance] { flex: 1; font-size: 1.0625rem; }
+#sc-result [data-swap] { white-space: pre-line; }
+.res-foot .btn.picked { box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px #1fae95; opacity: 1; }
+/* 待合の「準備OK ⇄ 取り消す」も、高さは同じ */
+#sc-wait [data-lobby-ready] { min-height: 3.5rem; font-size: 1.125rem; }
+
+@media (max-height: 700px) {
+  #sc-wait .card { gap: 0.45rem; padding-top: 0.9rem; padding-bottom: 0.7rem; }
+  .modecard { min-height: 5.75rem; padding-top: 0.5rem; }
+  .modecard svg { width: 2rem; height: 2rem; }
+  #sc-wait .qr { width: min(40%, 20vh); }
+  .res-foot { gap: 0.3rem; padding: 0.4rem 0.6rem 0.55rem; }
+  .res-foot .row2 .btn, #sc-wait [data-lobby-ready] { min-height: 3rem; }
+}

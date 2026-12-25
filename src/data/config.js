@@ -8,7 +8,7 @@ export const CONFIG = {
   input: ['tap'],            // 使う操作：'tap'（いつも）・'stick'（左下のスティック）・'swipe'
   tapGlow: true,             // タップした所をうすく光らせる
   exit: 'single',            // 出口：'single'（index.html 1つ）・'assets'（index.html＋assets/。3MBをこえそうなとき）
-  css: ['src/core/base.css', 'src/game/game.css', 'src/mobile.css'],   // ビルドがこの順に <style> へ入れる
+  css: ['src/core/base.css', 'src/game/game.css', 'src/mobile.css', 'src/game/room.css'],   // ビルドがこの順に <style> へ入れる
   start: 'title',            // はじめの場面
   maxWidth: 520,             // 縦のゲームの列の幅の上限（iPad・横で まん中に置く）
   offlineMaxHours: 8,        // 留守の間のごほうびの上限（時間）
