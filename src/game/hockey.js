@@ -7,6 +7,7 @@ import { ask, closeAsk, toast } from '../core/ui.js';
 import { ICE, simulateIce, iceLine } from '../rules/hockey.js';
 import { game, leaveGame, reportPeer, sendAgain, demo } from './flow.js';
 import { onLetGo } from './pad.js';
+import { calm } from './kb.js';
 import { t } from './i18n.js';
 
 const ink = '#203356', teal = '#00897f', coral = '#e65a40';
@@ -58,7 +59,8 @@ export function hockeyScene(el) {
     }
   });
   paper.addEventListener('lostpointercapture', e => { if (drag?.id === e.pointerId) drag = null; });
-  onLetGo(() => { drag = null; });   // 隠れた・向きが変わった：引きかけの線をやめる
+  onLetGo(() => { drag = null; });
+  calm(paper);   // リンクの上では iOS のルーペを出さない   // 隠れた・向きが変わった：引きかけの線をやめる
 
   function stroke(x, y, a, b, color, width) {
     c.beginPath(); c.moveTo(x, y); c.lineTo(a, b); c.lineWidth = width; c.strokeStyle = color; c.stroke();

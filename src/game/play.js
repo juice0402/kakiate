@@ -15,6 +15,7 @@ import { makePad, showArt, fitBox } from './pad.js';
 import { makeFuda } from './fuda.js';
 import { fitText, fitPh } from './fit.js';
 import { game, lockLeft, leadLeft, sendDraw, sendFinal, sendAnswer, sendReveal, leaveGame, reportPeer, demo, holdScene } from './flow.js';
+import { lift, drop, calm } from './kb.js';
 
 const ANS_SHOWN = 32;   // ほかの言語の答え：札に出す長さ（こえた分は「…」。送る字と確かめる字は、打った全部）
 const ANS_WAIT = 2600;   // 答えを送ったあと、返事（○✕）を待つ間。この間は次の答えを送らない（返事が来ればすぐ解ける・来なくても この長さで解ける＝FUDA.waitMs と同じ。そのあとに来た返事は judge が送った順にむすびつける）
@@ -58,13 +59,14 @@ export function playScene(el) {
   act(q('clear'), () => pad.clear(), { gap: 0, anyTime: true });
 
   // キーボードが出ているか：答えの欄にいて、見えている高さが ふだんより 120px 以上せまい。出たらすぐ・ひっこんだら少し待ってから切りかえる
+  // 出ている間：答えの欄がキーボードにかくれる分だけ、場面を上へ送る（kb.js の lift。ブラウザまかせにすると、キーボードの高さで ずれ方が変わる）
   const kbShow = (on, h, top) => {
-    if (on) { el.style.setProperty('--kb-h', `${h}px`); el.style.setProperty('--kb-top', `${top}px`); }
+    if (on) { el.style.setProperty('--kb-h', `${h}px`); el.style.setProperty('--kb-top', `${top}px`); lift(el, ui.form, h, top); } else drop(el);
     if (el.classList.contains('typing') !== on) el.classList.toggle('typing', on);
   };
   const fitKb = () => {
     if (!s.focus) s.baseH = innerHeight;
-    const h = fakeKb && s.focus ? innerHeight - fakeKb : vv ? vv.height : innerHeight;
+    const h = fakeKb && s.focus ? Math.min(innerHeight, s.baseH - fakeKb) : vv ? vv.height : innerHeight;   // ふり：はじめの高さから fakeKb ぶんが かくれる（ページの高さごと ちぢむ端末のふりと重ねても、2回ひかない）
     const on = !el.hidden && s.focus && s.baseH - h > 120;
     clearTimeout(s.kbTimer);
     if (on) kbShow(true, h, vv && !fakeKb ? vv.offsetTop : 0);
@@ -78,6 +80,7 @@ export function playScene(el) {
   ui.ans.addEventListener('compositionend', () => { s.composing = false; });
 
   // 札：打った答えを相手の絵にたたきつけ、返事が来たら ○ か ✕ をかぶせる。音とひとこと（miss）は、印がのった瞬間に
+  calm(ui.boxMine); calm(ui.boxOther);   // 紙の上では iOS のルーペを出さない
   const fuda = makeFuda(ui.boxOther, q('fuda'), { onMark: (ok) => { if (ok) se('ok'); else miss(); } });
   // 相手の答えの札：自分の紙（四すみのどこか・小さめ）にたたきつけられる。字は、お題の表にある言葉だけ（ほかは「？？？」＝打った字そのものは届かない）
   const fudaMine = makeFuda(ui.boxMine, q('fuda-mine'), { conf: FUDA_MINE });

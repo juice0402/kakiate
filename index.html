@@ -3,7 +3,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-visual">
 <meta name="theme-color" content="#b6efe6">
 <title>ギスるバトル</title>
 <style>
@@ -6537,6 +6537,46 @@ function makePad(cv, { onChange = () => {}, onFull = () => {} } = {}) {
 }
 return { onLetGo, showArt, fitBox, makePad };
 })();
+// src/game/kb.js
+__m["src/game/kb.js"] = (function () {
+const vv = window.visualViewport;
+const GAP = 8;
+let undoAt = -1e9;
+function topOf(el) {
+  let y = 0;
+  for (let e = el; e; e = e.offsetParent) y += e.offsetTop;
+  return y;
+}
+function lift(scene, box, h, top = 0) {
+  const a = scene.getBoundingClientRect(), b = box.getBoundingClientRect();
+  const bottom = topOf(scene) + (b.bottom - a.top);   // 欄の下のふち（動かす前の場所）
+  const up = Math.max(0, Math.round(bottom + GAP - h));
+  if (top > 0.5 && performance.now() - undoAt > 300) { undoAt = performance.now(); try { window.scrollTo(0, 0); } catch (e) { /* もどせない所 */ } }
+  const y = Math.round(top) - up;
+  const tf = y ? `translateY(${y}px)` : '';
+  if (scene.style.transform !== tf) scene.style.transform = tf;
+  return up;
+}
+function drop(scene) {
+  if (scene.style.transform) scene.style.transform = '';
+  if (vv && vv.offsetTop > 0.5) { try { window.scrollTo(0, 0); } catch (e) { /* もどせない所 */ } }
+}
+function pinField(input, scene, box) {
+  let base = innerHeight, timer = 0, on = false;
+  const fit = () => {
+    if (!on) return;
+    const h = vv ? vv.height : innerHeight;
+    if (base - h > 120) lift(scene, box, h, vv ? vv.offsetTop : 0); else drop(scene);
+  };
+  input.addEventListener('focus', () => { clearTimeout(timer); if (!on) base = innerHeight; on = true; fit(); });
+  input.addEventListener('blur', () => { timer = setTimeout(() => { on = false; drop(scene); }, 250); });
+  if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }
+}
+function calm(el) {
+  el.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+}
+return { lift, drop, pinField, calm };
+})();
 // src/game/hockey.js
 __m["src/game/hockey.js"] = (function () {
 const { go } = __m["src/core/scene.js"];
@@ -6547,6 +6587,7 @@ const { ask, closeAsk, toast } = __m["src/core/ui.js"];
 const { ICE, simulateIce, iceLine } = __m["src/rules/hockey.js"];
 const { game, leaveGame, reportPeer, sendAgain, demo } = __m["src/game/flow.js"];
 const { onLetGo } = __m["src/game/pad.js"];
+const { calm } = __m["src/game/kb.js"];
 const { t } = __m["src/game/i18n.js"];
 const ink = '#203356', teal = '#00897f', coral = '#e65a40';
 const put = (el, s) => { if (el.textContent !== s) el.textContent = s; };
@@ -6595,7 +6636,8 @@ function hockeyScene(el) {
     }
   });
   paper.addEventListener('lostpointercapture', e => { if (drag?.id === e.pointerId) drag = null; });
-  onLetGo(() => { drag = null; });   // 隠れた・向きが変わった：引きかけの線をやめる
+  onLetGo(() => { drag = null; });
+  calm(paper);   // リンクの上では iOS のルーペを出さない   // 隠れた・向きが変わった：引きかけの線をやめる
   function stroke(x, y, a, b, color, width) {
     c.beginPath(); c.moveTo(x, y); c.lineTo(a, b); c.lineWidth = width; c.strokeStyle = color; c.stroke();
   }
@@ -6931,6 +6973,7 @@ const { makePad, showArt, fitBox } = __m["src/game/pad.js"];
 const { makeFuda } = __m["src/game/fuda.js"];
 const { fitText, fitPh } = __m["src/game/fit.js"];
 const { game, lockLeft, leadLeft, sendDraw, sendFinal, sendAnswer, sendReveal, leaveGame, reportPeer, demo, holdScene } = __m["src/game/flow.js"];
+const { lift, drop, calm } = __m["src/game/kb.js"];
 const ANS_SHOWN = 32;   // ほかの言語の答え：札に出す長さ（こえた分は「…」。送る字と確かめる字は、打った全部）
 const ANS_WAIT = 2600;   // 答えを送ったあと、返事（○✕）を待つ間。この間は次の答えを送らない（返事が来ればすぐ解ける・来なくても この長さで解ける＝FUDA.waitMs と同じ。そのあとに来た返事は judge が送った順にむすびつける）
 const ANS_RAW = 60;     // 打った字がこれより長ければ送らない。欄に maxlength はつけない（貼りつけた字の末尾をブラウザが切ると、ちがう答えが当たりになる）
@@ -6965,12 +7008,12 @@ function playScene(el) {
   act(q('undo'), () => pad.undo(), { gap: 0, anyTime: true });
   act(q('clear'), () => pad.clear(), { gap: 0, anyTime: true });
   const kbShow = (on, h, top) => {
-    if (on) { el.style.setProperty('--kb-h', `${h}px`); el.style.setProperty('--kb-top', `${top}px`); }
+    if (on) { el.style.setProperty('--kb-h', `${h}px`); el.style.setProperty('--kb-top', `${top}px`); lift(el, ui.form, h, top); } else drop(el);
     if (el.classList.contains('typing') !== on) el.classList.toggle('typing', on);
   };
   const fitKb = () => {
     if (!s.focus) s.baseH = innerHeight;
-    const h = fakeKb && s.focus ? innerHeight - fakeKb : vv ? vv.height : innerHeight;
+    const h = fakeKb && s.focus ? Math.min(innerHeight, s.baseH - fakeKb) : vv ? vv.height : innerHeight;   // ふり：はじめの高さから fakeKb ぶんが かくれる（ページの高さごと ちぢむ端末のふりと重ねても、2回ひかない）
     const on = !el.hidden && s.focus && s.baseH - h > 120;
     clearTimeout(s.kbTimer);
     if (on) kbShow(true, h, vv && !fakeKb ? vv.offsetTop : 0);
@@ -6982,6 +7025,7 @@ function playScene(el) {
   ui.ans.lang = lang(); ui.ans.removeAttribute('maxlength');   // 答えの欄：キーボードの言語の手がかり。長さは submit で見る（ANS_RAW）
   ui.ans.addEventListener('compositionstart', () => { s.composing = true; });
   ui.ans.addEventListener('compositionend', () => { s.composing = false; });
+  calm(ui.boxMine); calm(ui.boxOther);   // 紙の上では iOS のルーペを出さない
   const fuda = makeFuda(ui.boxOther, q('fuda'), { onMark: (ok) => { if (ok) se('ok'); else miss(); } });
   const fudaMine = makeFuda(ui.boxMine, q('fuda-mine'), { conf: FUDA_MINE });
   const size = () => {
@@ -7361,6 +7405,7 @@ const { waitScene } = __m["src/game/wait.js"];
 const { playScene } = __m["src/game/play.js"];
 const { resultScene } = __m["src/game/result.js"];
 const { settingsScene } = __m["src/game/settings.js"];
+const { pinField } = __m["src/game/kb.js"];
 const $ = (id) => document.getElementById(id);
 function setLogo() {
   const h = document.querySelector('.logo'), box = h.querySelector('[data-logo]'), title = t('title');
@@ -7426,6 +7471,7 @@ function setupGame() {
   act($('b-settings'), () => { st.job++; cancelEnter(); say(''); go('settings'); });
   act($('b-howto'), () => { ask(t('howtoText'), { ok: t('close'), cancel: null }); });
   input.maxLength = CODE_LEN;
+  pinField(input, $('sc-title'), input.parentElement);   // 招待コードを打つ間：欄がキーボードにかくれる分だけ、ホームを上へ送る
   addScene('hockey', hockeyScene($('sc-hockey')));
   addScene('wait', waitScene($('sc-wait')));
   addScene('play', playScene($('sc-play')));
