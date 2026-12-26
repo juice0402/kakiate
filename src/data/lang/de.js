@@ -54,6 +54,7 @@ export const DE = {
   koboBack: "Zur Spielewerkstatt",
   legal: "Nutzung & Datenschutz",
   gameCenter: "Game Center",
+  storeLink: "Auch als App",
   terms: "Nutzungsbedingungen",
   privacy: "Datenschutzerklärung",
   agreeTitle: "Bevor du online spielst",

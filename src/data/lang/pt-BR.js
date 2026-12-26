@@ -54,6 +54,7 @@ export const PT_BR = {
   koboBack: "Voltar à Oficina",
   legal: "Termos e privacidade",
   gameCenter: "Game Center",
+  storeLink: "Tem app também",
   terms: "Termos de Uso",
   privacy: "Política de Privacidade",
   agreeTitle: "Antes de jogar online",

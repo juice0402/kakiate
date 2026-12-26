@@ -54,6 +54,7 @@ export const ZH_HANT = {
   koboBack: "回到遊戲工坊",
   legal: "使用條款與隱私權政策",
   gameCenter: "Game Center",
+  storeLink: "也有 App 版喔",
   terms: "使用條款",
   privacy: "隱私權政策",
   agreeTitle: "開始線上對戰前",
