@@ -154,8 +154,9 @@ PLAY = r"""async () => {
   g.view.available = true; g.view.hit = 0; g.view.lock = 0; g.view.lead = 0;
   g.view.hint = { head: name[0], n: name.length }; await tick();
   L.clip(status, 'ヒントの行'); hs['長いヒント・相手'] = L.box(boxO).h;
-  g.view.hint = null; g.view.solved = 0; g.view.peerTries = m.long.slice(0, 3); await tick();
-  L.clip(hint, '相手の答えの行'); if (!hint.textContent.includes(m.wordName(m.long[2]))) L.say('相手のいちばん新しい答えが出ていない');
+  g.view.hint = null; g.view.solved = 0; g.view.peerSaid = m.long.slice(0, 3).map((w) => m.wordName(w)); await tick();
+  L.clip(hint, '相手の答えの行'); if (!hint.textContent.includes([...m.wordName(m.long[2])].slice(0, 15).join('')))   // 長い字は16字で「…」（play.js の PEER_SHOWN）
+    L.say('相手のいちばん新しい答えが出ていない');
   hs['相手の答え3つ・自分'] = L.box(boxM).h; hs['相手の答え3つ・相手'] = L.box(boxO).h;
   L.same({ a: hs['ふつう・相手'], b: hs['長いヒント・相手'], c: hs['相手の答え3つ・相手'] }, '相手の紙の高さ');
   L.same(Object.fromEntries(Object.entries(hs).filter(([k]) => k.endsWith('自分'))), '自分の紙の高さ');

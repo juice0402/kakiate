@@ -72,3 +72,10 @@ test('星をおくったかは、自分の見え方（myStar）にも出る：�
   assert.equal(view(M, 1, 0).myStar, false);
   assert.equal(view(M, 1, 0).gotStar, true);
 });
+
+test('通報の証拠：通報された人が打った まちがいの字も入る（ないときは項目ごと出さない・長さの上限に入る）', () => {
+  const M = { players: [{ word: 1 }, { word: 2 }], history: [], gallery: [], art: [null, null], log: [['じぶんの'], ['あいての', 'へんなことば']] };
+  assert.deepEqual(evidence(M, 1, 1000).said, ['あいての', 'へんなことば']);
+  assert.equal('said' in evidence({ ...M, log: [['じぶんの'], []] }, 1, 1000), false);
+  assert.equal('said' in evidence({ ...M, log: undefined }, 1, 1000), false);
+});

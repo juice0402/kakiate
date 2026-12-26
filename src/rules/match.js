@@ -5,7 +5,7 @@
 // お題は番号（src/data/words.js の WORDS の順）。線は [色 0〜5, x0, y0, x1, y1, …]（整数・480×300 の中）
 import { newIce, scoreIce, ICE } from './hockey.js';
 import { applyArt } from './art-sync.js';
-import { readAnswer, answerKey, wordOf, isHit, hintOf } from './answer.js';
+import { readAnswer, answerKey, isHit, hintOf } from './answer.js';
 import { WORDS, WORD_LV } from '../data/words.js';
 
 export const MATCH_V = 4;   // 試合の形の版（サーバーに残っている古い形の部屋は閉じる）
@@ -26,7 +26,7 @@ export const RULE = {
   lockMs: 2000,       // そのあとは、まちがえるたびに答えられない間（連打よけ）
   hintLen: 45000,     // 始まってからこの時間で、字の数のヒント
   hintHead: 60000,    // 始まってからこの時間で、最初の字のヒント
-  triesMax: 6, saidMax: 40,   // 相手に見せるまちがいの数・おぼえておく答えの数
+  peerSaidMax: 3, saidMax: 40, logMax: 60,   // 相手に見せるまちがいの数・おぼえておく答えの数・通報の証拠に残す まちがいの数（試合ごと）
   offMs: 20000,       // この間つながらないと放置
 };
 
@@ -100,7 +100,7 @@ export function startRound(M, t, rand) {
   M.reveal = [false, false];
   M.ready = [false, false];
   M.hint = 0;
-  M.players = M.deck.splice(0, 2).map((word) => ({ word, miss: 0, tries: [], said: [], lock: 0, hit: 0, first: 0, sync: 0 }));
+  M.players = M.deck.splice(0, 2).map((word) => ({ word, miss: 0, said: [], lock: 0, hit: 0, first: 0, sync: 0 }));
   M.art = [[], []];
 }
 
@@ -257,7 +257,8 @@ export function answer(M, i, text, t, lang) {
   }
   p.miss++;
   p.said.push(said); if (p.said.length > RULE.saidMax) p.said.shift();
-  p.tries.push(wordOf(said, lang)); if (p.tries.length > RULE.triesMax) p.tries.shift();
+  // 通報の証拠用：試合のあいだに打った まちがいの字（席ごと・新しい logMax こ）。相手に見せるのは view の peerSaid だけ
+  const log = (M.log || (M.log = [[], []]))[i]; log.push(said); if (log.length > RULE.logMax) log.shift();
   if (p.miss > RULE.freeMiss) p.lock = t + RULE.lockMs;
   return 'miss';
 }
@@ -301,14 +302,14 @@ export function walkout(M, i, t) {
   if (M.phase !== 'done') { M.phase = 'done'; M.end = t; }
 }
 
-// 席 i の人に見せる形（相手のお題は、セットが終わるまで出さない。相手のまちがいは、お題の表にある言葉の番号だけ＝打った字は相手へ行かない）
+// 席 i の人に見せる形（相手のお題は、セットが終わるまで出さない。相手のまちがいは、打った字〔そろえた形〕を新しい peerSaidMax こだけ＝12/26 しょーくん「惜しい！とか全然違うよ〜とかのコミュニケーションが取りたい」。通報の証拠には M.log）
 export function view(M, i, t, lang) {
   const swap = M.swap ? { swap: M.swap[i], peerSwap: M.swap[1 - i] } : {};
   if (M.ice) return { phase: M.phase, g: M.g || 1, i, round: 0, ice: M.ice, now: t, loser: M.loser,
     again: M.again[i], peerAgain: M.again[1 - i], peerGone: M.gone[1 - i], ...swap };
   const p = M.players[i] || {}, q = M.players[1 - i] || {};
   return { ...swap, phase: M.phase, g: M.g || 1, i, round: M.round, lead: Math.max(0, M.begin - t),
-    word: p.word, miss: p.miss || 0, said: p.said || [], peerTries: q.tries || [], peerMiss: q.miss || 0, lock: Math.max(0, (p.lock || 0) - t),
+    word: p.word, miss: p.miss || 0, said: p.said || [], peerSaid: (q.said || []).slice(-RULE.peerSaidMax), peerMiss: q.miss || 0, lock: Math.max(0, (p.lock || 0) - t),
     artRev: p.rev || 0, hit: !!p.hit, sent: !!p.first, available: !!q.first, solved: !!q.hit,
     hint: M.phase === 'play' && M.hint && !p.hit && q.first ? hintOf(q.word, M.hint, lang) : null, gotStar: M.phase === 'done' && !!M.voted[1 - i],
     reveal: !!M.reveal?.[i], peerReveal: !!M.reveal?.[1-i],
