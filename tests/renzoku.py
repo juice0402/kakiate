@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""続けて答える確かめ：変換のとちゅうで「答える」を押しても、さいごは答えの欄にいる（iPhone・iPad のふり ?apple=1 は、見えない足場の欄へ移ってもどる）・欄が空になる・すぐ次が打てる
+"""続けて答える確かめ：変換のとちゅうで「答える」を押しても、さいごは答えの欄にいる・欄が空になる・すぐ次が打てる
+iPhone・iPad のふり（?apple=1）は、もう1つの答えの欄へ移って そちらを使いつづける（見えている欄はいつも1つ・data-ans がついているほう）
 使い方:  python3 tests/renzoku.py        （CI には入っていない。本物の iPad のキーボードは、ここでは ためせない）
 """
 import asyncio, pathlib, sys
@@ -26,10 +27,11 @@ async def run(p, apple):
     for i, w in enumerate(['ばいおりん', 'ひみつのことば']):
         if i == 0: await pg.click('[data-ans]')   # 欄に入るのは はじめの1回だけ（あとは出したまま続ける）
         await pg.evaluate(SEND, w); await pg.click('[data-send]'); await pg.wait_for_timeout(80)
-        st = await pg.evaluate("() => [document.activeElement === document.querySelector('[data-ans]'), document.querySelector('[data-ans]').value, window.__blur, __hina.kaki().view.miss]")
-        if st[0] is not True or st[1] != '' or st[2] != 1: bad.append(f'{i + 1}回目：欄にいる・空・出た回数 = {st[:3]}（出た回数は 1 のはず）')
-        hopv = await pg.evaluate("() => { const h = document.querySelector('[data-hop]'), r = h.getBoundingClientRect(); return [h.value, Math.round(r.width), getComputedStyle(h).fontSize]; }")
-        if hopv != ['', 1, '16px']: bad.append(f'{i + 1}回目：足場の欄がちがう {hopv}')
+        st = await pg.evaluate("""() => { const a = document.querySelector('[data-ans]'), all = [...document.querySelectorAll('.ansbox')];
+          return [document.activeElement === a, a.value, all.filter((x) => !x.hidden).length, all.length, document.querySelectorAll('[data-ans]').length, all.indexOf(a)]; }""")
+        if st[:5] != [True, '', 1, 2, 1]: bad.append(f'{i + 1}回目：欄にいる・空・見えている欄の数・欄の数・data-ans の数 = {st[:5]}')
+        if apple and st[5] != (i + 1) % 2: bad.append(f'{i + 1}回目：iPad のふりなのに、もう1つの欄へ移っていない（いまの欄 {st[5]}）')
+        if not apple and st[5] != 0: bad.append(f'{i + 1}回目：ふつうの端末なのに、欄が入れかわった')
         # すぐ次が打てる（本当のキー入力が欄に入る）
         await pg.keyboard.type('abc'); v = await pg.input_value('[data-ans]')
         if v != 'abc': bad.append(f'{i + 1}回目：続けて打った字が入らない（{v!r}）')
