@@ -1,0 +1,100 @@
+{
+  "achievements": [
+    {
+      "id": "kakiate_solo_first",
+      "points": 10,
+      "hidden": false,
+      "image": "achievements/kakiate_solo_first.png",
+      "ja": {"name": "はじめの一筆", "before": "ひとりで練習をさいごまで遊ぶ", "after": "ひとりで練習をさいごまで遊んだ"},
+      "en-US": {"name": "First Stroke", "before": "Finish a solo practice", "after": "Finished a solo practice"}
+    },
+    {
+      "id": "kakiate_pair_first",
+      "points": 10,
+      "hidden": false,
+      "image": "achievements/kakiate_pair_first.png",
+      "ja": {"name": "はじめてのギス", "before": "ともだちとお絵描きバトルを1試合さいごまで遊ぶ", "after": "ともだちとお絵描きバトルを1試合さいごまで遊んだ"},
+      "en-US": {"name": "First Duel", "before": "Finish a drawing battle with a friend", "after": "Finished a drawing battle with a friend"}
+    },
+    {
+      "id": "kakiate_hit_first",
+      "points": 10,
+      "hidden": false,
+      "image": "achievements/kakiate_hit_first.png",
+      "ja": {"name": "ずばり的中", "before": "ともだちの絵を1回当てる", "after": "ともだちの絵を当てた"},
+      "en-US": {"name": "Nailed It", "before": "Guess a friend's drawing", "after": "Guessed a friend's drawing"}
+    },
+    {
+      "id": "kakiate_got_first",
+      "points": 10,
+      "hidden": false,
+      "image": "achievements/kakiate_got_first.png",
+      "ja": {"name": "伝わった", "before": "自分の絵をともだちに1回当ててもらう", "after": "自分の絵をともだちに当ててもらった"},
+      "en-US": {"name": "Message Received", "before": "Have a friend guess your drawing", "after": "A friend guessed your drawing"}
+    },
+    {
+      "id": "kakiate_hit_clean",
+      "points": 25,
+      "hidden": false,
+      "image": "achievements/kakiate_hit_clean.png",
+      "ja": {"name": "一発回答", "before": "ともだちの絵を、まちがえずに1回目の答えで当てる", "after": "ともだちの絵を、1回目の答えで当てた"},
+      "en-US": {"name": "First Try", "before": "Guess a friend's drawing with your first answer", "after": "Guessed a friend's drawing with your first answer"}
+    },
+    {
+      "id": "kakiate_all_both",
+      "points": 50,
+      "hidden": false,
+      "image": "achievements/kakiate_all_both.png",
+      "ja": {"name": "以心伝心", "before": "1試合のぜんぶのセットで、2人とも当てる", "after": "1試合のぜんぶのセットで、2人とも当てた"},
+      "en-US": {"name": "Same Wavelength", "before": "Both players guess right in every set of one match", "after": "Both players guessed right in every set of one match"}
+    },
+    {
+      "id": "kakiate_hit_100",
+      "points": 50,
+      "hidden": false,
+      "image": "achievements/kakiate_hit_100.png",
+      "ja": {"name": "名探偵", "before": "ともだちの絵を合計100回当てる", "after": "ともだちの絵を合計100回当てた"},
+      "en-US": {"name": "Master Detective", "before": "Guess friends' drawings 100 times in total", "after": "Guessed friends' drawings 100 times in total"}
+    },
+    {
+      "id": "kakiate_got_50",
+      "points": 50,
+      "hidden": false,
+      "image": "achievements/kakiate_got_50.png",
+      "ja": {"name": "画伯", "before": "自分の絵を合計50回当ててもらう", "after": "自分の絵を合計50回当ててもらった"},
+      "en-US": {"name": "Great Artist", "before": "Have your drawings guessed 50 times in total", "after": "Your drawings were guessed 50 times in total"}
+    },
+    {
+      "id": "kakiate_hockey_first",
+      "points": 10,
+      "hidden": false,
+      "image": "achievements/kakiate_hockey_first.png",
+      "ja": {"name": "はじめてのホッケー", "before": "ともだちとお絵描きホッケーを1試合さいごまで遊ぶ", "after": "ともだちとお絵描きホッケーを1試合さいごまで遊んだ"},
+      "en-US": {"name": "First Face-Off", "before": "Finish a Doodle Hockey match with a friend", "after": "Finished a Doodle Hockey match with a friend"}
+    },
+    {
+      "id": "kakiate_hockey_win",
+      "points": 25,
+      "hidden": false,
+      "image": "achievements/kakiate_hockey_win.png",
+      "ja": {"name": "ホッケーで勝利", "before": "お絵描きホッケーで1回勝つ", "after": "お絵描きホッケーで勝った"},
+      "en-US": {"name": "Hockey Winner", "before": "Win a Doodle Hockey match", "after": "Won a Doodle Hockey match"}
+    },
+    {
+      "id": "kakiate_hockey_shutout",
+      "points": 50,
+      "hidden": false,
+      "image": "achievements/kakiate_hockey_shutout.png",
+      "ja": {"name": "完封", "before": "お絵描きホッケーで、1点も取られずに勝つ", "after": "お絵描きホッケーで、1点も取られずに勝った"},
+      "en-US": {"name": "Shutout", "before": "Win a Doodle Hockey match without giving up a point", "after": "Won a Doodle Hockey match without giving up a point"}
+    },
+    {
+      "id": "kakiate_pair_30",
+      "points": 100,
+      "hidden": false,
+      "image": "achievements/kakiate_pair_30.png",
+      "ja": {"name": "常連さん", "before": "ともだちと30試合さいごまで遊ぶ", "after": "ともだちと30試合さいごまで遊んだ"},
+      "en-US": {"name": "Regular", "before": "Finish 30 matches with friends", "after": "Finished 30 matches with friends"}
+    }
+  ]
+}

@@ -53,6 +53,7 @@ export const ES = {
   errMany: "Parece que creaste demasiadas salas. Espera un poquito e inténtalo de nuevo",
   koboBack: "Volver al taller",
   legal: "Términos y privacidad",
+  gameCenter: "Game Center",
   terms: "Términos de uso",
   privacy: "Política de privacidad",
   agreeTitle: "Antes de jugar en línea",

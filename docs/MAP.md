@@ -67,6 +67,8 @@
 | src/game/result.js | 結果の場面（途中結果・最終審査・終わり・作品のならび）。12/25 の形：上の帯（左「ホーム」・題と進みぐあいの点・右「通報」）→ まん中に作品 → 下の箱（ひとこと1行・2人の札・ボタン1段＝**どの場面でも同じ高さ**。左が大きいボタン・右に小さいボタン〔見送る／ホッケー〕。えらんだあともボタンは同じ場所に残す）。「ホーム」はいつも左上（途中は data-exit＝確かめてから・終わりは data-home）。途中結果は見出しにお題（自分「○○」・相手「○○」） |
 | src/game/wait.js・settings.js | 待合・設定。待合は12/25 の形：上の帯（左「部屋を出る」・相手が来たら右に小さい部屋のコード）→ 相手が来る前は招待（大きいコード・QR・送る）が主役／来たら遊びの札（絵・名前・ひとこと・えらんだ札にチェック）→ 2人の準備の札 →「準備OK」。相手が遊びを変えたら toast |
 | src/game/agree.js | **同意の窓**（12/26・#agree）：はじめてオンライン（つくる・参加・もどる・招待）を使う前に1回。needAgree＝「同意して始める」を押すまで何も送らない（index.js の online）・同意は設定の agree（LEGAL.ver・「最初から」でも残る）・showLegal＝設定の「利用規約・プライバシー」（読むだけ）。自動で動かすブラウザは同意ずみとして進む（窓を見るときは `?agree=ask`） |
+| src/game/gc.js | **Game Center の実績**（12/26・実績だけ12こ・ランキングなし・しょーくん OK）：gcTrack(kind, 前の知らせ, いまの知らせ)＝flow.js の view から呼ぶ。「変わったしゅんかん」だけ数える（入り直したあとの最初の知らせ・試合の番号 g がちがう・見本 demo は数えない）。**数えるのは ともだちとの対戦（部屋）だけ**・ひとり練習は「さいごまで」の1つ。id＝`kakiate_`＋solo_first・pair_first（5セットをさいごまで＝judge になった）・hit_first・got_first・hit_clean（まちがい0で当てた）・all_both（5セットとも2人が当てた。数えるのはメモリの中＝とちゅうで読みこみ直した試合では取れない）・hit_100・got_50・pair_30（お絵描きとホッケーの合計）・hockey_first・hockey_win・hockey_shutout（点で決まった試合だけ）。数はセーブの gcHit・gcGot・gcPair（足しただけ・saveVersion はそのまま）。送るのは core/app.js の achieve（アプリの中だけ動く・開いたときと 'app-gamecenter' で送りなおす）。**id は一度 App Store に出したら変えない・使い回さない**。足すときは gc.js・docs/kobo/gamecenter.json・tools/badges.py・tests/gc.test.mjs をそろえて、しょーくんに表で OK をもらう |
+| docs/kobo/gamecenter.json・achievements/ | アプリ側（ios-kobo の scripts/gamecenter.py）が読む実績の表（ja・en-US）とバッジの絵（1024・RGB・字なし）。絵は `python3 tools/badges.py`（コードの絵・`--sheet <出力.png>` で丸く切りぬいた12まいを1枚に） |
 | src/game/room.css | 待合とリザルトの見た目（12/25・mobile.css のあとに読む＝config.js の css の順）。遊びの札 .modecard・2人の札 .lobby-pair（.mini はリザルト用）・上の帯 .roombar・下の箱 .res-foot |
 | src/game/qr.js | QR コードを作る（計算だけ・qrSvg）。world-reroll の game/qr.js と同じ物 |
 | src/game/i18n.js | 言葉：t・wordName・applyText（data-t）・?lang= |
@@ -167,5 +169,6 @@ title（ホーム）・wait（待合・遊びをえらぶ）・play（お絵描�
 - `python3 tools/langlook.py`：9つの言語の見た目（長い言葉・2人の場面・約2分。まだ CI には入れていない）
 - `python3 tools/solocheck.py`：ひとり練習の通し（約1分）
 - `python3 tools/agreecheck.py`：同意の窓（同意するまでサーバーに何も送らない・やめる・招待の住所・ひとり練習では出ない・設定から読むだけ。手元の部屋のサーバーがいる）
+- `python3 tools/gccheck.py`：Game Center の実績（アプリのふりをして、2人で5セットを通す → 送った id・セーブの数・設定の「Game Center」の行〔ログインしている人にだけ出る〕・設定のいちばん下のロゴ。手元のサーバーが要る・約90秒・CI には入れていない）。きまりだけの確かめは tests/gc.test.mjs（npm test）
 - `python3 tools/fixcheck.py`：総点検（codex-irai #46）と たしかめの回（#48）で直した所の確かめ 14こ（手元の部屋のサーバーがいる・約6分〔reconnect が約2分〕。名前をならべると、その確かめだけ。main〔a49809a〕では はじめの11こ とも起きる。つなぎの間に入って おくらせる・切るのは boot_proxy。にせのつなぎ〔route_web_socket〕は、かけたあとにページを開きなおしてから効く）
 - 通信：`cd server && npm i && npm run public && npx wrangler dev --port 8799`（run_in_background で・ゲームを直したら npm run public をもう一度）→ `node tools/roomtest.mjs`（約1分。手元のサーバーを `--var ADMIN_KEY:devkey` つきで動かすと管理の入口も見る。`--slow` をつけると、75秒経過後の答え・大きな絵の通信の量・電波が切れたふり・部屋を作る回数の上限も＝約3分。そのあと1分は部屋を作れない）・`python3 tools/paircheck.py`（2つの画面）

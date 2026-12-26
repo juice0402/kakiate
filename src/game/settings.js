@@ -6,6 +6,7 @@ import { setMute, setVolume, se } from '../core/sound.js';
 import { ask, toast } from '../core/ui.js';
 import { t, langList } from './i18n.js';
 import { showLegal } from './agree.js';
+import { openAchievements } from '../core/app.js';
 
 export function settingsScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
@@ -24,6 +25,7 @@ export function settingsScene(el) {
   seIn.addEventListener('change', () => se('ok'));
   act(q('credits'), () => { ask(t('creditsText'), { ok: t('close'), cancel: null }); });
   act(q('legal'), () => { showLegal(); });
+  act(q('gcopen'), () => { openAchievements(); });   // Game Center の実績（行は data-gc＝ログインしている人にだけ出る・core/app.js）
   act(q('reset'), () => {
     ask(t('resetAsk'), { ok: t('resetOk'), cancel: t('cancel'), danger: true }).then((yes) => {
       if (!yes) return;

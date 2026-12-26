@@ -10,4 +10,6 @@
 - 幕（セットのはじめの10秒、相手の側をかくす赤い幕）：コード（C・12/24・Claude）。src/game/game.css の `.curtain`＝色のしま模様と金のふちを CSS で描いた物（絵のファイルなし）。しょーくんの注文（12/24「最初の10秒は相手のエリアは赤い劇の垂れ幕みたいなので隠して」）
 - ロゴ「ギスるバトル」：コード（C・12/24・Claude）。src/index.html の `<h1 class="logo">` の中の SVG＝線の形を手で作った物（字のファイルなし・AI の絵なし）。「ギス」は赤でぷんぷん（怒りのマークと湯気）・「る」は小さく・「バトル」はななめに黄色の影。しょーくんの注文（12/24「雷のマークはいらん・あとはいい感じ」）。動きは mobile.css（3回ゆれて止まる・動きをへらす設定では止まったまま）。**日本語のほかの言語**は、題の字で作るロゴ（C・game.css の .logo-text・1語目が赤・のこりは紺に黄色の影・src/game/index.js の setLogo）
 - 音：効果音はぜんぶコード（C・src/data/sounds.js）。BGM の3曲（title・play・hockey）は C・コードで作った曲・tools/bgm/make_bgm.py・楽器の音 FluidR3_GM〔Frank Wen・MIT〕
+- Game Center のバッジ12まい：コード（C・12/26・Claude）。tools/badges.py（Pillow で形を描く・AI なし・字なし）→ docs/kobo/achievements/<id>.png。クリームの地と方眼・かたむいた白い札・紺の線・赤と黄＝ロゴと同じ色。ふちの輪は点の段（10 みどり・25 黄・50 赤・100 紺に黄の点）。しょーくんが実績12こに OK（12/26）
+- あそび工房のロゴ（設定のいちばん下）：コード（C・12/26・司令塔）。media/art/asobi-kobo-logo.svg＝asobi-talk の public/img/brand/asobi-kobo-logo-compact.svg の写し（外から読みこまない）。**形・色・たてよこの比を変えない**（決まりは asobi-talk の docs/brand/README.md・連絡板 B8）。字は Zen Maru Gothic（OFL 1.1）を形にしてある＝字のファイルは入っていない
 - 字：端末の字（同梱なし）。字を入れるときは OFL などアプリに入れてよい物を media/fonts に置き、CSS で url(media:<名前>)・権利表記に1行

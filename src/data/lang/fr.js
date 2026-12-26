@@ -53,6 +53,7 @@ export const FR = {
   errMany: "Oups, tu as créé un peu trop de salons. Réessaie dans un petit moment.",
   koboBack: "Retour à l’Atelier",
   legal: "CGU et confidentialité",
+  gameCenter: "Game Center",
   terms: "Conditions d’utilisation",
   privacy: "Politique de confidentialité",
   agreeTitle: "Avant de jouer en ligne",

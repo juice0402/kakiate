@@ -68,7 +68,7 @@ TITLE = r"""async () => {
 
 SETTINGS = r"""async () => {
   const L = window.__ll, hs = {};
-  [...document.querySelectorAll('#sc-settings .list li')].forEach((li, k) => { hs['行' + (k + 1)] = L.box(li).h; for (const c of li.children) L.inside(c, li, '設定の行' + (k + 1)); });
+  [...document.querySelectorAll('#sc-settings .list li:not([hidden])')].forEach((li, k) => { hs['行' + (k + 1)] = L.box(li).h; for (const c of li.children) L.inside(c, li, '設定の行' + (k + 1)); });
   L.same(hs, '設定の行の高さ');
   return L.bad;
 }"""

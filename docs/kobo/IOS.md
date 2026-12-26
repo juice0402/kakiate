@@ -7,7 +7,7 @@
 - アイコン：docs/kobo/app-icon.png（1024・はんぺん）
 - 利用規約とプライバシーポリシーの文：docs/kobo/online.json（ja・en。pages.py の check_online は OK）。ゲームの中のリンク先は `https://juice0402.github.io/ios-kobo/kakiate/terms.html`・`privacy.html`（src/data/game.js の LEGAL。**ios-kobo のフォルダ名を kakiate 以外にするなら、先に知らせて**）
 - app.json の見本：docs/kobo/app.sample.json／サポートのページの見本：docs/kobo/pages.sample.json（リリース前にページだけ先に出す形＝"web"）
-- Game Center：**まだ入れていない**（しょーくんが決める。gamecenter.sample.json はひな形のまま＝使わない）
+- Game Center：**実績だけ12こ・ランキングなし**（しょーくん 12/26）。docs/kobo/gamecenter.json（ja・en-US・400点・隠しなし）とバッジ docs/kobo/achievements/<id>.png（ios-kobo の scripts/gamecenter.py で点検 OK）。ゲームの呼び出しは APP_ACHIEVE（取ったとき・開いたとき・'app-gamecenter'）と、設定の「Game Center」の行（APP_GAMECENTER===true のときだけ出る）→ APP_ACHIEVEMENTS。app.json の gameCenter に leaderboard は書かない。**はじめての実績は、Game Center を入れた版といっしょに審査に出す**（版のページの Game Center のチェックも）
 - 広告：最初の版には入れない（リリースのあとの更新で・code-rules の J）
 
 ## スクショの場面（`location.hash='shot=<名前>'`・navigator.webdriver のときだけ）
@@ -30,7 +30,7 @@
 - 相手のまちがえた答えは、お題の表にある言葉のときだけ見える（ほかは「？？？」）。チャット・名前の入力・フレンド機能・ランキングはない
 - 無料・課金なし・広告なし（最初の版）。アカウント登録なし
 - ゲームの中の言語は9つ（日本語・英語・ドイツ語・フランス語・スペイン語・ポルトガル語〔ブラジル〕・韓国語・中国語の簡体と繁体）。出すのは日本から
-- 絵はすべてコードと Codex の絵（はんぺん）・曲はコードで作った物（docs/ART.md）
+- 絵はすべてコードと Codex の絵（はんぺん）。効果音はぜんぶコード（端末で合成）。BGM の3曲は自分のコード（tools/bgm/make_bgm.py）で作った曲で、楽器の音は FluidR3_GM（Frank Wen・MIT）。CC0 の素材は使っていない（docs/ART.md）
 
 ## お店の文の下書き（日本語・しょーくんと【ios】で決める）
 - 名前（案）：ギスるバトル：2人でお絵描き対戦
@@ -80,3 +80,11 @@
 - 年齢区分：ユーザー生成コンテンツ＝あり。チャット・メッセージ＝なし。課金・ルートボックス・ギャンブル＝なし。暴力など＝なし
 - App のプライバシー：収集あり（ユーザーコンテンツ＝絵〔通報されたときだけ90日残る〕・識別子＝端末が作るでたらめな合鍵〔だれかは分からない・追跡に使わない〕）。IP アドレスは、その日だけの別の形に変えて回数を数えるだけ。くわしくは online.json
 - 電気通信事業：打った字を相手に届けるしくみは v1.2（通信 k15）でやめた（司令塔 12/26）。絵が当たるかは司令塔が確かめている（広告を入れる前に）
+
+## 審査のメモで気をつける所（12/26・【ios】の下書き claude/kakiate-review-notes.md とコードを見くらべた）
+- 言語：ゲームは `?lang=` → 設定の「ことば」→ navigator.languages（端末の言語）→ 日本語 の順。**アプリの中で navigator.languages が何を返すかは包み（app.json の languages が ja だけ）しだい**なので、メモに「端末の言語に合わせて変わる」と言い切らない。ボタンの名前は日本語と英語の両方を書く（ひとりで練習＝Solo practice・部屋をつくる＝Create room・参加する＝Join・招待コード＝Invite code・同意して始める＝Agree and start・この相手を通報＝Report this player・設定の ことば＝Language）
+- もう1台がないとき：アプリの QR と「送る」の住所は `https://kakiate-api.juice-juice-0402.workers.dev/?room=<コード>`（link.js の inviteUrl。アプリは http のページでないので、サーバーが出すウェブ版になる）。ここは main と同じ版が出る＝アプリと同じ通信の版。工房のページ（asobi-talk.com/games-static/gisuru-battle）は、工房が取りこんだ版（通信の版がちがうと「errVer」で入れない）
+- **審査に出してから通るまで、main の通信の版（NET.ver）を上げない**（審査の人のアプリが部屋に入れなくなる）
+- 通報：見張りは3時間ごと（.github/workflows/mihari.yml）に数だけ issue で知らせる。秘密 ADMIN_KEY を入れるまで見張りも管理ページも動かない＝**審査に出す前に入れて、にせの通報で1回ためす**。「24時間以内に対応」は、しょーくんが1日1回は見る約束（しょーくんに聞く）
+- 出入り止め：端末が作る合鍵（でたらめな字）ごと。通報された人の絵だけ90日・部屋を作った回数（IP をその日だけの形に変えた物）は2日で消える
+

@@ -44,6 +44,7 @@ export const JA = {
   errMany: '部屋をつくりすぎたみたい。少し待ってから、もう一度ためしてね',
   koboBack: 'ゲーム工房にもどる',
   legal: '利用規約・プライバシー',
+  gameCenter: 'Game Center',
   terms: '利用規約',
   privacy: 'プライバシーポリシー',
   agreeTitle: '対戦を始める前に',
