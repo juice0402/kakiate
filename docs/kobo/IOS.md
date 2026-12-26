@@ -83,7 +83,7 @@
 - 電気通信事業：打った字を相手に届けるしくみは v1.2（通信 k15）でやめた（司令塔 12/26）。絵が当たるかは司令塔が確かめている（広告を入れる前に）
 
 ## 審査のメモで気をつける所（12/26・【ios】の下書き claude/kakiate-review-notes.md とコードを見くらべた）
-- 言語：ゲームは `?lang=` → 設定の「ことば」→ navigator.languages（端末の言語）→ 日本語 の順。**アプリの中で navigator.languages が何を返すかは包み（app.json の languages が ja だけ）しだい**なので、メモに「端末の言語に合わせて変わる」と言い切らない。ボタンの名前は日本語と英語の両方を書く（ひとりで練習＝Solo practice・部屋をつくる＝Create room・参加する＝Join・招待コード＝Invite code・同意して始める＝Agree and start・この相手を通報＝Report this player・設定の ことば＝Language）
+- 言語：ゲームは `?lang=` → 設定の「ことば」→ navigator.languages（端末の言語）→ 日本語 の順。**アプリの中でも端末の言語で切りかわる**（12/26 しょーくんの iPad の TestFlight：端末をドイツ語にするとゲームもドイツ語。app.json の languages が ja だけでも）。メモは「端末の言語に合わせて変わる・設定でも変えられる」。ボタンの名前は日本語と英語の両方を書く（ひとりで練習＝Solo practice・部屋をつくる＝Create room・参加する＝Join・招待コード＝Invite code・同意して始める＝Agree and start・この相手を通報＝Report this player・設定の ことば＝Language）
 - もう1台がないとき：アプリの QR と「送る」の住所は `https://kakiate-api.juice-juice-0402.workers.dev/?room=<コード>`（link.js の inviteUrl。アプリは http のページでないので、サーバーが出すウェブ版になる）。ここは main と同じ版が出る＝アプリと同じ通信の版。工房のページ（asobi-talk.com/games-static/gisuru-battle）は、工房が取りこんだ版（通信の版がちがうと「errVer」で入れない）
 - **審査に出してから通るまで、main の通信の版（NET.ver）を上げない**（審査の人のアプリが部屋に入れなくなる）
 - 通報：**「24時間以内に対応」とは書かない**（しょーくん 12/26＝紙一重と同じ書き方）。通報すると、その試合はすぐ終わり、相手の絵は見えなくなる・その2人はもう同じ部屋にならない（どちらも自動＝人の手なし）。新しい通報は運営に自動で知らされる（.github/workflows/mihari.yml・3時間ごと・数だけ issue）→ 運営が管理ページで絵を見て、ひどいときは端末の合鍵を止める。秘密 ADMIN_KEY を入れるまで見張りも管理ページも動かない＝**審査に出す前に入れて、にせの通報で1回ためす**

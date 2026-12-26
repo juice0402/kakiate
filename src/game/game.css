@@ -98,7 +98,9 @@ html[lang=ko] .logo-text, html[lang^=zh] .logo-text { font-size: clamp(2.2rem, 1
 .pen { height: 2.75rem; min-width: 2.75rem; font: inherit; font-weight: 700; color: var(--text); background: var(--pen); border: 2px solid var(--line); border-radius: var(--radius); cursor: pointer; }
 .pen[aria-pressed="true"] { outline: 3px solid var(--yellow); outline-offset: 1px; box-shadow: 0 0 0 5px var(--line); }
 .status { display: flex; align-items: center; justify-content: center; height: 1.5rem; line-height: 1.5rem; white-space: nowrap; overflow: hidden; text-align: center; font-size: 0.9375rem; font-weight: 700; color: var(--rose); }   /* いつも1行（長いヒントは play.js が字を小さく）＝紙の大きさが変わらない */
-.answer { display: flex; gap: 0.375rem; padding-bottom: 3px; }
+.answer { position: relative; display: flex; gap: 0.375rem; padding-bottom: 3px; }
+/* 見えない足場の欄（iPhone・iPad で変換を終わらせるためだけ＝play.js の clearBox）。場所を取らない・押せない・字は16px（iOS が画面を拡大しないように） */
+.imehop { position: absolute; left: 0; top: 0; width: 1px; height: 1px; margin: 0; padding: 0; border: 0; opacity: 0; font-size: 16px; pointer-events: none; }
 .ansbox { flex: 1; min-width: 0; height: 2.75rem; padding: 0 0.625rem; font: inherit; font-size: 1.0625rem; font-weight: 700; color: var(--text); background: #fff; border: 2px solid var(--line); border-radius: var(--radius); -webkit-user-select: text; user-select: text; }
 .ansbox:disabled { background: #ebe5d4; }
 .ansbox::placeholder { font-size: var(--ph, 1em); }
