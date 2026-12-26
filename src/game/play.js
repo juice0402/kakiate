@@ -104,13 +104,18 @@ export function playScene(el) {
   // 答える：かなにそろえて送る（変換しないままでよい）。かなでない字・もう答えた言葉は送らずに知らせる
   const flash = (key) => { s.flash = t(key); s.flashEnd = performance.now() + 1600; };
   // 欄を空にする。変換のとちゅうなら、いちど欄から出て入りなおす（とちゅうの字がキーボードに残らないように）
-  // iPhone・iPad は出入りしない：出て入りなおすと、キーボードは出たままなのに 字が欄に入らなくなる（続けて答えられない）。
-  // 空にするだけで変換は終わる。おくれて確定の字が入ってきたら、それも消す（次に打った字は消さない）
+  // iPhone・iPad（12/26 しょーくんの iPad mini の画面収録）：
+  // - 同じ欄から出てすぐ入りなおす → キーボードは出たままなのに、字が欄に入らなくなる
+  // - 欄を空にするだけ → キーボードの中に変換のとちゅうの字（候補の行）が残り、次に打った字が欄に出ない
+  // → 見えない足場の欄（data-hop）へいちど移ってから もどる。別の欄へ移ると、端末が変換を終わらせて、新しく打ちはじめられる（キーボードは出たまま）
+  const hop = q('hop');
+  hop.lang = lang();
   const clearBox = () => {
     if (!s.composing) { ui.ans.value = ''; return; }
     if (!APPLE) { ui.ans.blur(); ui.ans.value = ''; ui.ans.focus(); return; }
-    const old = ui.ans.value; ui.ans.value = ''; s.composing = false;
-    setTimeout(() => { if (ui.ans.value && ui.ans.value === old) ui.ans.value = ''; }, 0);
+    hop.focus({ preventScroll: true });
+    ui.ans.value = ''; hop.value = ''; s.composing = false;
+    ui.ans.focus({ preventScroll: true });
   };
   const submit = () => {
     const v = game.view, raw = ui.ans.value;

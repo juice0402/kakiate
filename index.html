@@ -176,7 +176,8 @@ html[lang=ko] .logo-text, html[lang^=zh] .logo-text { font-size: clamp(2.2rem, 1
 .pen { height: 2.75rem; min-width: 2.75rem; font: inherit; font-weight: 700; color: var(--text); background: var(--pen); border: 2px solid var(--line); border-radius: var(--radius); cursor: pointer; }
 .pen[aria-pressed="true"] { outline: 3px solid var(--yellow); outline-offset: 1px; box-shadow: 0 0 0 5px var(--line); }
 .status { display: flex; align-items: center; justify-content: center; height: 1.5rem; line-height: 1.5rem; white-space: nowrap; overflow: hidden; text-align: center; font-size: 0.9375rem; font-weight: 700; color: var(--rose); }   
-.answer { display: flex; gap: 0.375rem; padding-bottom: 3px; }
+.answer { position: relative; display: flex; gap: 0.375rem; padding-bottom: 3px; }
+.imehop { position: absolute; left: 0; top: 0; width: 1px; height: 1px; margin: 0; padding: 0; border: 0; opacity: 0; font-size: 16px; pointer-events: none; }
 .ansbox { flex: 1; min-width: 0; height: 2.75rem; padding: 0 0.625rem; font: inherit; font-size: 1.0625rem; font-weight: 700; color: var(--text); background: #fff; border: 2px solid var(--line); border-radius: var(--radius); -webkit-user-select: text; user-select: text; }
 .ansbox:disabled { background: #ebe5d4; }
 .ansbox::placeholder { font-size: var(--ph, 1em); }
@@ -660,6 +661,7 @@ html:not(:lang(ja)):not(:lang(ko)):not(:lang(zh)) #sc-wait.paired [data-state] {
       <div class="fuda" data-fuda hidden><b></b><svg class="mark o" viewBox="0 0 60 60" preserveAspectRatio="none" aria-hidden="true"><circle cx="30" cy="30" r="21"/><circle cx="30" cy="30" r="21"/></svg><svg class="mark x" viewBox="0 0 60 60" aria-hidden="true"><path d="M12 12L48 48M48 12L12 48"/><path d="M12 12L48 48M48 12L12 48"/></svg></div>
     </div>
     <form class="answer" data-answer>
+      <input class="imehop" data-hop type="text" inputmode="text" tabindex="-1" aria-hidden="true" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
       <input class="ansbox" data-ans type="text" inputmode="text" enterkeyhint="send" lang="ja" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-t-ph="ansPh" data-t-label="ansLabel">
       <button class="btn" type="submit" data-send data-t="ansSend"></button>
     </form>
@@ -7240,11 +7242,14 @@ function playScene(el) {
   onResize(size);
   if (window.ResizeObserver) { const ro = new ResizeObserver(size); ro.observe(ui.boxMine); ro.observe(ui.boxOther); }
   const flash = (key) => { s.flash = t(key); s.flashEnd = performance.now() + 1600; };
+  const hop = q('hop');
+  hop.lang = lang();
   const clearBox = () => {
     if (!s.composing) { ui.ans.value = ''; return; }
     if (!APPLE) { ui.ans.blur(); ui.ans.value = ''; ui.ans.focus(); return; }
-    const old = ui.ans.value; ui.ans.value = ''; s.composing = false;
-    setTimeout(() => { if (ui.ans.value && ui.ans.value === old) ui.ans.value = ''; }, 0);
+    hop.focus({ preventScroll: true });
+    ui.ans.value = ''; hop.value = ''; s.composing = false;
+    ui.ans.focus({ preventScroll: true });
   };
   const submit = () => {
     const v = game.view, raw = ui.ans.value;
