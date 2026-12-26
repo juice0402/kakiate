@@ -27,14 +27,14 @@ export function sampleLines(wordIndex) {
 // 前の練習で出た見本（同じ起動の間だけおぼえる）：すぐ「もう一度」をえらんでも、同じ絵ばかりにならないように、前に出なかった見本から先にえらぶ
 let lastKeys = [];
 
-export function makeSolo(cb, { rand = Math.random, now = Date.now, demo = false } = {}) {
+export function makeSolo(cb, { rand = Math.random, now = Date.now, demo = false, deck = null } = {}) {
   const M = newMatch(rand);
   const all = Object.keys(SAMPLES), fresh = all.filter((k) => !lastKeys.includes(k));
   const keys = lastKeys.length && !demo ? shuffle([...shuffle(fresh, rand), ...shuffle(lastKeys, rand)].slice(0, RULE.rounds), rand) : shuffle(all, rand).slice(0, RULE.rounds);
   if (!demo) lastKeys = keys;
   const rest = shuffle(WORDS.map((w, i) => i).filter((i) => !SAMPLES[WORDS[i]]), rand);
   const mine = RULE.roundLv.map((lv) => rest.splice(rest.findIndex((i) => WORD_LV[i] === lv), 1)[0]);   // 自分のお題も、セットごとの段から
-  M.deck = keys.flatMap((k, n) => [mine[n], WORDS.indexOf(k)]);   // 自分のお題・見本のお題 の順
+  M.deck = deck ? deck.slice() : keys.flatMap((k, n) => [mine[n], WORDS.indexOf(k)]);   // 自分のお題・見本のお題 の順（deck＝スクショ用に決め打ち）
   let shown = -1;
   const emit = () => cb.view({ ...view(M, 0, now(), lang()), solo: true });
   startRound(M, now(), rand);

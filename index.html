@@ -108,6 +108,17 @@ h2 { font-size: 1.375rem; }
 #toast { color: #fff; }
 #dialog .btn.danger { color: #fff; }
 #dialog p { max-height: 60vh; overflow-y: auto; }
+#agree { position: fixed; inset: 0; z-index: 46; display: flex; align-items: center; justify-content: center; padding: calc(var(--sa-t) + 1rem) 1rem calc(var(--sa-b) + 1rem); background: rgba(0, 0, 0, 0.55); }
+#agree .box { width: min(92vw, 23.75rem); max-height: 100%; overflow-y: auto; padding: 1.25rem; background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); }
+#agree h2 { margin: 0 0 0.6rem; text-align: center; font-size: 1.15rem; }
+#agree p { margin: 0; white-space: pre-line; }
+#agree .links { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; justify-content: center; margin-top: 0.9rem; }
+#agree .links a { color: #2f5fd0; font-weight: 800; text-decoration: underline; padding: 0.35rem 0.2rem; }
+#agree .note { margin-top: 0.7rem; font-size: 0.8rem; opacity: 0.8; }
+#agree .row { display: flex; gap: 0.625rem; margin-top: 1rem; }
+#agree .row .btn { flex: 1; }
+#agree [data-ok] { flex: 1.6; background: linear-gradient(#ffe078, #ffba39); font-weight: 900; }
+#agree [data-cancel] { background: #f7f5ff; }
 #sc-title { justify-content: center; text-align: center; }
 .mascot { width: min(64%, 15rem); margin: 0 auto -0.5rem; flex: none; aspect-ratio: 9 / 5; height: auto; object-fit: contain; }   
 .logo { flex: none; margin: 0 auto; line-height: 0; }
@@ -698,6 +709,7 @@ html:not(:lang(ja)):not(:lang(ko)):not(:lang(zh)) #sc-wait.paired [data-state] {
     <li><span data-t="se"></span><input type="range" min="0" max="100" step="5" data-se data-t-label="se"></li>
     <li><span data-t="lang"></span><select class="pick" data-lang data-t-label="lang"></select></li>
     <li><span data-t="credits"></span><button class="btn small" data-credits data-t="see"></button></li>
+    <li><span data-t="legal"></span><button class="btn small" data-legal data-t="see"></button></li>
     <li><span data-t="reset"></span><button class="btn small danger" data-reset data-t="resetBtn"></button></li>
   </ul>
   <div class="menu"><button class="btn" data-back data-t="back"></button><button class="btn" data-kobo data-t="koboBack" hidden></button></div>
@@ -713,6 +725,7 @@ html:not(:lang(ja)):not(:lang(ko)):not(:lang(zh)) #sc-wait.paired [data-state] {
 <div id="rotate" hidden><p data-t="rotate">縦にしてね</p></div>
 <div id="toast" hidden></div>
 <div id="dialog" hidden><div class="box"><p data-text></p><div class="row"><button class="btn" data-cancel>やめる</button><button class="btn" data-ok>はい</button></div></div></div>
+<div id="agree" hidden><div class="box" role="dialog" aria-modal="true"><h2 data-t="agreeTitle"></h2><p data-t="agreeText"></p><p class="links"><a data-terms target="_blank" rel="noopener" data-t="terms"></a><a data-privacy target="_blank" rel="noopener" data-t="privacy"></a></p><p class="note" data-note data-t="agreeNote"></p><div class="row"><button class="btn" data-cancel></button><button class="btn" data-ok data-t="agreeOk"></button></div></div></div>
 <div id="bootfail" hidden><p>うまく始まりませんでした</p><button class="btn" onclick="location.reload()">もう一度</button></div>
 <script>
 // 起動の見張り：8秒たっても起動しなければ「もう一度」（スクリプトがこけても、タイトルのまま止まらない）
@@ -852,6 +865,7 @@ const OPT_SHAPE = {
   se: int(0, 100, 80),
   seat: str(64, ''),                     // 席の合鍵（この端末のしるし。「最初から」でも変えない＝ブロックがはずれないように）
   lang: str(12, ''),                     // 言語（''＝端末の言語）
+  agree: int(0, 999, 0),                 // 同意した利用規約の版（data/game.js の LEGAL.ver。0＝まだ。「最初から」でも消さない）
 };
 return { SAVE_SHAPE, OPT_SHAPE };
 })();
@@ -1971,6 +1985,13 @@ const JA = {
   errMoved: 'ほかの画面で同じ部屋に入ったので、こちらは閉じたよ',
   errMany: '部屋をつくりすぎたみたい。少し待ってから、もう一度ためしてね',
   koboBack: 'ゲーム工房にもどる',
+  legal: '利用規約・プライバシー',
+  terms: '利用規約',
+  privacy: 'プライバシーポリシー',
+  agreeTitle: '対戦を始める前に',
+  agreeText: 'オンライン対戦では、あなたの描いた絵が相手に届きます。人がいやな気持ちになる絵は描かないでね。\nこまったときは、旗のボタンから通報できます。',
+  agreeNote: '「同意して始める」を押すと、利用規約とプライバシーポリシーに同意したことになります。',
+  agreeOk: '同意して始める',
   errBusy: 'いまは対戦の部屋が使えないみたい。ひとりで練習はできるよ',
   errOffline: 'このページでは対戦できないよ。ひとりで練習してね',
   waitTitle: '友だちをよぼう',
@@ -2359,6 +2380,13 @@ const EN = {
   errMoved: "You joined this room on another screen, so we closed it here.",
   errMany: "Looks like you've made too many rooms. Give it a moment and try again.",
   koboBack: "Back to Game Workshop",
+  legal: "Terms & Privacy",
+  terms: "Terms of Use",
+  privacy: "Privacy Policy",
+  agreeTitle: "Before You Play Online",
+  agreeText: "When you play online, your opponent can see your drawings. Please don't draw anything that might upset others.\nIf there's a problem, use the flag button to report it.",
+  agreeNote: "By tapping “Agree and start”, you agree to the Terms of Use and Privacy Policy.",
+  agreeOk: "Agree and start",
   errBusy: "Rooms are down for now. You can still practice on your own!",
   errOffline: "You can't play together on this page, but you can practice solo!",
   waitTitle: "Invite a friend",
@@ -2756,6 +2784,13 @@ const DE = {
   errMoved: "Du bist dem Raum woanders beigetreten. Hier ist er jetzt zu.",
   errMany: "Das waren wohl zu viele Räume auf einmal. Warte kurz und versuch’s dann noch mal.",
   koboBack: "Zur Spielewerkstatt",
+  legal: "Nutzung & Datenschutz",
+  terms: "Nutzungsbedingungen",
+  privacy: "Datenschutzerklärung",
+  agreeTitle: "Bevor du online spielst",
+  agreeText: "Beim Online-Duell sieht dein Gegenüber, was du zeichnest. Zeichne bitte nichts, was andere verletzen könnte.\nBei Problemen kannst du über die Taste mit der Flagge eine Meldung machen.",
+  agreeNote: "Mit „Zustimmen & starten“ stimmst du den Nutzungsbedingungen und der Datenschutzerklärung zu.",
+  agreeOk: "Zustimmen & starten",
   errBusy: "Die Spielräume gehen gerade nicht. Allein üben kannst du aber trotzdem!",
   errOffline: "Auf dieser Seite kannst du nur allein üben.",
   waitTitle: "Lad jemanden ein!",
@@ -3145,6 +3180,13 @@ const FR = {
   errMoved: "Tu as rejoint ce salon sur un autre écran, alors on l’a fermé ici.",
   errMany: "Oups, tu as créé un peu trop de salons. Réessaie dans un petit moment.",
   koboBack: "Retour à l’Atelier",
+  legal: "CGU et confidentialité",
+  terms: "Conditions d’utilisation",
+  privacy: "Politique de confidentialité",
+  agreeTitle: "Avant de jouer en ligne",
+  agreeText: "En ligne, ton adversaire reçoit tes dessins. Évite les dessins qui pourraient mettre les autres mal à l’aise.\nEn cas de problème, tu peux le signaler avec le bouton en forme de drapeau.",
+  agreeNote: "En appuyant sur « Accepter et jouer », tu acceptes les Conditions d’utilisation et la Politique de confidentialité.",
+  agreeOk: "Accepter et jouer",
   errBusy: "Les salons sont indisponibles pour le moment. Tu peux t’entraîner en solo !",
   errOffline: "Ici, on ne peut pas jouer à deux. Tu peux t’entraîner en solo !",
   waitTitle: "Invite un copain !",
@@ -3545,6 +3587,13 @@ const ES = {
   errMoved: "Entraste a la misma sala desde otra pantalla, así que la cerramos aquí",
   errMany: "Parece que creaste demasiadas salas. Espera un poquito e inténtalo de nuevo",
   koboBack: "Volver al taller",
+  legal: "Términos y privacidad",
+  terms: "Términos de uso",
+  privacy: "Política de privacidad",
+  agreeTitle: "Antes de jugar en línea",
+  agreeText: "Cuando juegas en línea, tu rival recibe tus dibujos. No dibujes nada que pueda hacer sentir mal a otras personas.\nSi tienes algún problema, puedes reportarlo con el botón de la bandera.",
+  agreeNote: "Al pulsar «Aceptar y jugar», aceptas los Términos de uso y la Política de privacidad.",
+  agreeOk: "Aceptar y jugar",
   errBusy: "Parece que las salas no están disponibles por ahora. ¡Puedes practicar por tu cuenta!",
   errOffline: "En esta página no se puede jugar en pareja, pero puedes practicar a solas",
   waitTitle: "¡Invita a alguien!",
@@ -3940,6 +3989,13 @@ const PT_BR = {
   errMoved: "Você entrou na mesma sala em outra tela, então ela fechou por aqui",
   errMany: "Parece que você criou salas demais. Espere um pouquinho e tente de novo",
   koboBack: "Voltar à Oficina",
+  legal: "Termos e privacidade",
+  terms: "Termos de Uso",
+  privacy: "Política de Privacidade",
+  agreeTitle: "Antes de jogar online",
+  agreeText: "Nas partidas online, o outro jogador recebe seus desenhos. Não faça desenhos que possam incomodar alguém.\nSe tiver algum problema, use o botão da bandeira para denunciar.",
+  agreeNote: "Ao tocar em “Aceitar e jogar”, você concorda com os Termos de Uso e a Política de Privacidade.",
+  agreeOk: "Aceitar e jogar",
   errBusy: "As salas estão fora do ar por enquanto. Mas dá pra treinar sozinho!",
   errOffline: "Nesta página não dá pra jogar em dupla. Que tal treinar a sós?",
   waitTitle: "Chame alguém pra jogar!",
@@ -4330,6 +4386,13 @@ const KO = {
   errMoved: "다른 화면에서 같은 방에 들어가서 이쪽은 닫았어",
   errMany: "방을 너무 많이 만들었나 봐. 조금 있다가 다시 해 봐",
   koboBack: "게임 공방으로 돌아가기",
+  legal: "약관 및 개인정보",
+  terms: "이용약관",
+  privacy: "개인정보 처리방침",
+  agreeTitle: "온라인 대전 시작 전 안내",
+  agreeText: "온라인 대전에서는 내가 그린 그림이 상대에게 전송됩니다. 다른 사람을 불쾌하게 하는 그림은 그리지 말아 주세요.\n문제가 생기면 깃발 버튼을 눌러 신고할 수 있습니다.",
+  agreeNote: "‘동의하고 시작’을 누르면 이용약관 및 개인정보 처리방침에 동의한 것으로 간주됩니다.",
+  agreeOk: "동의하고 시작",
   errBusy: "지금은 대전 방을 쓸 수 없나 봐. 혼자 연습은 할 수 있어!",
   errOffline: "이 페이지에선 대전할 수 없어. 혼자 연습해 보자",
   waitTitle: "친구를 초대하자",
@@ -4747,6 +4810,13 @@ const ZH_HANS = {
   errMoved: "你在别的页面进了同一个房间，这边就关啦",
   errMany: "好像开了太多房间。稍等一会儿再试吧",
   koboBack: "返回游戏工坊",
+  legal: "使用条款与隐私政策",
+  terms: "使用条款",
+  privacy: "隐私政策",
+  agreeTitle: "在线对战前请阅读",
+  agreeText: "在线对战时，对方会收到你画的画。请不要画让人感到不舒服的内容。\n遇到问题时，可以点击小旗按钮举报。",
+  agreeNote: "点击“同意并开始”即表示你同意《使用条款》和《隐私政策》。",
+  agreeOk: "同意并开始",
   errBusy: "对战房间暂时用不了啦，还可以单人练习哦",
   errOffline: "这个页面没法对战，先自己练练吧",
   waitTitle: "邀请好友来玩吧",
@@ -5156,6 +5226,13 @@ const ZH_HANT = {
   errMoved: "你已經從別的畫面進入這個房間，這邊就先關囉",
   errMany: "好像開了太多房間，等一下再試試吧",
   koboBack: "回到遊戲工坊",
+  legal: "使用條款與隱私權政策",
+  terms: "使用條款",
+  privacy: "隱私權政策",
+  agreeTitle: "開始線上對戰前",
+  agreeText: "線上對戰時，對手會看到你畫的圖。請不要畫讓人感到不舒服的圖。\n遇到問題時，可以按旗幟按鈕檢舉。",
+  agreeNote: "按下「同意並開始」，即表示你同意使用條款與隱私權政策。",
+  agreeOk: "同意並開始",
   errBusy: "暫時沒辦法開房間或加入房間，還是可以玩「單人練習」喔！",
   errOffline: "這個頁面不能對戰，先來單人練習吧",
   waitTitle: "找朋友一起玩吧",
@@ -6003,10 +6080,11 @@ return { MATCH_V, RULE, shuffle, inkOf, newMatch, beginGame, dealWords, startRou
 __m["src/data/game.js"] = (function () {
 const PEN = { colors: ['#20264a', '#ff496c', '#3f7dff', '#14b78b', '#ffb522', '#ffffff'], width: 6, eraser: 24, minMove: 3 };
 const SOLO = { stepMs: 2000, steps: 6, delayMs: 4000 };
+const LEGAL = { ver: 1, terms: 'https://juice0402.github.io/ios-kobo/kakiate/terms.html', privacy: 'https://juice0402.github.io/ios-kobo/kakiate/privacy.html' };
 const STAGE = { curtainMs: 10000 };
 const FUDA_MINE = { side: [1, 5], top: [2, 6], tilt: [4, 13], font: [14, 22, 0.046], corners: 4, markMs: 340, showMs: 950, waitMs: 2600, outMs: 280 };
 const FUDA = { shake: true, side: [3, 14], top: [13, 25], tilt: [5, 15], font: [19, 30, 0.062], markMs: 340, showMs: 950, waitMs: 2600, outMs: 280 };
-return { PEN, SOLO, STAGE, FUDA_MINE, FUDA };
+return { PEN, SOLO, LEGAL, STAGE, FUDA_MINE, FUDA };
 })();
 // src/game/solo.js
 __m["src/game/solo.js"] = (function () {
@@ -6031,14 +6109,14 @@ function sampleLines(wordIndex) {
   return s ? s.split('|').map((a) => [0, ...a.split(' ').map(Number)]) : [];
 }
 let lastKeys = [];
-function makeSolo(cb, { rand = Math.random, now = Date.now, demo = false } = {}) {
+function makeSolo(cb, { rand = Math.random, now = Date.now, demo = false, deck = null } = {}) {
   const M = newMatch(rand);
   const all = Object.keys(SAMPLES), fresh = all.filter((k) => !lastKeys.includes(k));
   const keys = lastKeys.length && !demo ? shuffle([...shuffle(fresh, rand), ...shuffle(lastKeys, rand)].slice(0, RULE.rounds), rand) : shuffle(all, rand).slice(0, RULE.rounds);
   if (!demo) lastKeys = keys;
   const rest = shuffle(WORDS.map((w, i) => i).filter((i) => !SAMPLES[WORDS[i]]), rand);
   const mine = RULE.roundLv.map((lv) => rest.splice(rest.findIndex((i) => WORD_LV[i] === lv), 1)[0]);   // 自分のお題も、セットごとの段から
-  M.deck = keys.flatMap((k, n) => [mine[n], WORDS.indexOf(k)]);   // 自分のお題・見本のお題 の順
+  M.deck = deck ? deck.slice() : keys.flatMap((k, n) => [mine[n], WORDS.indexOf(k)]);   // 自分のお題・見本のお題 の順（deck＝スクショ用に決め打ち）
   let shown = -1;
   const emit = () => cb.view({ ...view(M, 0, now(), lang()), solo: true });
   startRound(M, now(), rand);
@@ -6276,6 +6354,25 @@ function makeLink(code, key, cb, lang) {
 }
 return { apiBase, inviteUrl, createRoom, whyDown, makeLink };
 })();
+// src/data/shot.js
+__m["src/data/shot.js"] = (function () {
+const { SAMPLES } = __m["src/data/words.js"];
+const SHOT = {
+  deck: ['sun', 'ship', 'apple', 'house', 'cat', 'fish', 'star', 'mountain', 'umbrella', 'letter'],
+  art: {
+    sun: '4 298 150 290 179 269 200 240 208 211 200 190 179 182 150 190 121 211 100 240 92 269 100 290 121 298 150|1 316 150 344 150|1 294 204 314 224|1 240 226 240 254|1 186 204 166 224|1 164 150 136 150|1 186 96 166 76|1 240 74 240 46|1 294 96 314 76',
+    apple: '1 240 112 270 96 305 104 326 134 328 174 310 214 280 240 240 232 200 240 170 214 152 174 154 134 175 104 210 96 240 112|0 240 112 246 84 258 66|3 250 84 276 66 298 74 274 90 250 84',
+  },
+  color: { cat: 0, star: 4, umbrella: 2 },   // SAMPLES の絵を自分の紙に出すときの色
+};
+function shotLines(word) {
+  const own = SHOT.art[word];
+  if (own) return own.split('|').map((a) => a.split(' ').map(Number));
+  const s = SAMPLES[word] || '';
+  return s ? s.split('|').map((a) => [SHOT.color[word] || 0, ...a.split(' ').map(Number)]) : [];
+}
+return { SHOT, shotLines };
+})();
 // src/game/flow.js
 __m["src/game/flow.js"] = (function () {
 const { go, current } = __m["src/core/scene.js"];
@@ -6287,6 +6384,8 @@ const { makeLink, createRoom, whyDown } = __m["src/game/link.js"];
 const { answerText } = __m["src/rules/answer.js"];
 const { newIce } = __m["src/rules/hockey.js"];
 const { lang } = __m["src/game/i18n.js"];
+const { WORDS } = __m["src/data/words.js"];
+const { SHOT, shotLines } = __m["src/data/shot.js"];
 const game = { retryRev: 0, s: null, kind: '', code: '', view: null, at: 0, peer: [], peerRev: 0, mine: null, mineRound: 0, mineRev: 0, gallery: [], galRev: 0, room: null, net: 'ok', rev: 0, counted: false, demo: false, hold: 0 };
 const idleCheck = document.getElementById('idle-check');
 let actAt = -1e9;
@@ -6411,7 +6510,7 @@ function leaveGame() {
   reset('', '');
   if (wasNet) forget();
 }
-function demo(scene) {
+function demo(scene, shot = false) {
   let t = 1000;
   if (scene === 'hockey') {   // ホッケーの見本：サーブの前の止まった盤面（線を1本ずつ）。通信なし・時計は進めない
     cancelEnter();
@@ -6425,10 +6524,12 @@ function demo(scene) {
     game.at = now(); game.rev++;
     return;
   }
-  startSolo({ rand: Math.random, now: () => t, demo: true });
+  startSolo({ rand: Math.random, now: () => t, demo: true, deck: shot ? SHOT.deck.map((k) => WORDS.indexOf(k)) : null });
   const s = game.s, M = s.match;
-  const guess = () => { s.draw([[0, 60, 60, 200, 180, 300, 90], [1, 320, 60, 380, 200]]); s.answer(answerText(M.players[1].word, lang())); t += 200; s.pump(); };
-  t = M.begin + 6000; s.pump();
+  const mine = () => (shot ? shotLines(WORDS[M.players[0].word]) : [[0, 60, 60, 200, 180, 300, 90], [1, 320, 60, 380, 200]]);
+  const guess = () => { s.draw(mine()); s.answer(answerText(M.players[1].word, lang())); t += 200; s.pump(); };
+  t = M.begin + (shot ? 30000 : 6000); s.pump();
+  if (shot && scene === 'play') { s.draw(mine()); game.mine = mine(); game.mineRound = M.round; game.mineRev++; }
   if (scene === 'result') { for (let n = 0; n < 5; n++) { guess(); s.next(true); t = M.begin + 6000; s.pump(); } }
   game.at = now(); game.rev++;
 }
@@ -6730,7 +6831,7 @@ function hockeyScene(el) {
   }
   return { el,
     enter(p) {
-      if (!game.s && p && p.fixed) demo('hockey');   // 見本：止まった盤面を出す（試合がなくても「ホーム」でもどれる）
+      if (!game.s && p && (p.fixed || p.shot)) demo('hockey');   // 見本：止まった盤面を出す（試合がなくても「ホーム」でもどれる）
       seen = h = null; rev = -1; keepAwake(true); bgm('hockey'); tick();
     },
     leave() { keepAwake(false); closeAsk(); drag = null; }, tick };
@@ -7156,7 +7257,7 @@ function playScene(el) {
   return {
     el,
     enter(p) {
-      if (!game.s && p.fixed) demo('play');
+      if (!game.s && (p.fixed || p.shot)) demo('play', !!p.shot);
       if (!game.s) { go('title'); return; }
       s.rev = -1; s.peerRev = -1; s.round = 0; s.q = []; s.txt = {}; ui.ans.value = ''; s.veil = null; s.veilEnd = 0; ui.form.classList.remove('ng'); s.ended = false; fuda.clear(); fudaMine.clear();
       s.mineRev = -1;
@@ -7352,7 +7453,7 @@ function resultScene(el) {
   return {
     el,
     enter(p) {
-      if (!game.s && p.fixed) demo('result');
+      if (!game.s && (p.fixed || p.shot)) demo('result', !!p.shot);
       if (!game.s) { go('title'); return; }
       s.rev = -1; s.galKey = ''; s.note = ''; ui.note.textContent = ''; s.phase = game.view ? game.view.phase : '';
       bgm('title');
@@ -7367,6 +7468,50 @@ function resultScene(el) {
 }
 return { resultScene };
 })();
+// src/game/agree.js
+__m["src/game/agree.js"] = (function () {
+const { act } = __m["src/core/guard.js"];
+const { opt, saveOpt } = __m["src/core/save.js"];
+const { LEGAL } = __m["src/data/game.js"];
+const { t, lang } = __m["src/game/i18n.js"];
+let pending = null, wired = false;
+const box = () => document.getElementById('agree');
+function close(answer) {
+  const el = box();
+  if (el) el.hidden = true;
+  const p = pending; pending = null;
+  if (p) p(answer);
+}
+function open(view) {
+  const el = box();
+  if (!el) return Promise.resolve(false);
+  if (!wired) {
+    wired = true;
+    act(el.querySelector('[data-ok]'), () => close(true), { anyTime: true });
+    act(el.querySelector('[data-cancel]'), () => close(false), { anyTime: true });
+  }
+  close(false);
+  const tag = lang() === 'ja' ? '#ja' : '#en';   // 規約のページは日本語と英語
+  el.querySelector('[data-terms]').href = LEGAL.terms + tag;
+  el.querySelector('[data-privacy]').href = LEGAL.privacy + tag;
+  el.querySelector('[data-ok]').hidden = view;
+  el.querySelector('[data-note]').hidden = view;
+  el.querySelector('[data-cancel]').textContent = t(view ? 'close' : 'cancel');
+  el.hidden = false;
+  return new Promise((resolve) => { pending = resolve; });
+}
+const auto = () => navigator.webdriver === true && !/[?&]agree=ask/.test(location.search);
+function agreed() { return opt.agree >= LEGAL.ver || auto(); }
+async function needAgree() {
+  if (agreed()) return true;
+  const ok = await open(false);
+  if (ok) { opt.agree = LEGAL.ver; saveOpt(); }
+  return ok;
+}
+function showLegal() { return open(true); }
+function closeAgree() { close(false); }
+return { agreed, needAgree, showLegal, closeAgree };
+})();
 // src/game/settings.js
 __m["src/game/settings.js"] = (function () {
 const { go } = __m["src/core/scene.js"];
@@ -7375,6 +7520,7 @@ const { opt, resetAll, saveOpt } = __m["src/core/save.js"];
 const { setMute, setVolume, se } = __m["src/core/sound.js"];
 const { ask, toast } = __m["src/core/ui.js"];
 const { t, langList } = __m["src/game/i18n.js"];
+const { showLegal } = __m["src/game/agree.js"];
 function settingsScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
   const mute = q('mute'), bgmIn = q('bgm'), seIn = q('se'), langIn = q('lang');
@@ -7390,6 +7536,7 @@ function settingsScene(el) {
   seIn.addEventListener('input', () => setVolume('se', seIn.value));
   seIn.addEventListener('change', () => se('ok'));
   act(q('credits'), () => { ask(t('creditsText'), { ok: t('close'), cancel: null }); });
+  act(q('legal'), () => { showLegal(); });
   act(q('reset'), () => {
     ask(t('resetAsk'), { ok: t('resetOk'), cancel: t('cancel'), danger: true }).then((yes) => {
       if (!yes) return;
@@ -7425,6 +7572,7 @@ const { playScene } = __m["src/game/play.js"];
 const { resultScene } = __m["src/game/result.js"];
 const { settingsScene } = __m["src/game/settings.js"];
 const { pinField } = __m["src/game/kb.js"];
+const { needAgree, closeAgree } = __m["src/game/agree.js"];
 const $ = (id) => document.getElementById(id);
 function setLogo() {
   const h = document.querySelector('.logo'), box = h.querySelector('[data-logo]'), title = t('title');
@@ -7457,6 +7605,7 @@ function setupGame() {
     if (n === st.job) say(err);
     showResume();
   };
+  const online = async (job, busyKey) => { st.job++; return (await needAgree()) ? enter(job, busyKey) : null; };
   const showResume = () => { const code = savedRoom(); resume.hidden = !code; if (code) resume.textContent = t('resume', code); };
   addScene('title', {
     el: $('sc-title'),
@@ -7469,22 +7618,22 @@ function setupGame() {
       if (invite) {
         input.value = invite;
         try { const u = new URL(location.href); u.searchParams.delete('room'); history.replaceState(null, '', u); } catch (e) { /* 住所を書きかえられない所 */ }
-        if (!p.fixed) enter(() => enterRoom(invite), 'joining');
+        if (!p.fixed) online(() => enterRoom(invite), 'joining');
       }
       bgm('title');
     },
-    leave() { input.blur(); },
+    leave() { input.blur(); closeAgree(); },
   });
   input.addEventListener('input', () => { const v = cleanCode(input.value); if (v !== input.value) input.value = v; });
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('b-join').click(); } });   // キーボードの「開く」でも参加
-  act($('b-make'), () => enter(hostRoom, 'making'));
+  act($('b-make'), () => online(hostRoom, 'making'));
   act($('b-join'), () => {
     const code = cleanCode(input.value);
     if (!validCode(code)) { say('codeBad'); return null; }
     input.blur();
-    return enter(() => enterRoom(code), 'joining');
+    return online(() => enterRoom(code), 'joining');
   });
-  act(resume, () => { const code = savedRoom(); if (!code) { showResume(); return null; } return enter(() => enterRoom(code), 'joining'); });
+  act(resume, () => { const code = savedRoom(); if (!code) { showResume(); return null; } return online(() => enterRoom(code), 'joining'); });
   act($('b-solo'), () => { st.job++; say(''); startSolo(); });   // startSolo が、待っている つくる・参加をやめる
   onResize(() => { if (!$('sc-title').hidden) fitTitle(); });
   act($('b-settings'), () => { st.job++; cancelEnter(); say(''); go('settings'); });

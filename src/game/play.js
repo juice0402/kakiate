@@ -227,7 +227,7 @@ export function playScene(el) {
   return {
     el,
     enter(p) {
-      if (!game.s && p.fixed) demo('play');
+      if (!game.s && (p.fixed || p.shot)) demo('play', !!p.shot);
       if (!game.s) { go('title'); return; }
       s.rev = -1; s.peerRev = -1; s.round = 0; s.q = []; s.txt = {}; ui.ans.value = ''; s.veil = null; s.veilEnd = 0; ui.form.classList.remove('ng'); s.ended = false; fuda.clear(); fudaMine.clear();
       s.mineRev = -1;

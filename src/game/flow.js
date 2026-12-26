@@ -9,6 +9,8 @@ import { makeLink, createRoom, whyDown } from './link.js';
 import { answerText } from '../rules/answer.js';
 import { newIce } from '../rules/hockey.js';
 import { lang } from './i18n.js';
+import { WORDS } from '../data/words.js';
+import { SHOT, shotLines } from '../data/shot.js';
 
 export const game = { retryRev: 0, s: null, kind: '', code: '', view: null, at: 0, peer: [], peerRev: 0, mine: null, mineRound: 0, mineRev: 0, gallery: [], galRev: 0, room: null, net: 'ok', rev: 0, counted: false, demo: false, hold: 0 };
 
@@ -164,7 +166,7 @@ export function leaveGame() {
 }
 
 // 確かめ用（?scene=<場面>）：通信なしで、その場面の絵を作る
-export function demo(scene) {
+export function demo(scene, shot = false) {
   let t = 1000;
   if (scene === 'hockey') {   // ホッケーの見本：サーブの前の止まった盤面（線を1本ずつ）。通信なし・時計は進めない
     cancelEnter();
@@ -178,10 +180,13 @@ export function demo(scene) {
     game.at = now(); game.rev++;
     return;
   }
-  startSolo({ rand: Math.random, now: () => t, demo: true });
+  // shot（App Store のスクショ・#shot=）：お題と絵を決め打ちにして、自分の紙にも お題どおりの絵を出す（data/shot.js）
+  startSolo({ rand: Math.random, now: () => t, demo: true, deck: shot ? SHOT.deck.map((k) => WORDS.indexOf(k)) : null });
   const s = game.s, M = s.match;
-  const guess = () => { s.draw([[0, 60, 60, 200, 180, 300, 90], [1, 320, 60, 380, 200]]); s.answer(answerText(M.players[1].word, lang())); t += 200; s.pump(); };
-  t = M.begin + 6000; s.pump();
+  const mine = () => (shot ? shotLines(WORDS[M.players[0].word]) : [[0, 60, 60, 200, 180, 300, 90], [1, 320, 60, 380, 200]]);
+  const guess = () => { s.draw(mine()); s.answer(answerText(M.players[1].word, lang())); t += 200; s.pump(); };
+  t = M.begin + (shot ? 30000 : 6000); s.pump();
+  if (shot && scene === 'play') { s.draw(mine()); game.mine = mine(); game.mineRound = M.round; game.mineRev++; }
   if (scene === 'result') { for (let n = 0; n < 5; n++) { guess(); s.next(true); t = M.begin + 6000; s.pump(); } }
   game.at = now(); game.rev++;
 }

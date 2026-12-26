@@ -282,6 +282,29 @@ if (adm.status === 200) {
   assert.deepEqual(one.art.now, BAD);   // 残るのは通報された人の絵だけ
   assert.ok(!JSON.stringify(one.art).includes(JSON.stringify(LINE[0])));
   ok('管理の入口：合言葉がないと見えない・通報された絵だけが残る');
+  // 出入り止め：通報された端末（who）を止めると、ほかの人（third）とも同じ部屋にならない → とくと、また遊べる。記録を消す・数だけきく
+  const H = { Authorization: 'Bearer devkey', 'content-type': 'application/json' };
+  const post = (path, body) => fetch(`${BASE}/v1/admin/${path}`, { method: 'POST', headers: H, body: JSON.stringify(body) });
+  assert.equal((await fetch(`${BASE}/v1/admin/ban`, { method: 'POST', body: '{}' })).status, 404);   // 合言葉なし
+  const cnt = await (await fetch(`${BASE}/v1/admin/reports?count=1`, { headers: H })).json();
+  assert.ok(cnt.max === top.id && cnt.n >= 1 && Object.keys(cnt).length === 2);   // 見張りには数だけ
+  assert.deepEqual(await (await post('ban', { h: top.who })).json(), { ok: true });
+  assert.ok((await (await fetch(`${BASE}/v1/admin/reports`, { headers: H })).json()).bans.some((x) => x.h === top.who));
+  code = await newRoom();
+  q = await new Client(code, kp('q')).open(); await q.until((c) => c.room);
+  let u = await new Client(code, kp('u')).open(); await u.until((c) => c.err === 'full', 3000, '出入り止めの人の部屋には入れない');
+  q.tx({ t: 'leave' }); await sleep(200);
+  code = await newRoom();
+  u = await new Client(code, kp('u')).open(); await u.until((c) => c.room);
+  q = await new Client(code, kp('q')).open(); await q.until((c) => c.err === 'full', 3000, '出入り止めの人は、ほかの人の部屋に入れない');
+  await post('ban', { h: top.who, on: false });
+  q = await new Client(code, kp('q')).open();
+  await readyPair(u, q);
+  await u.until((c) => c.s && c.s.phase === 'play', 3000, 'といたら、また遊べる');
+  u.tx({ t: 'leave' }); q.tx({ t: 'leave' }); await sleep(200);
+  await post('forget', { id: top.id });
+  assert.equal((await fetch(`${BASE}/v1/admin/reports?id=${top.id}`, { headers: H })).status, 404);
+  ok('管理の入口：出入り止め（だれとも同じ部屋にならない）・とく・記録を消す・見張りには数だけ');
 } else console.log('   （管理の入口は閉じている＝ADMIN_KEY なし。とばした）');
 ({ code, a, b } = await pair());
 

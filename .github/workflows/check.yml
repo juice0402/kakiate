@@ -51,6 +51,8 @@ jobs:
         run: node tools/roomtest.mjs
       - name: 2つの画面の対戦
         run: python3 tools/paircheck.py --out tools/out
+      - name: 同意の窓（同意するまでサーバーに何も送らない）
+        run: python3 tools/agreecheck.py
       - name: WebKit でも（ひとり練習の通しと、2つの画面の対戦）
         run: |
           python3 tools/solocheck.py --webkit --out tools/out-webkit

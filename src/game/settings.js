@@ -5,6 +5,7 @@ import { opt, resetAll, saveOpt } from '../core/save.js';
 import { setMute, setVolume, se } from '../core/sound.js';
 import { ask, toast } from '../core/ui.js';
 import { t, langList } from './i18n.js';
+import { showLegal } from './agree.js';
 
 export function settingsScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
@@ -22,6 +23,7 @@ export function settingsScene(el) {
   seIn.addEventListener('input', () => setVolume('se', seIn.value));
   seIn.addEventListener('change', () => se('ok'));
   act(q('credits'), () => { ask(t('creditsText'), { ok: t('close'), cancel: null }); });
+  act(q('legal'), () => { showLegal(); });
   act(q('reset'), () => {
     ask(t('resetAsk'), { ok: t('resetOk'), cancel: t('cancel'), danger: true }).then((yes) => {
       if (!yes) return;

@@ -166,6 +166,7 @@
     <li><span data-t="se"></span><input type="range" min="0" max="100" step="5" data-se data-t-label="se"></li>
     <li><span data-t="lang"></span><select class="pick" data-lang data-t-label="lang"></select></li>
     <li><span data-t="credits"></span><button class="btn small" data-credits data-t="see"></button></li>
+    <li><span data-t="legal"></span><button class="btn small" data-legal data-t="see"></button></li>
     <li><span data-t="reset"></span><button class="btn small danger" data-reset data-t="resetBtn"></button></li>
   </ul>
   <div class="menu"><button class="btn" data-back data-t="back"></button><button class="btn" data-kobo data-t="koboBack" hidden></button></div>
@@ -181,6 +182,7 @@
 <div id="rotate" hidden><p data-t="rotate">縦にしてね</p></div>
 <div id="toast" hidden></div>
 <div id="dialog" hidden><div class="box"><p data-text></p><div class="row"><button class="btn" data-cancel>やめる</button><button class="btn" data-ok>はい</button></div></div></div>
+<div id="agree" hidden><div class="box" role="dialog" aria-modal="true"><h2 data-t="agreeTitle"></h2><p data-t="agreeText"></p><p class="links"><a data-terms target="_blank" rel="noopener" data-t="terms"></a><a data-privacy target="_blank" rel="noopener" data-t="privacy"></a></p><p class="note" data-note data-t="agreeNote"></p><div class="row"><button class="btn" data-cancel></button><button class="btn" data-ok data-t="agreeOk"></button></div></div></div>
 <div id="bootfail" hidden><p>うまく始まりませんでした</p><button class="btn" onclick="location.reload()">もう一度</button></div>
 <script>
 // 起動の見張り：8秒たっても起動しなければ「もう一度」（スクリプトがこけても、タイトルのまま止まらない）

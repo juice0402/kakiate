@@ -3,10 +3,10 @@
   "version": "1.0",
   "name": {
     "ja": "ギスるバトル",
-    "en": "<英語の名前>"
+    "en": "Gisuru Battle"
   },
   "game": {
-    "repo": "juice0402/<リポジトリ名>",
+    "repo": "juice0402/kakiate",
     "ref": "<main のコミット>",
     "file": "index.html"
   },
@@ -27,15 +27,16 @@
   "store": {
     "primaryCategory": "GAMES",
     "subcategories": [
-      "GAMES_CASUAL"
+      "GAMES_CASUAL",
+      "GAMES_FAMILY"
     ],
     "copyright": "2026 Hanpen (asobi-talk.com)",
     "thirdPartyContent": true
   },
   "privacy": {
     "stored": {
-      "ja": "あそんだ記録（コイン・最高記録・持ち物）と、せってい",
-      "en": "your play record (coins, best score and items) and your settings"
+      "ja": "あそんだ回数、せってい（音・ことば）、対戦にもどるための部屋のコードと端末のしるし、利用規約に同意したしるし",
+      "en": "your play count, your settings (sound and language), the room code and device key used to return to a match, and a mark that you agreed to the Terms of Use"
     }
   },
   "screenshots": {
@@ -43,10 +44,31 @@
       "ja"
     ],
     "scenes": [
-      { "name": "1-title", "wait": 2, "js": "location.hash='shot=title'" },
-      { "name": "2-play", "wait": 2, "js": "location.hash='shot=play'" },
-      { "name": "3-result", "wait": 2, "js": "location.hash='shot=result'" },
-      { "name": "4-shop", "wait": 2, "js": "location.hash='shot=shop'" }
+      {
+        "name": "1-title",
+        "wait": 2,
+        "js": "location.hash='shot=title'"
+      },
+      {
+        "name": "2-play",
+        "wait": 2,
+        "js": "location.hash='shot=play'"
+      },
+      {
+        "name": "3-result",
+        "wait": 2,
+        "js": "location.hash='shot=result'"
+      },
+      {
+        "name": "4-hockey",
+        "wait": 2,
+        "js": "location.hash='shot=hockey'"
+      },
+      {
+        "name": "5-wait",
+        "wait": 2,
+        "js": "location.hash='shot=wait'"
+      }
     ]
   }
 }

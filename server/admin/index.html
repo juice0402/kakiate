@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>ギスるバトル 通報の管理</title>
+<style>
+:root { --ink: #20264a; --line: #20264a; --bg: #f4fbf8; --panel: #fff; --warn: #e0364f; --ok: #14b78b; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 14px; font: 16px/1.6 system-ui, sans-serif; color: var(--ink); background: var(--bg); }
+main { max-width: 640px; margin: 0 auto; }
+h1 { font-size: 1.2rem; margin: 0 0 4px; }
+h2 { font-size: 1rem; margin: 18px 0 6px; }
+p { margin: 6px 0; }
+.note { font-size: 0.85rem; opacity: 0.75; }
+input, button { font: inherit; }
+input { width: 100%; padding: 10px; border: 2px solid var(--line); border-radius: 10px; }
+button { padding: 9px 14px; border: 2px solid var(--line); border-radius: 10px; background: #fff; font-weight: 700; color: var(--ink); }
+button.go { background: #ffd35c; }
+button.stop { background: var(--warn); color: #fff; }
+button:disabled { opacity: 0.5; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.card { background: var(--panel); border: 2px solid var(--line); border-radius: 12px; padding: 12px; margin: 10px 0; }
+.card.banned { border-color: var(--warn); }
+.tag { display: inline-block; padding: 0 8px; border-radius: 99px; font-size: 0.8rem; font-weight: 700; background: #e7ecff; }
+.tag.red { background: var(--warn); color: #fff; }
+.arts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 8px; }
+figure { margin: 0; }
+canvas { width: 100%; aspect-ratio: 8 / 5; background: #fff; border: 1px solid #b8c0d8; border-radius: 6px; display: block; }
+figcaption { font-size: 0.8rem; }
+#msg { font-weight: 700; min-height: 1.6em; }
+</style>
+</head>
+<body>
+<main>
+<h1>ギスるバトル 通報の管理</h1>
+<p class="note">通報された人の絵を確かめるページ。合言葉（Worker の秘密 ADMIN_KEY）を入れるまで、何も見えません。合言葉はこのタブを閉じるまでだけおぼえます。</p>
+<form id="login" class="card">
+  <label for="key">合言葉</label>
+  <input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <div class="row"><button class="go">開く</button><button type="button" id="out">合言葉をわすれる</button></div>
+</form>
+<p id="msg" role="status"></p>
+<section id="view" hidden>
+  <p id="sum"></p>
+  <div class="row"><button id="reload">読みなおす</button></div>
+  <h2>通報（新しい順・90日で自動で消える）</h2>
+  <div id="list"></div>
+  <h2>出入り止めにしている端末</h2>
+  <div id="bans"></div>
+</section>
+</main>
+<script>
+// 管理ページ：/v1/admin/reports（一覧・1件と絵）・/v1/admin/ban（出入り止め・とく）・/v1/admin/forget（記録を消す）を、合言葉つきで呼ぶだけ
+// 絵は [色, x0, y0, x1, y1, …]（480×300 の中）。色の表とお題の名前は data.json（サーバーを出すときにゲームの表から作る）
+const $ = (id) => document.getElementById(id);
+const st = { key: sessionStorage.getItem('kakiate.admin') || '', data: { words: [], pen: { colors: ['#20264a', '#ff496c', '#3f7dff', '#14b78b', '#ffb522', '#ffffff'], width: 6, eraser: 24 } }, bans: new Set() };
+const say = (t) => { $('msg').textContent = t || ''; };
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const when = (at) => new Date(at).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+const short = (h) => String(h || '').slice(0, 8);
+const word = (n) => (n === null || n === undefined ? '？' : st.data.words[n] || `番号 ${n}`);
+
+async function call(path, body) {
+  const r = await fetch(`/v1/admin/${path}`, { method: body ? 'POST' : 'GET', headers: { Authorization: `Bearer ${st.key}`, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  if (r.status === 404 && path !== 'reports') throw new Error('gone');
+  if (!r.ok) throw new Error(r.status === 404 ? 'key' : 'net');
+  return r.json();
+}
+
+function paint(cv, lines) {
+  cv.width = 480; cv.height = 300;
+  const c = cv.getContext('2d'), pen = st.data.pen;
+  c.fillStyle = '#fff'; c.fillRect(0, 0, 480, 300); c.lineCap = 'round'; c.lineJoin = 'round';
+  for (const l of lines || []) {
+    if (!Array.isArray(l) || l.length < 3) continue;
+    const eraser = l[0] === pen.colors.length - 1;
+    c.strokeStyle = pen.colors[l[0]] || pen.colors[0]; c.lineWidth = eraser ? pen.eraser : pen.width;
+    c.beginPath(); c.moveTo(l[1], l[2]);
+    if (l.length === 3) c.lineTo(l[1] + 0.01, l[2]);
+    for (let i = 3; i + 1 < l.length; i += 2) c.lineTo(l[i], l[i + 1]);
+    c.stroke();
+  }
+}
+function figure(title, lines) {
+  const f = el('figure'), cv = el('canvas');
+  paint(cv, lines); f.append(cv, el('figcaption', '', title));
+  return f;
+}
+
+async function open(card, r, btn) {
+  btn.disabled = true;
+  try {
+    const one = await call(`reports?id=${r.id}`), art = one.art || {}, box = el('div', 'arts');
+    (art.sets || []).forEach((s, k) => box.append(figure(`セット ${(art.cut || 0) + k + 1}：お題「${word(s.word)}」`, s.lines)));
+    if (art.now) box.append(figure(`通報のときの絵：お題「${word(art.word)}」`, art.now));
+    if (!box.children.length) box.append(el('p', 'note', '絵は残っていませんでした'));
+    if (art.cut) box.prepend(el('p', 'note', `大きすぎたので、古い ${art.cut} セットの絵は入っていません`));
+    card.append(box); btn.remove();
+  } catch (e) { btn.disabled = false; say('絵を読めませんでした'); }
+}
+
+function reportCard(r) {
+  const banned = st.bans.has(r.who), card = el('div', `card${banned ? ' banned' : ''}`);
+  const head = el('p');
+  head.append(el('b', '', `#${r.id}`), ` ${when(r.at)}・部屋 ${r.code || '？'}・セット ${r.round || 0}・絵 ${(r.bytes || 0) < 1024 ? `${r.bytes || 0}B` : `${Math.round(r.bytes / 1024)}KB`} `);
+  if (banned) head.append(el('span', 'tag red', '出入り止め中'));
+  card.append(head, el('p', 'note', `通報された端末 ${short(r.who)}…／通報した端末 ${short(r.by)}…`));
+  const row = el('div', 'row'), see = el('button', 'go', '絵を見る'), ban = el('button', banned ? '' : 'stop', banned ? '出入り止めをとく' : 'この端末を出入り止め'), del = el('button', '', '記録を消す');
+  see.onclick = () => open(card, r, see);
+  ban.onclick = async () => {
+    if (!confirm(banned ? 'この端末の出入り止めをときますか？' : 'この端末を出入り止めにしますか？（だれとも同じ部屋に入れなくなります）')) return;
+    await call('ban', { h: r.who, on: !banned }).catch(() => say('できませんでした')); load();
+  };
+  del.onclick = async () => { if (!confirm(`通報 #${r.id} の記録（絵）を消しますか？ もどせません`)) return; await call('forget', { id: r.id }).catch(() => say('できませんでした')); load(); };
+  row.append(see, ban, del); card.append(row);
+  return card;
+}
+
+async function load() {
+  if (!st.key) return;
+  say('読んでいます…');
+  try {
+    const d = await call('reports');
+    st.bans = new Set((d.bans || []).map((b) => b.h));
+    $('sum').textContent = `通報 ${d.reports.length}件（新しい100件まで）・ブロックの組 ${d.blocks}・出入り止め ${st.bans.size}`;
+    $('list').replaceChildren(...(d.reports.length ? d.reports.map(reportCard) : [el('p', 'note', '通報はありません')]));
+    $('bans').replaceChildren(...((d.bans || []).length ? d.bans.map((b) => {
+      const c = el('div', 'card banned'), btn = el('button', '', '出入り止めをとく');
+      btn.onclick = async () => { if (!confirm('この端末の出入り止めをときますか？')) return; await call('ban', { h: b.h, on: false }).catch(() => say('できませんでした')); load(); };
+      c.append(el('p', '', `${short(b.h)}…（${when(b.at)} から）`), btn);
+      return c;
+    }) : [el('p', 'note', 'ありません')]));
+    $('view').hidden = false; $('login').hidden = true; say('');
+  } catch (e) {
+    $('view').hidden = true; $('login').hidden = false;
+    say(e.message === 'key' ? '合言葉がちがうか、管理の入口が閉じています' : 'つながりませんでした');
+  }
+}
+
+$('login').addEventListener('submit', (e) => { e.preventDefault(); st.key = $('key').value.trim(); sessionStorage.setItem('kakiate.admin', st.key); $('key').value = ''; load(); });
+$('out').onclick = () => { st.key = ''; sessionStorage.removeItem('kakiate.admin'); $('view').hidden = true; $('login').hidden = false; say('わすれました'); };
+$('reload').onclick = load;
+fetch('data.json').then((r) => r.json()).then((d) => { st.data = d; }).catch(() => {}).then(load);
+</script>
+</body>
+</html>

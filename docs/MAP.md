@@ -17,7 +17,7 @@
 | ファイル | 役目 |
 | --- | --- |
 | src/index.html | ページの元。場面の `<section class="scene" id="sc-…">`（タイトルだけ hidden なし）・部品（#rotate・#toast・#dialog・#bootfail）・起動の見張り・`<!-- @style -->` などの印 |
-| src/main.js（63） | はじまり。?scene= ?dev=1 ?seed= #shot= ・隠れたときの止め・場面へ |
+| src/main.js（63） | はじまり。?scene= ?dev=1 ?seed= #shot=（App Store のスクショ：title・play・result・hockey・wait。play と result は、お題と絵を決め打ち＝flow.js の demo(scene, true) と src/data/shot.js）・隠れたときの止め・場面へ |
 | src/core/log.js（22） | エラーの記録（50件）・safe・catchAll |
 | src/core/loop.js | 自動更新（ホーム・設定は停止、待合・結果100ms、対戦33ms。描線は指のイベントで即時反映、手動stepは1/60秒）・pause・freeze・step |
 | src/core/scene.js（44） | 場面：addScene・go（1つずつ）・sinceChange |
@@ -40,7 +40,8 @@
 | src/data/save-migrate.js | セーブの移しかえ（MIGRATE[n]＝版 n → n+1） |
 | src/data/media.js | 絵・音・字の表（A か C・道具・日・プロンプトか出どころ） |
 | src/data/sounds.js | コードの音（SFX）と曲（MUSIC） |
-| src/data/game.js | ゲームの数字（ペンの色 PEN・ひとり練習 SOLO・幕 STAGE・答えの札 FUDA） |
+| src/data/game.js | ゲームの数字（ペンの色 PEN・ひとり練習 SOLO・幕 STAGE・答えの札 FUDA・利用規約とプライバシーポリシーの住所と版 LEGAL） |
+| src/data/shot.js | App Store のスクショ用の決め打ち（お題のならび・自分の紙に出す絵） |
 | src/data/net.js | 通信の数字と版（NET.ver・サーバーの場所・絵を送る間） |
 | src/data/words.js | お題の表（12/24 に 60 → 938）：かたまり BLOCKS［段, id のならび］→ WORDS（通信では番号）・WORD_LV（番号 → 段。1＝見てすぐ描ける 362・2＝動き・しごと・場所・行事 351・3＝気持ちや概念 225）と、ひとり練習の見本の絵 SAMPLES。**足すときは いちばん下に新しいかたまり**（とちゅうに入れない）→ lang/ja-words.js に名前 → NET.ver を上げる |
 | src/data/lang/ja.js・index.js | 言葉の表（日本語がもと）と、言語のならび LANGS（9つ：ja・en・de・fr・es・pt-BR・ko・zh-Hans・zh-Hant） |
@@ -65,14 +66,17 @@
 | src/game/fit.js | **字を箱に合わせる**（12/25・言葉の長い言語用）：fitText(el, min)＝箱（幅か高さが決まっている）からはみ出す間、字を小さく／fitPh(input, rem, 太さ)＝入力例（placeholder）だけ小さく（CSS の --ph）。**字が変わったとき・画面の大きさが変わったときだけ呼ぶ**（毎こま呼ばない）。使っている所：ホームのロゴ・下の2つのボタン・招待コードの欄（index.js の fitTitle）／待合のひとこと・2人の札・準備のボタン（wait.js）／対戦のヒントの行・相手の答えの行・答えの欄（play.js）／結果の題・見出し・絵の中の名前・ひとこと・2人の札・ボタン（result.js） |
 | src/game/result.js | 結果の場面（途中結果・最終審査・終わり・作品のならび）。12/25 の形：上の帯（左「ホーム」・題と進みぐあいの点・右「通報」）→ まん中に作品 → 下の箱（ひとこと1行・2人の札・ボタン1段＝**どの場面でも同じ高さ**。左が大きいボタン・右に小さいボタン〔見送る／ホッケー〕。えらんだあともボタンは同じ場所に残す）。「ホーム」はいつも左上（途中は data-exit＝確かめてから・終わりは data-home）。途中結果は見出しにお題（自分「○○」・相手「○○」） |
 | src/game/wait.js・settings.js | 待合・設定。待合は12/25 の形：上の帯（左「部屋を出る」・相手が来たら右に小さい部屋のコード）→ 相手が来る前は招待（大きいコード・QR・送る）が主役／来たら遊びの札（絵・名前・ひとこと・えらんだ札にチェック）→ 2人の準備の札 →「準備OK」。相手が遊びを変えたら toast |
+| src/game/agree.js | **同意の窓**（12/26・#agree）：はじめてオンライン（つくる・参加・もどる・招待）を使う前に1回。needAgree＝「同意して始める」を押すまで何も送らない（index.js の online）・同意は設定の agree（LEGAL.ver・「最初から」でも残る）・showLegal＝設定の「利用規約・プライバシー」（読むだけ）。自動で動かすブラウザは同意ずみとして進む（窓を見るときは `?agree=ask`） |
 | src/game/room.css | 待合とリザルトの見た目（12/25・mobile.css のあとに読む＝config.js の css の順）。遊びの札 .modecard・2人の札 .lobby-pair（.mini はリザルト用）・上の帯 .roombar・下の箱 .res-foot |
 | src/game/qr.js | QR コードを作る（計算だけ・qrSvg）。world-reroll の game/qr.js と同じ物 |
 | src/game/i18n.js | 言葉：t・wordName・applyText（data-t）・?lang= |
 | src/game/game.css | 見た目（スケッチブックと文具・色は :root の変数） |
-| server/src/index.js | サーバーの入口（/v1/health・POST /v1/rooms・/v1/rooms/<コード>/ws・ほかはゲームのページ） |
+| server/src/index.js | サーバーの入口（/v1/health・POST /v1/rooms・/v1/rooms/<コード>/ws・/v1/admin/〜＝管理・ほかはゲームのページと管理ページ /admin/） |
 | server/src/room.js | 部屋（Durable Object）：通信と保存だけ。便りの前にかならず時計を進める・目ざまし（alarm・arm）・保存（save・saveArt＝変わった行だけ） |
 | server/src/logic.js | 部屋のきまり（席・入る・切れる・出る・通報・片づけ）・evidence（通報の証拠の絵：同じ絵を2回入れない・大きすぎたら古いセットから外して見張り番の上限に入れる） |
 | server/src/guard.js | 見張り番（Durable Object・全体で1つ・SQLite）：通報の記録・ブロック・部屋を作る回数の上限。片づけの目ざまし（1時間ごと）は、期限のある記録が残っている間だけ |
+| server/admin/index.html | **管理ページ**（/admin/・合言葉 ADMIN_KEY を入れるまで何も見えない）：通報の一覧 → 絵を見る → この端末を出入り止め・とく・記録を消す。お題の名前とペンの色は data.json（server/tools/public.mjs が作る） |
+| .github/workflows/mihari.yml | **通報の見張り**（3時間ごと）：新しい通報があれば、数だけを issue「【通報】…（#番号 まで）」で知らせる。中身は公開の issue に書かない。秘密 ADMIN_KEY がなければお休み |
 | server/src/hash.js | 合鍵や IP を、もとにもどせない短い字にする |
 | server/tools/public.mjs・wrangler.toml | ゲームの index.html を server/public に写す・サーバーの設定（kakiate-api） |
 | tools/build.mjs（197） | ビルド |
@@ -89,7 +93,7 @@
 | tools/release/tag_releases.py | RELEASES.md の版にタグ |
 | tests/*.test.mjs | npm test（shape・save・wallet・guard・input・build・78こ）。tests/helpers.mjs はにせの localStorage とボタン |
 | tests/fixtures/save-v1.json | 前の版のセーブ（移しかえの確かめ） |
-| docs/kobo/ | App Store 用の見本：app.sample.json（【ios】が写す）・gamecenter.sample.json |
+| docs/kobo/ | App Store 用：**IOS.md**（【ios】に渡す材料＝スクショの場面・お店の文の下書き・審査のメモの材料）・**online.json**（利用規約とプライバシーポリシーの文 ja・en＝ios-kobo の pages.py が読む。変えたら date を直し、大きく変えたら LEGAL.ver を上げる）・app.sample.json・pages.sample.json（【ios】が写す）・gamecenter.sample.json（ひな形のまま・使っていない） |
 | docs/kobo/*.png・tools/kobo.py | 工房（あそびトーク）に出す絵：cover.png（表紙 800x1200＝はんぺんとロゴ）・shot1〜3.png（480x720＝練習の対戦・結果・ホッケー）・icon.png（app-icon.png の写し）。作り方 `python3 tools/kobo.py`。工房の記号は gisuru-battle。「ゲーム工房にもどる」は設定のいちばん下（settings.js：index.html に `window.KOBO_HOME='/kobo/gisuru-battle'` があるときだけ出る・アプリでは出ない。確かめ `python3 tools/kobo.py --back`） |
 
 ## 道具との約束（window.__hina・src/core/hooks.js）
@@ -114,7 +118,8 @@ title（ホーム）・wait（待合・遊びをえらぶ）・play（お絵描�
 - **通報とブロック**：対戦の画面の旗と、結果の「この相手を通報」→ 確かめの窓 → report の便り。サーバーは通報された人の絵だけを見張り番に残し、2人の合鍵のハッシュの組をブロックにして、試合を終える（match.js の walkout＝勝ち負けなし）。通報した人はホームへ・された人には「相手は部屋を出たよ」だけ。ブロックの2人は、どちらの部屋でもいっしょにならない（入ろうとすると「いっぱい」）。通報は90日で消す
 - **部屋が止まっているとき（12/25・連絡板 B5＝Cloudflare の使用料の上限など）**：サーバーの入口は、部屋（Durable Objects）が答えないとき 落ちずに 503。ゲームは「いまは対戦の部屋が使えないみたい。ひとりで練習はできるよ」（errBusy）と出してホームにいる（電波がないときは errNet）。通報の返事 reported は ok（ブロックできたか）と saved（通報の記録が残ったか）つき：ok でなければ reportWeak（「もう同じ部屋にならない」と約束しない）・saved でなければ reportBlock（「通報したよ」と言わない）。入るときのブロックの照会は、見張り番が答えなければ通す（止めると、見張り番の不調でだれも入れなくなるため）
 - **部屋を作る回数**：1つの IP から1分に30・1日に300まで（こえると 429 →「部屋をつくりすぎたみたい」）。wrangler.toml の vars ROOMS_PER_MIN・ROOMS_PER_DAY で変えられる
-- 管理の入口：GET /v1/admin/reports（?id= で1件と絵）。ヘッダー Authorization: Bearer <Worker の秘密 ADMIN_KEY>。秘密を入れるまで閉じている（管理ページはまだない）
+- 管理の入口（ヘッダー Authorization: Bearer <Worker の秘密 ADMIN_KEY>・秘密を入れるまで閉じている＝404）：GET /v1/admin/reports（一覧と出入り止めのならび・?id= で1件と絵・?count=1 で数だけ）・POST /v1/admin/ban（{h, on}＝端末を出入り止め・とく）・POST /v1/admin/forget（{id}＝記録を消す）。管理ページは /admin/。**合言葉は GitHub の秘密 ADMIN_KEY に入れる**（server.yml が出すときに Worker の秘密にも入れる・mihari.yml も同じ物を使う）
+- **出入り止め**（見張り番の bans）：運営が止めた端末は、だれとも同じ部屋にならない（ブロックの照会 /blocked でいっしょに見る＝リクエストはふえない。入ろうとした人には「いっぱい」）
 - 席の合鍵は設定（opt.seat。「最初から」でも変わらない）。部屋のコードもセーブ（room・15分）→ リロードしても「対戦にもどる」
 - 保存は4つ（room・art0・art1・gal）に分ける。変わった行だけ書く：絵のたびに書くのは その席の art の行だけ（絵・版 rev・次に受けとる時刻・さいごの動きの時刻・セット番号と開始時刻）・gal はセットの終わりと fin だけ。読むときは、セット番号と開始時刻がいまとちがう絵は使わない（前のセットの絵が出てこない）。絵は届くたびに書く（まとめない＝眠っても通報の証拠の絵が欠けない）
 - **サーバーの使用（12/24・しょーくん「できるだけ、サーバーの使用を最小に」）**：数えるのは `node tools/servercost.mjs`（にせの時計で部屋をそのまま動かす・眠ったあとの入り直しも見る）。直したら前とあとをくらべる。Cloudflare の数え方＝リクエスト（つなぐ＋便り÷20＋目ざまし1回ごと・月100万まで込み）と書きこみ（保存の行＋目ざましをかける1回ごと・月5,000万行まで込み）。足りなくなるのはリクエストが先
@@ -161,5 +166,6 @@ title（ホーム）・wait（待合・遊びをえらぶ）・play（お絵描�
 - `python3 tools/shot.py --sizes all`・`python3 tools/mash.py 20`・`python3 tools/savecheck.py`・`python3 tools/perf.py`
 - `python3 tools/langlook.py`：9つの言語の見た目（長い言葉・2人の場面・約2分。まだ CI には入れていない）
 - `python3 tools/solocheck.py`：ひとり練習の通し（約1分）
+- `python3 tools/agreecheck.py`：同意の窓（同意するまでサーバーに何も送らない・やめる・招待の住所・ひとり練習では出ない・設定から読むだけ。手元の部屋のサーバーがいる）
 - `python3 tools/fixcheck.py`：総点検（codex-irai #46）と たしかめの回（#48）で直した所の確かめ 14こ（手元の部屋のサーバーがいる・約6分〔reconnect が約2分〕。名前をならべると、その確かめだけ。main〔a49809a〕では はじめの11こ とも起きる。つなぎの間に入って おくらせる・切るのは boot_proxy。にせのつなぎ〔route_web_socket〕は、かけたあとにページを開きなおしてから効く）
 - 通信：`cd server && npm i && npm run public && npx wrangler dev --port 8799`（run_in_background で・ゲームを直したら npm run public をもう一度）→ `node tools/roomtest.mjs`（約1分。手元のサーバーを `--var ADMIN_KEY:devkey` つきで動かすと管理の入口も見る。`--slow` をつけると、75秒経過後の答え・大きな絵の通信の量・電波が切れたふり・部屋を作る回数の上限も＝約3分。そのあと1分は部屋を作れない）・`python3 tools/paircheck.py`（2つの画面）
