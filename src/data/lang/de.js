@@ -53,6 +53,7 @@ export const DE = {
   errMany: "Das waren wohl zu viele Räume auf einmal. Warte kurz und versuch’s dann noch mal.",
   koboBack: "Zur Spielewerkstatt",
   legal: "Nutzung & Datenschutz",
+  gameCenter: "Game Center",
   terms: "Nutzungsbedingungen",
   privacy: "Datenschutzerklärung",
   agreeTitle: "Bevor du online spielst",

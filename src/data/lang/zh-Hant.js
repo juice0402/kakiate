@@ -53,6 +53,7 @@ export const ZH_HANT = {
   errMany: "好像開了太多房間，等一下再試試吧",
   koboBack: "回到遊戲工坊",
   legal: "使用條款與隱私權政策",
+  gameCenter: "Game Center",
   terms: "使用條款",
   privacy: "隱私權政策",
   agreeTitle: "開始線上對戰前",

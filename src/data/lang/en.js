@@ -53,6 +53,7 @@ export const EN = {
   errMany: "Looks like you've made too many rooms. Give it a moment and try again.",
   koboBack: "Back to Game Workshop",
   legal: "Terms & Privacy",
+  gameCenter: "Game Center",
   terms: "Terms of Use",
   privacy: "Privacy Policy",
   agreeTitle: "Before You Play Online",

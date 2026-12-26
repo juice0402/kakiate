@@ -11,6 +11,7 @@ import { newIce } from '../rules/hockey.js';
 import { lang } from './i18n.js';
 import { WORDS } from '../data/words.js';
 import { SHOT, shotLines } from '../data/shot.js';
+import { gcTrack, gcReset } from './gc.js';
 
 export const game = { retryRev: 0, s: null, kind: '', code: '', view: null, at: 0, peer: [], peerRev: 0, mine: null, mineRound: 0, mineRev: 0, gallery: [], galRev: 0, room: null, net: 'ok', rev: 0, counted: false, demo: false, hold: 0 };
 
@@ -58,6 +59,7 @@ function count(v, before) {
 function reset(kind, code) {
   idleCheck.hidden = true;
   if (game.s) game.s.leave();
+  gcReset();
   Object.assign(game, { s: null, kind, code, view: null, at: 0, peer: [], mine: null, mineRound: 0, gallery: [], room: null, net: 'ok', counted: false, demo: false, hold: 0 });
   game.peerRev++; game.mineRev++; game.rev++;
 }
@@ -67,7 +69,8 @@ function forget() { if (data.room) { data.room = ''; data.roomAt = 0; markDirty(
 function callbacks(onFail) {
   return {
     view(v) {
-      const before = game.view ? game.view.phase : ''; game.view = v; game.at = now(); game.rev++; count(v, before);
+      const prev = game.view, before = prev ? prev.phase : ''; game.view = v; game.at = now(); game.rev++; count(v, before);
+      if (!game.demo) gcTrack(game.kind, prev, v);   // Game Center の実績（変わったしゅんかんだけ）
       // セットが終わった知らせ：対戦の場面が さいごの札（相手の正解の ○）を出せるように、1こま待ってから結果へ（札が出れば、そこで holdScene がのびる）
       if (before === 'play' && v.phase !== 'play' && current() === 'play') holdScene(now() + 120);
       route();

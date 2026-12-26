@@ -178,3 +178,6 @@ html[lang=ko] .logo-text, html[lang^=zh] .logo-text { font-size: clamp(2.2rem, 1
 .list li > .btn { flex: none; white-space: nowrap; }
 .list li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 3.5rem; padding: 0.5rem 0.75rem; background: var(--panel); border: 1.5px solid var(--line); border-radius: var(--radius); }
 #sc-settings .menu { margin-top: auto; padding-bottom: 3px; }
+/* あそび工房のロゴ：設定のいちばん下に小さく（全ゲームで同じ形・形と色と比は変えない＝連絡板 B8） */
+.kobo-logo { flex: none; display: block; width: auto; height: 3.4rem; margin: 0.5rem auto 0; }
+.kobo-logo:not([src]) { display: none; }

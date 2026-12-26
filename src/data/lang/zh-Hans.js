@@ -53,6 +53,7 @@ export const ZH_HANS = {
   errMany: "好像开了太多房间。稍等一会儿再试吧",
   koboBack: "返回游戏工坊",
   legal: "使用条款与隐私政策",
+  gameCenter: "Game Center",
   terms: "使用条款",
   privacy: "隐私政策",
   agreeTitle: "在线对战前请阅读",
