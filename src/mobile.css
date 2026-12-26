@@ -49,9 +49,10 @@ button:focus-visible,input:focus {outline:3px solid #006a84;outline-offset:2px;}
 #b-solo { background:#cff5ed; }
 .pair .btn {background:#f7f5ff;}
 .msg:empty {display:none;}
-#sc-title .msg:not(:empty){margin-top:.35rem;font-size:.875rem;}
+/* ホームの知らせ（部屋をつくっています… など）：カードの上のふちに重ねて出す＝ほかの物の場所と大きさを動かさない（しょーくん 12/26「枠がずれる」） */
+#sc-title .menu {position:relative;}
+#sc-title .msg:not(:empty){position:absolute;z-index:3;left:50%;bottom:calc(100% + .1rem);transform:translateX(-50%);width:max-content;max-width:calc(100% - 1rem);margin:0;min-height:0;padding:.3rem .8rem;font-size:.875rem;line-height:1.35;text-align:center;background:var(--panel);border:2px solid var(--line);border-radius:.7rem;box-shadow:0 2px var(--line);pointer-events:none;}
 #sc-title:has(#b-resume:not([hidden])) .mascot {width:min(75%,31vh);}
-#sc-title:has(.msg:not(:empty)) .mascot {width:min(69%,28vh);}
 @media (prefers-reduced-motion:no-preference) {
   .drawing-arm{transform-origin:171px 126px;animation:sketch 3.4s ease-in-out 2;}
   .lg-gisu{animation:gisu .42s ease-in-out .6s 3;}

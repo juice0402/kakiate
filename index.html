@@ -171,13 +171,12 @@ html[lang=ko] .logo-text, html[lang^=zh] .logo-text { font-size: clamp(2.2rem, 1
 .paper { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .paper canvas { flex: none; background: #fff; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--paper-line); touch-action: none; }
 .paper [data-mine] { cursor: crosshair; }
-.over { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1.75rem; font-weight: 800; background: rgba(255, 253, 247, 0.82); }
+.over { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 3px; display: flex; align-items: center; justify-content: center; font-size: 1.75rem; font-weight: 800; background: rgba(255, 253, 247, 0.82); }
 .tools { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.375rem; }
 .pen { height: 2.75rem; min-width: 2.75rem; font: inherit; font-weight: 700; color: var(--text); background: var(--pen); border: 2px solid var(--line); border-radius: var(--radius); cursor: pointer; }
 .pen[aria-pressed="true"] { outline: 3px solid var(--yellow); outline-offset: 1px; box-shadow: 0 0 0 5px var(--line); }
 .status { display: flex; align-items: center; justify-content: center; height: 1.5rem; line-height: 1.5rem; white-space: nowrap; overflow: hidden; text-align: center; font-size: 0.9375rem; font-weight: 700; color: var(--rose); }   
-.answer { position: relative; display: flex; gap: 0.375rem; padding-bottom: 3px; }
-.imehop { position: absolute; left: 0; top: 0; width: 1px; height: 1px; margin: 0; padding: 0; border: 0; opacity: 0; font-size: 16px; pointer-events: none; }
+.answer { display: flex; gap: 0.375rem; padding-bottom: 3px; }
 .ansbox { flex: 1; min-width: 0; height: 2.75rem; padding: 0 0.625rem; font: inherit; font-size: 1.0625rem; font-weight: 700; color: var(--text); background: #fff; border: 2px solid var(--line); border-radius: var(--radius); -webkit-user-select: text; user-select: text; }
 .ansbox:disabled { background: #ebe5d4; }
 .ansbox::placeholder { font-size: var(--ph, 1em); }
@@ -301,9 +300,9 @@ button:focus-visible,input:focus {outline:3px solid #006a84;outline-offset:2px;}
 #b-solo { background:#cff5ed; }
 .pair .btn {background:#f7f5ff;}
 .msg:empty {display:none;}
-#sc-title .msg:not(:empty){margin-top:.35rem;font-size:.875rem;}
+#sc-title .menu {position:relative;}
+#sc-title .msg:not(:empty){position:absolute;z-index:3;left:50%;bottom:calc(100% + .1rem);transform:translateX(-50%);width:max-content;max-width:calc(100% - 1rem);margin:0;min-height:0;padding:.3rem .8rem;font-size:.875rem;line-height:1.35;text-align:center;background:var(--panel);border:2px solid var(--line);border-radius:.7rem;box-shadow:0 2px var(--line);pointer-events:none;}
 #sc-title:has(#b-resume:not([hidden])) .mascot {width:min(75%,31vh);}
-#sc-title:has(.msg:not(:empty)) .mascot {width:min(69%,28vh);}
 @media (prefers-reduced-motion:no-preference) {
   .drawing-arm{transform-origin:171px 126px;animation:sketch 3.4s ease-in-out 2;}
   .lg-gisu{animation:gisu .42s ease-in-out .6s 3;}
@@ -597,8 +596,8 @@ html:not(:lang(ja)):not(:lang(ko)):not(:lang(zh)) #sc-wait.paired [data-state] {
       <button class="btn small" id="b-howto" data-t="howto">遊び方</button>
       <button class="btn small" id="b-settings" data-t="settings">設定</button>
     </div>
+    <p class="msg" id="t-msg" role="status"></p>
   </div>
-  <p class="msg" id="t-msg" role="status"></p>
 </section>
 
 <section class="scene" id="sc-wait" hidden>
@@ -661,8 +660,8 @@ html:not(:lang(ja)):not(:lang(ko)):not(:lang(zh)) #sc-wait.paired [data-state] {
       <div class="fuda" data-fuda hidden><b></b><svg class="mark o" viewBox="0 0 60 60" preserveAspectRatio="none" aria-hidden="true"><circle cx="30" cy="30" r="21"/><circle cx="30" cy="30" r="21"/></svg><svg class="mark x" viewBox="0 0 60 60" aria-hidden="true"><path d="M12 12L48 48M48 12L12 48"/><path d="M12 12L48 48M48 12L12 48"/></svg></div>
     </div>
     <form class="answer" data-answer>
-      <input class="imehop" data-hop type="text" inputmode="text" tabindex="-1" aria-hidden="true" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
       <input class="ansbox" data-ans type="text" inputmode="text" enterkeyhint="send" lang="ja" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-t-ph="ansPh" data-t-label="ansLabel">
+      <input class="ansbox" data-ans-twin hidden type="text" inputmode="text" enterkeyhint="send" lang="ja" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-t-ph="ansPh" data-t-label="ansLabel">
       <button class="btn" type="submit" data-send data-t="ansSend"></button>
     </form>
     <div class="curtain open" data-curtain><i></i><i></i><p><b data-t="curtain"></b><span data-count></span></p></div>
@@ -7221,11 +7220,14 @@ function playScene(el) {
     else if (el.classList.contains('typing')) s.kbTimer = setTimeout(() => kbShow(false), 350);
   };
   if (vv) { vv.addEventListener('resize', fitKb); vv.addEventListener('scroll', fitKb); }
-  ui.ans.addEventListener('focus', () => { clearTimeout(s.blurTimer); s.focus = true; fitKb(); });
-  ui.ans.addEventListener('blur', () => { s.blurTimer = setTimeout(() => { s.focus = false; fitKb(); }, 200); });
-  ui.ans.lang = lang(); ui.ans.removeAttribute('maxlength');   // 答えの欄：キーボードの言語の手がかり。長さは submit で見る（ANS_RAW）
-  ui.ans.addEventListener('compositionstart', () => { s.composing = true; });
-  ui.ans.addEventListener('compositionend', () => { s.composing = false; });
+  const boxes = [ui.ans, el.querySelector('[data-ans-twin]')];
+  for (const b of boxes) {
+    b.addEventListener('focus', () => { clearTimeout(s.blurTimer); s.focus = true; fitKb(); });
+    b.addEventListener('blur', () => { s.blurTimer = setTimeout(() => { s.focus = false; fitKb(); }, 200); });
+    b.lang = lang(); b.removeAttribute('maxlength');   // 答えの欄：キーボードの言語の手がかり。長さは submit で見る（ANS_RAW）
+    b.addEventListener('compositionstart', () => { if (b === ui.ans) s.composing = true; });
+    b.addEventListener('compositionend', () => { if (b === ui.ans) s.composing = false; });
+  }
   calm(ui.boxMine); calm(ui.boxOther);   // 紙の上では iOS のルーペを出さない
   const fuda = makeFuda(ui.boxOther, q('fuda'), { onMark: (ok) => { if (ok) se('ok'); else miss(); } });
   const fudaMine = makeFuda(ui.boxMine, q('fuda-mine'), { conf: FUDA_MINE });
@@ -7233,7 +7235,9 @@ function playScene(el) {
     if (el.hidden) return;
     fitKb();
     const a = ui.boxMine.getBoundingClientRect(), b = ui.boxOther.getBoundingClientRect();
-    pad.size(...fitBox(a.width, a.height));
+    const [mw, mh] = fitBox(a.width, a.height);
+    pad.size(mw, mh);
+    ui.ready.style.width = `${mw}px`; ui.ready.style.height = `${mh}px`;   // 「よーい…」の札は、紙と同じ大きさ・同じ場所（始まったあとと紙の大きさがちがって見えないように）
     [s.ow, s.oh] = fitBox(b.width, b.height);
     showArt(ui.other, game.peer, s.ow, s.oh);
     fuda.place(); fudaMine.place();
@@ -7242,14 +7246,20 @@ function playScene(el) {
   onResize(size);
   if (window.ResizeObserver) { const ro = new ResizeObserver(size); ro.observe(ui.boxMine); ro.observe(ui.boxOther); }
   const flash = (key) => { s.flash = t(key); s.flashEnd = performance.now() + 1600; };
-  const hop = q('hop');
-  hop.lang = lang();
+  const swapBox = () => {
+    const old = ui.ans, next = old === boxes[0] ? boxes[1] : boxes[0];
+    next.value = ''; next.disabled = false; next.style.cssText = old.style.cssText;   // 入力例の字の大きさ（--ph）も写す
+    next.hidden = false;
+    next.focus({ preventScroll: true });
+    old.hidden = true; old.value = '';
+    old.removeAttribute('data-ans'); old.setAttribute('data-ans-twin', '');
+    next.removeAttribute('data-ans-twin'); next.setAttribute('data-ans', '');
+    ui.ans = next; s.composing = false;
+  };
   const clearBox = () => {
     if (!s.composing) { ui.ans.value = ''; return; }
     if (!APPLE) { ui.ans.blur(); ui.ans.value = ''; ui.ans.focus(); return; }
-    hop.focus({ preventScroll: true });
-    ui.ans.value = ''; hop.value = ''; s.composing = false;
-    ui.ans.focus({ preventScroll: true });
+    swapBox();
   };
   const submit = () => {
     const v = game.view, raw = ui.ans.value;

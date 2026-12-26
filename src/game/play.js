@@ -75,11 +75,15 @@ export function playScene(el) {
     else if (el.classList.contains('typing')) s.kbTimer = setTimeout(() => kbShow(false), 350);
   };
   if (vv) { vv.addEventListener('resize', fitKb); vv.addEventListener('scroll', fitKb); }
-  ui.ans.addEventListener('focus', () => { clearTimeout(s.blurTimer); s.focus = true; fitKb(); });
-  ui.ans.addEventListener('blur', () => { s.blurTimer = setTimeout(() => { s.focus = false; fitKb(); }, 200); });
-  ui.ans.lang = lang(); ui.ans.removeAttribute('maxlength');   // 答えの欄：キーボードの言語の手がかり。長さは submit で見る（ANS_RAW）
-  ui.ans.addEventListener('compositionstart', () => { s.composing = true; });
-  ui.ans.addEventListener('compositionend', () => { s.composing = false; });
+  // 答えの欄は2つある（見えているのは1つ＝ui.ans・data-ans がついているほう）。もう1つ（data-ans-twin）は、iPhone・iPad の入れかえ用（下の swapBox）
+  const boxes = [ui.ans, el.querySelector('[data-ans-twin]')];
+  for (const b of boxes) {
+    b.addEventListener('focus', () => { clearTimeout(s.blurTimer); s.focus = true; fitKb(); });
+    b.addEventListener('blur', () => { s.blurTimer = setTimeout(() => { s.focus = false; fitKb(); }, 200); });
+    b.lang = lang(); b.removeAttribute('maxlength');   // 答えの欄：キーボードの言語の手がかり。長さは submit で見る（ANS_RAW）
+    b.addEventListener('compositionstart', () => { if (b === ui.ans) s.composing = true; });
+    b.addEventListener('compositionend', () => { if (b === ui.ans) s.composing = false; });
+  }
 
   // 札：打った答えを相手の絵にたたきつけ、返事が来たら ○ か ✕ をかぶせる。音とひとこと（miss）は、印がのった瞬間に
   calm(ui.boxMine); calm(ui.boxOther);   // 紙の上では iOS のルーペを出さない
@@ -90,7 +94,9 @@ export function playScene(el) {
     if (el.hidden) return;
     fitKb();
     const a = ui.boxMine.getBoundingClientRect(), b = ui.boxOther.getBoundingClientRect();
-    pad.size(...fitBox(a.width, a.height));
+    const [mw, mh] = fitBox(a.width, a.height);
+    pad.size(mw, mh);
+    ui.ready.style.width = `${mw}px`; ui.ready.style.height = `${mh}px`;   // 「よーい…」の札は、紙と同じ大きさ・同じ場所（始まったあとと紙の大きさがちがって見えないように）
     [s.ow, s.oh] = fitBox(b.width, b.height);
     showArt(ui.other, game.peer, s.ow, s.oh);
     fuda.place(); fudaMine.place();
@@ -104,18 +110,24 @@ export function playScene(el) {
   // 答える：かなにそろえて送る（変換しないままでよい）。かなでない字・もう答えた言葉は送らずに知らせる
   const flash = (key) => { s.flash = t(key); s.flashEnd = performance.now() + 1600; };
   // 欄を空にする。変換のとちゅうなら、いちど欄から出て入りなおす（とちゅうの字がキーボードに残らないように）
-  // iPhone・iPad（12/26 しょーくんの iPad mini の画面収録）：
-  // - 同じ欄から出てすぐ入りなおす → キーボードは出たままなのに、字が欄に入らなくなる
+  // iPhone・iPad（12/26 しょーくんの iPad mini の画面収録 2本）で だめだった形：
+  // - 同じ欄から出てすぐ入りなおす／見えない欄へ移ってすぐ もどる → キーボードは出たままなのに、打った字がどこにも入らない
   // - 欄を空にするだけ → キーボードの中に変換のとちゅうの字（候補の行）が残り、次に打った字が欄に出ない
-  // → 見えない足場の欄（data-hop）へいちど移ってから もどる。別の欄へ移ると、端末が変換を終わらせて、新しく打ちはじめられる（キーボードは出たまま）
-  const hop = q('hop');
-  hop.lang = lang();
+  // → もどらない：もう1つの答えの欄へ移って、そちらを使いつづける（入力欄から次の入力欄へ進むのと同じ動き＝キーボードは出たまま・変換は端末が終わらせる）
+  const swapBox = () => {
+    const old = ui.ans, next = old === boxes[0] ? boxes[1] : boxes[0];
+    next.value = ''; next.disabled = false; next.style.cssText = old.style.cssText;   // 入力例の字の大きさ（--ph）も写す
+    next.hidden = false;
+    next.focus({ preventScroll: true });
+    old.hidden = true; old.value = '';
+    old.removeAttribute('data-ans'); old.setAttribute('data-ans-twin', '');
+    next.removeAttribute('data-ans-twin'); next.setAttribute('data-ans', '');
+    ui.ans = next; s.composing = false;
+  };
   const clearBox = () => {
     if (!s.composing) { ui.ans.value = ''; return; }
     if (!APPLE) { ui.ans.blur(); ui.ans.value = ''; ui.ans.focus(); return; }
-    hop.focus({ preventScroll: true });
-    ui.ans.value = ''; hop.value = ''; s.composing = false;
-    ui.ans.focus({ preventScroll: true });
+    swapBox();
   };
   const submit = () => {
     const v = game.view, raw = ui.ans.value;
