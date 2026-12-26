@@ -157,7 +157,7 @@ export function resultScene(el) {
   return {
     el,
     enter(p) {
-      if (!game.s && p.fixed) demo('result');
+      if (!game.s && (p.fixed || p.shot)) demo('result', !!p.shot);
       if (!game.s) { go('title'); return; }
       s.rev = -1; s.galKey = ''; s.note = ''; ui.note.textContent = ''; s.phase = game.view ? game.view.phase : '';
       bgm('title');

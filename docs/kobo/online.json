@@ -1,0 +1,285 @@
+{
+  "date": "2026-12-26",
+  "privacy": {
+    "ja": {
+      "intro": "ギスるバトルは、ひとりで練習するときは外に何も送りません。オンライン対戦（部屋をつくる・部屋に入る）のときだけ、次の情報を部屋のサーバーに送ります。名前・メールアドレス・住所・電話番号は集めません。アカウントもチャットもありません。広告とトラッキングはありません。",
+      "sections": [
+        {
+          "h": "サーバーに送るもの",
+          "li": [
+            "部屋のコード（英数字5文字）",
+            "端末が作るでたらめな合鍵（切れたあと同じ席にもどるため。あなたがだれかは分かりません）",
+            "ゲームの版と、ゲームの言語（同じ版どうしで遊ぶため・答えを言語ごとに確かめるため）",
+            "描いた絵（線のならび）と、お絵描きホッケーで引いた線",
+            "打った答え（当たりかどうかをサーバーが確かめるため。打った字そのものは、相手には届きません）",
+            "ボタンの操作（準備OK・遊びをえらぶ・答えを見る・次へ・いいね）",
+            "IP アドレス（同じ回線から部屋を作る回数を制限するため。その日だけの別の形に変えて数えます）"
+          ]
+        },
+        {
+          "h": "使いみち",
+          "p": [
+            "2人を同じ部屋につなぐこと、絵を相手に届けること、答えを確かめること、切れたときに同じ席にもどすこと、部屋の作りすぎを防ぐこと、通報に対応することだけに使います。ほかの目的には使いません。法律で求められたときを除いて、ほかの人や会社に渡しません。"
+          ]
+        },
+        {
+          "h": "相手に見えるもの",
+          "p": [
+            "同じ部屋に入った相手には、あなたの描いた絵、準備ができたかどうか、えらんだ遊び、いいねが見えます。答えをまちがえたときは、お題の表にある言葉を答えたときだけ、その言葉が相手に見えます。それ以外の答えは「？？？」と出て、打った字は相手に届きません。部屋に入れるのは、部屋のコードか招待の QR を知っている人だけです。"
+          ]
+        },
+        {
+          "h": "通報したとき・されたとき",
+          "p": [
+            "対戦の画面と結果の画面から、相手を通報できます。通報すると、その試合はすぐに終わり、通報した人とされた人は、もう同じ部屋になりません。"
+          ],
+          "li": [
+            "通報された人がその試合で描いた絵、部屋のコード、セットの番号、2人の合鍵を別の形に変えたもの（もとの合鍵にはもどせません）を、運営が確かめるためにサーバーに残します",
+            "通報した人の絵と、打った答えの字は残しません",
+            "運営が確かめて、ひどい内容のときは、その端末からオンライン対戦を使えなくすることがあります"
+          ]
+        },
+        {
+          "h": "保存する場所",
+          "p": [
+            "Cloudflare（Workers と Durable Objects）に保存します。"
+          ]
+        },
+        {
+          "h": "保存する期間と消し方",
+          "li": [
+            "部屋の中身（コード・合鍵・版・言語・絵・そのセットで打った答え・進みぐあい）：部屋がとじたとき（2人とも出た・3分半なにも動きがない・1試合60分）か、だれもつながっていない時間が15分つづいたときに、自動で消えます",
+            "部屋を作った回数の表（IP アドレスをその日だけの別の形に変えたもの）：2日で自動で消えます",
+            "通報の記録（通報された人の絵など）：90日で自動で消えます",
+            "ブロックの記録（2人の合鍵を別の形に変えたものの組）：同じ部屋にしないために残します。消したいときは、お問い合わせフォームから知らせてください"
+          ],
+          "p": [
+            "設定の「データを消す」は、この端末のあそんだ記録を消します。サーバーに残っている通報やブロックの記録を消したいときは、お問い合わせフォームから知らせてください。"
+          ]
+        },
+        {
+          "h": "ブラウザ版について",
+          "p": [
+            "あそびトークのゲーム工房で遊ぶときの、サイトそのもの（アクセス解析・ログインして使うセーブなど）の扱いは、あそびトークのプライバシーポリシーに従います。"
+          ]
+        },
+        {
+          "h": "子どもの利用",
+          "p": [
+            "名前や連絡先など、個人を特定する情報は集めません。小さな子どもは、おうちの人といっしょに使ってください。部屋のコードは、いっしょに遊ぶ人にだけ伝えてください。絵に、名前・住所・電話番号などを書かないでください。"
+          ]
+        }
+      ]
+    },
+    "en": {
+      "intro": "Gisuru Battle sends nothing off your device when you practice alone. Only when you play online (create a room or join one) does it send the information below to our room server. We do not collect your name, email address, postal address or phone number. There are no accounts and no chat. There are no ads and no tracking.",
+      "sections": [
+        {
+          "h": "What is sent to the server",
+          "li": [
+            "The room code (5 letters and digits)",
+            "A random key made by your device (so you can return to the same seat after a disconnect; it does not tell us who you are)",
+            "The game version and the game language (so matching versions play together, and so answers can be checked in your language)",
+            "Your drawings (lists of lines) and the lines you draw in Doodle Hockey",
+            "The answers you type (so the server can check whether they are correct; the text you type is not sent to the other player)",
+            "Button actions (ready, choosing a game, show the answer, next, likes)",
+            "IP address (to limit how many rooms can be created from the same connection; it is counted in a converted form that changes every day)"
+          ]
+        },
+        {
+          "h": "How we use it",
+          "p": [
+            "Only to connect two players to the same room, deliver drawings to the other player, check answers, put you back in the same seat after a disconnect, prevent too many rooms being created, and respond to reports. We do not use it for anything else. We do not give it to other people or companies unless the law requires it."
+          ]
+        },
+        {
+          "h": "What the other player can see",
+          "p": [
+            "The player in the same room can see your drawings, whether you are ready, the game you chose and your likes. When you answer incorrectly, the other player sees your answer only if it is one of the words in the game's word list. Any other answer is shown as \"???\", and the text you typed is not sent to them. Only people who know the room code or the invite QR can enter a room."
+          ]
+        },
+        {
+          "h": "When you report or are reported",
+          "p": [
+            "You can report the other player from the match screen and the result screen. A report ends the match immediately, and the two players are never placed in the same room again."
+          ],
+          "li": [
+            "We keep on the server, for our review: the drawings the reported player made in that match, the room code, the round number, and converted forms of both players' keys (which cannot be turned back into the keys)",
+            "We do not keep the reporting player's drawings or any typed answers",
+            "After review, in serious cases we may stop that device from using online play"
+          ]
+        },
+        {
+          "h": "Where it is stored",
+          "p": [
+            "On Cloudflare (Workers and Durable Objects)."
+          ]
+        },
+        {
+          "h": "How long it is kept and how it is deleted",
+          "li": [
+            "Room contents (code, keys, version, language, drawings, the answers typed in the current round, progress): deleted automatically when the room closes (both players left, three and a half minutes with no activity, or 60 minutes in one match) or after nobody has been connected for 15 minutes",
+            "The count of rooms created (IP address in a converted form that changes every day): deleted automatically after 2 days",
+            "Report records (the reported player's drawings and related details): deleted automatically after 90 days",
+            "Block records (pairs of converted keys): kept so the two players are not placed in the same room. Contact us through the form if you want one deleted"
+          ],
+          "p": [
+            "Delete Data in the settings deletes the play record on your device. To have report or block records on our server deleted, contact us through the form."
+          ]
+        },
+        {
+          "h": "Browser version",
+          "p": [
+            "When you play at the asobi-talk Game Workshop, how the site itself handles data (such as access analytics and the save used when signed in) follows the asobi-talk privacy policy."
+          ]
+        },
+        {
+          "h": "Children",
+          "p": [
+            "We do not collect information that identifies a person, such as names or contact details. Young children should use the game together with a parent or guardian. Share the room code only with the person you are playing with. Do not write names, addresses, phone numbers or similar details in your drawings."
+          ]
+        }
+      ]
+    }
+  },
+  "terms": {
+    "ja": {
+      "intro": "この利用規約は、ギスるバトルのオンライン対戦（部屋をつくる・部屋に入る）を使うすべての人に適用されます。はじめてオンライン対戦を使うときに「同意して始める」を押すと、同意したことになります。ひとりで練習するときは、サーバーにつなぎません。",
+      "sections": [
+        {
+          "h": "部屋について",
+          "p": [
+            "部屋は2人までです。部屋のコードか招待の QR を知っている人が入れます。コードは、いっしょに遊ぶ人にだけ伝えてください。"
+          ]
+        },
+        {
+          "h": "あなたが描いた絵",
+          "p": [
+            "オンライン対戦では、あなたが描いた絵が同じ部屋の相手に届きます。絵の中身には、描いた人が責任を持ちます。"
+          ]
+        },
+        {
+          "h": "してはいけないこと",
+          "p": [
+            "人をいやな気持ちにさせる内容や、悪用は許しません。次のことをしないでください。"
+          ],
+          "li": [
+            "性的な絵、暴力的な絵、差別や いやがらせになる絵、人をおどす絵を描くこと",
+            "自分やほかの人の名前・住所・電話番号・連絡先などを絵に書くこと",
+            "ほかの人の権利（著作権など）を害する絵を描くこと",
+            "法律に反すること",
+            "改造したゲームや自動の操作で対戦すること",
+            "部屋をたくさん作ること、サーバーに負担をかけること、攻撃すること",
+            "知らない人の部屋に、コードを当てずっぽうで入ろうとすること",
+            "うその通報をくり返すこと"
+          ]
+        },
+        {
+          "h": "通報とブロック",
+          "p": [
+            "よくない絵を見たときは、対戦の画面の旗のボタンか、結果の画面の「この相手を通報」から通報できます。通報すると、その試合はすぐに終わり、相手の絵は見えなくなり、その相手とはもう同じ部屋になりません。通報された絵は運営が確かめます。この規約に反した人には、予告なしに、その端末からオンライン対戦を使えなくすることがあります。"
+          ]
+        },
+        {
+          "h": "部屋を作れる回数",
+          "p": [
+            "同じ回線から作れる部屋の数には上限があります（めやす：1分に30回・1日に300回）。上限になると、しばらく部屋を作れません。ひとりで練習はできます。"
+          ]
+        },
+        {
+          "h": "サービスの変更と終了",
+          "p": [
+            "オンライン対戦は、予告なしに内容を変えたり、休んだり、終わったりすることがあります。部屋につながらないときも、ひとりで練習はできます。"
+          ]
+        },
+        {
+          "h": "責任の範囲",
+          "p": [
+            "オンライン対戦は無料です。運営は、故意または重大な過失がある場合を除き、使ったことで起きた損害について責任を負いません。利用者どうしのもめごとは、当事者の間で解決してください。"
+          ]
+        },
+        {
+          "h": "規約の変更",
+          "p": [
+            "この規約は変わることがあります。変えたときは、このページでお知らせします。大きく変えたときは、ゲームの中でもう一度同意をお願いすることがあります。"
+          ]
+        },
+        {
+          "h": "準拠法",
+          "p": [
+            "この規約は日本の法律に従います。"
+          ]
+        }
+      ]
+    },
+    "en": {
+      "intro": "These terms apply to everyone who uses online play (creating or joining a room) in Gisuru Battle. You agree to them by tapping \"Agree and start\" the first time you use online play. When you practice alone, the game does not connect to the server.",
+      "sections": [
+        {
+          "h": "Rooms",
+          "p": [
+            "A room holds up to two players. Anyone who knows the room code or the invite QR can enter. Share the code only with the person you are playing with."
+          ]
+        },
+        {
+          "h": "Your drawings",
+          "p": [
+            "In online play, your drawings are delivered to the other player in the room. You are responsible for what you draw."
+          ]
+        },
+        {
+          "h": "What you must not do",
+          "p": [
+            "There is no tolerance for objectionable content or abusive users. Do not do any of the following."
+          ],
+          "li": [
+            "Draw sexual or violent content, content that discriminates against or harasses someone, or threats",
+            "Write names, addresses, phone numbers or contact details, yours or anyone else's, in a drawing",
+            "Draw anything that infringes someone else's rights, such as copyright",
+            "Break the law",
+            "Play with a modified game or automated play",
+            "Create many rooms, put load on the server or attack it",
+            "Try to enter a stranger's room by guessing codes",
+            "Make false reports repeatedly"
+          ]
+        },
+        {
+          "h": "Reporting and blocking",
+          "p": [
+            "If you see an objectionable drawing, report it with the flag button on the match screen or with \"Report this player\" on the result screen. A report ends the match immediately, hides the other player's drawings from you, and you are never placed in the same room with that player again. We review reported drawings. We may, without notice, stop a device that breaks these terms from using online play."
+          ]
+        },
+        {
+          "h": "How many rooms you can create",
+          "p": [
+            "There is a limit on how many rooms can be created from the same connection (about 30 in a minute and 300 in a day). When you reach it, you cannot create rooms for a while. You can still practice alone."
+          ]
+        },
+        {
+          "h": "Changes and ending the service",
+          "p": [
+            "Online play may change, pause or end without notice. You can still practice alone when rooms are unavailable."
+          ]
+        },
+        {
+          "h": "Limitation of liability",
+          "p": [
+            "Online play is free. Except in cases of intent or gross negligence, we are not responsible for damages arising from its use. Disputes between players are to be resolved between the players."
+          ]
+        },
+        {
+          "h": "Changes to these terms",
+          "p": [
+            "These terms may change. When they do, we will announce it on this page. After a major change, the game may ask you to agree again."
+          ]
+        },
+        {
+          "h": "Governing law",
+          "p": [
+            "These terms are governed by the laws of Japan."
+          ]
+        }
+      ]
+    }
+  }
+}

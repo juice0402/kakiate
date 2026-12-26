@@ -16,6 +16,7 @@ import { playScene } from './play.js';
 import { resultScene } from './result.js';
 import { settingsScene } from './settings.js';
 import { pinField } from './kb.js';
+import { needAgree, closeAgree } from './agree.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -54,6 +55,8 @@ export function setupGame() {
     if (n === st.job) say(err);
     showResume();
   };
+  // オンラインの入口（つくる・参加・もどる・招待）：はじめての人には、先に同意の窓。「やめる」なら何も送らない
+  const online = async (job, busyKey) => { st.job++; return (await needAgree()) ? enter(job, busyKey) : null; };
   // 「対戦にもどる」は、もどれる部屋があるときだけ（入れなかった・期限が切れたら消す）
   const showResume = () => { const code = savedRoom(); resume.hidden = !code; if (code) resume.textContent = t('resume', code); };
 
@@ -69,22 +72,22 @@ export function setupGame() {
       if (invite) {
         input.value = invite;
         try { const u = new URL(location.href); u.searchParams.delete('room'); history.replaceState(null, '', u); } catch (e) { /* 住所を書きかえられない所 */ }
-        if (!p.fixed) enter(() => enterRoom(invite), 'joining');
+        if (!p.fixed) online(() => enterRoom(invite), 'joining');
       }
       bgm('title');
     },
-    leave() { input.blur(); },
+    leave() { input.blur(); closeAgree(); },
   });
   input.addEventListener('input', () => { const v = cleanCode(input.value); if (v !== input.value) input.value = v; });
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('b-join').click(); } });   // キーボードの「開く」でも参加
-  act($('b-make'), () => enter(hostRoom, 'making'));
+  act($('b-make'), () => online(hostRoom, 'making'));
   act($('b-join'), () => {
     const code = cleanCode(input.value);
     if (!validCode(code)) { say('codeBad'); return null; }
     input.blur();
-    return enter(() => enterRoom(code), 'joining');
+    return online(() => enterRoom(code), 'joining');
   });
-  act(resume, () => { const code = savedRoom(); if (!code) { showResume(); return null; } return enter(() => enterRoom(code), 'joining'); });
+  act(resume, () => { const code = savedRoom(); if (!code) { showResume(); return null; } return online(() => enterRoom(code), 'joining'); });
   act($('b-solo'), () => { st.job++; say(''); startSolo(); });   // startSolo が、待っている つくる・参加をやめる
   onResize(() => { if (!$('sc-title').hidden) fitTitle(); });
   act($('b-settings'), () => { st.job++; cancelEnter(); say(''); go('settings'); });

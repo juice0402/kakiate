@@ -146,7 +146,7 @@ export function hockeyScene(el) {
   }
   return { el,
     enter(p) {
-      if (!game.s && p && p.fixed) demo('hockey');   // 見本：止まった盤面を出す（試合がなくても「ホーム」でもどれる）
+      if (!game.s && p && (p.fixed || p.shot)) demo('hockey');   // 見本：止まった盤面を出す（試合がなくても「ホーム」でもどれる）
       seen = h = null; rev = -1; keepAwake(true); bgm('hockey'); tick();
     },
     leave() { keepAwake(false); closeAsk(); drag = null; }, tick };

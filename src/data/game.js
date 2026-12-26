@@ -4,6 +4,8 @@ export const PEN = { colors: ['#20264a', '#ff496c', '#3f7dff', '#14b78b', '#ffb5
 // ひとり練習：見本の絵は2秒ごとに少しずつ出る（steps 回でできあがり）。delayMs＝描きはじめるまで（幕が開いたあとも、できあがっていく所が見えるように＝本番の「少しずつ届く」感じ）
 export const SOLO = { stepMs: 2000, steps: 6, delayMs: 4000 };
 // 幕：セットのはじめの10秒、相手の側（上）を赤い幕でかくす（まず下に描くと分かるように・見た目だけ＝きまりではない）
+// 利用規約とプライバシーポリシーのページ（ios-kobo の GitHub Pages・元の文は docs/kobo/online.json）。ver＝文を大きく変えたら上げる（もう一度「同意して始める」を出す）
+export const LEGAL = { ver: 1, terms: 'https://juice0402.github.io/ios-kobo/kakiate/terms.html', privacy: 'https://juice0402.github.io/ios-kobo/kakiate/privacy.html' };
 export const STAGE = { curtainMs: 10000 };
 // 答えの札（見た目だけ）：side・top＝箱のはしからの場所（%）・tilt＝かたむき（度）・font＝字の大きさ［小さい・大きい・絵の幅にかける数］・markMs＝たたきつけてから ○✕ がのるまで・showMs＝印を見せる間・waitMs＝返事を待つ間・outMs＝落ちる動き
 // FUDA_MINE＝相手の答えの札（自分の紙に出る）：描くじゃまにならないように、小さく・四すみのどこかに
