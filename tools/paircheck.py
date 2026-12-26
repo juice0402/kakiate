@@ -80,17 +80,16 @@ async def main(webkit, out, base):
         ka, kb = await A.evaluate(K), await B.evaluate(K)
         await A.fill('[data-ans]', 'ばいおりん'); await A.press('[data-ans]', 'Enter')
         await wait_for(A, '() => __hina.kaki().view.miss === 1', 3000)
-        await wait_for(B, '() => __hina.kaki().view.peerSaid.length === 1', 3000)
+        await wait_for(B, '() => __hina.kaki().view.peerTries.length === 1', 3000)
         await B.wait_for_timeout(150)
         seen = await B.locator('[data-hint]').inner_text()
-        if 'ばいおりん' not in seen or '？？？' in seen: bad.append(f'相手のまちがいの出し方がちがう（{seen}）')
-        # 札：答えた人（A）は相手の絵の上・描いた人（B）は自分の紙の上（12/26〜 打った字のまま）
+        if '？？？' not in seen or 'ばいおりん' in seen: bad.append(f'相手のまちがいの出し方がちがう（{seen}）')
+        # 札：答えた人（A）は相手の絵の上・描いた人（B）は自分の紙の上（打った字そのものは届かない＝「？？？」）
         FU = "(k) => { const f = document.querySelector(k); return [f.hidden, f.textContent.trim(), f.classList.contains('ng'), f.classList.contains('ok')]; }"
         try: await wait_for(B, "() => document.querySelector('[data-fuda-mine]').classList.contains('ng')", 2000)
         except Exception: bad.append('描いた人の紙に、相手の札と ✕ が出ない')
         fb = await B.evaluate(FU, '[data-fuda-mine]')
-        await B.screenshot(path=str(out / 'pair-said.png'))   # 相手の打った字：自分の紙の札と、下の1行
-        if fb[:2] != [False, 'ばいおりん']: bad.append(f'描いた人の紙の札がちがう（{fb}）')
+        if fb[:2] != [False, '？？？']: bad.append(f'描いた人の紙の札がちがう（{fb}）')
         try: await wait_for(B, "() => document.querySelector('[data-fuda-mine]').hidden", 3000)
         except Exception: bad.append('描いた人の紙の ✕ の札が消えない')
         await B.fill('[data-ans]', ka['myText']); await B.click('[data-send]')

@@ -139,7 +139,7 @@ test('字で答える：かなでない字・同じ言葉は数えない／ま�
   assert.equal(M.players[0].miss, 3);
 });
 
-test('相手に見えるまちがいは、打った字のまま（新しい3こ）・通報の証拠用に試合のあいだの字を残す', () => {
+test('相手に見えるまちがいは、お題の表にある言葉の番号だけ（打った字は相手へ行かない）', () => {
   const { M, b } = init();
   draw(M, 0, LINE, b + 100); draw(M, 1, LINE, b + 100);
   answer(M, 0, 'ひみつのことば', b + 200);
@@ -147,13 +147,9 @@ test('相手に見えるまちがいは、打った字のまま（新しい3こ�
   const mine = view(M, 0, b + 400), peer = view(M, 1, b + 400);
   assert.deepEqual(mine.said, ['ひみつのことば', wrongOf(M, 0)]);
   assert.equal(mine.miss, 2);
-  assert.deepEqual(peer.peerSaid, ['ひみつのことば', wrongOf(M, 0)]);
-  assert.deepEqual(M.log, [['ひみつのことば', wrongOf(M, 0)], []]);
-  assert.equal('peerTries' in peer, false); assert.equal(mine.peerSaid.length, 0);
+  assert.deepEqual(peer.peerTries, [-1, wordOf(wrongOf(M, 0))]);
   assert.equal(peer.peerMiss, 2); assert.equal(view(M, 0, b + 100).peerMiss, 0);   // 相手のまちがいの数（描く人の紙に札を出すきっかけ）
-  for (let k = 0; k < 5; k++) answer(M, 0, 'ぽぽちのえ' + 'あいうえお'[k], b + 10000 + k * 5000);
-  assert.equal(view(M, 1, b + 40000).peerSaid.length, RULE.peerSaidMax);   // 見せるのは新しい3こだけ（便りを太らせない）
-  assert.equal(JSON.stringify(view(M, 1, b + 40000)).includes('"log"'), false);   // 証拠用の字は、便りには のせない
+  assert.equal(JSON.stringify(peer).includes('ひみつ'), false);
   assert.deepEqual(peer.said, []);
 });
 
