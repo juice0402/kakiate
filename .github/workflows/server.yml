@@ -27,6 +27,15 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # 管理の合言葉（通報の管理ページ /admin/ と見張り mihari.yml が使う）：GitHub の秘密 ADMIN_KEY があれば、Worker の秘密にも同じ物を入れる（なければ管理の入口は閉じたまま）
+      - if: steps.key.outputs.ok == 'true'
+        name: 管理の合言葉を入れる
+        working-directory: server
+        run: if [ -n "$ADMIN_KEY" ]; then printf '%s' "$ADMIN_KEY" | npx wrangler secret put ADMIN_KEY; else echo "::notice::秘密 ADMIN_KEY がまだない（管理の入口は閉じたまま）"; fi
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
       - if: steps.key.outputs.ok == 'true'
         name: 動いているか
         run: for i in 1 2 3 4 5 6; do curl -fsS https://kakiate-api.juice-juice-0402.workers.dev/v1/health && exit 0; sleep 10; done; exit 1

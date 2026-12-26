@@ -31,10 +31,13 @@ export default {
       } catch (e) { /* 下の 503 へ */ }
       return json({ err: 'busy' }, 503);
     }
-    if (p === '/v1/admin/reports') {   // 管理用：通報の一覧（?id= で1件と絵）。合言葉は秘密 ADMIN_KEY（ないときは閉じている）
+    if (p.startsWith('/v1/admin/')) {   // 管理用（管理ページ /admin/ と見張りが使う）。合言葉は秘密 ADMIN_KEY（ないときは閉じている）
       const key = env.ADMIN_KEY || '';
       if (!key || req.headers.get('Authorization') !== `Bearer ${key}`) return json({ err: 'path' }, 404);
-      return guard(env, `/reports${url.search}`).then((r) => r.text()).then((t) => new Response(t, { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } }));
+      const pass = (path, body) => guard(env, path, body).then(async (r) => new Response(await r.text(), { status: r.status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } }));
+      if (p === '/v1/admin/reports' && req.method === 'GET') return pass(`/reports${url.search}`);   // 通報の一覧（?id= で1件と絵・?count=1 で数だけ）
+      if (req.method === 'POST' && (p === '/v1/admin/ban' || p === '/v1/admin/forget')) return pass(p.slice(9), await req.json().catch(() => ({})));   // 出入り止め・記録を消す
+      return json({ err: 'path' }, 404);
     }
     const m = p.match(/^\/v1\/rooms\/([A-Za-z0-9]{1,8})\/ws$/);
     if (m) {

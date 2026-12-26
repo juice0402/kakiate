@@ -1,6 +1,7 @@
 // 見張り番（Durable Object・全体で1つ）：通報の記録・ブロック・部屋を作る回数の上限。SQLite に持つ
 // - 通報：通報された人の絵だけを残す（ほかの絵はどこにも残らない）。合鍵と IP はハッシュだけ。90日で消す
 // - ブロック：通報した人とされた人は、もう同じ部屋に入れない（2人の合鍵のハッシュの組）
+// - 出入り止め：運営が管理ページで止めた端末（合鍵のハッシュ）は、だれとも同じ部屋に入れない（ブロックの照会でいっしょに見る＝リクエストはふえない）
 // - 回数：1つの IP から部屋を作れるのは、1分に PER_MIN・1日に PER_DAY まで（IP のハッシュはその日だけ）
 export const QUOTA = { perMin: 30, perDay: 300, reportsPerDay: 20, artBytes: 120000, keepMs: 90 * 864e5 };
 
@@ -12,6 +13,7 @@ export class Guard {
     this.state = state; this.env = env; this.sql = state.storage.sql;
     this.sql.exec('CREATE TABLE IF NOT EXISTS quota(k TEXT PRIMARY KEY, n INTEGER NOT NULL, exp INTEGER NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS blocks(a TEXT NOT NULL, b TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(a, b))');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS bans(h TEXT PRIMARY KEY, at INTEGER NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS reports(id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, code TEXT, by TEXT, who TEXT, round INTEGER, art TEXT)');
   }
   // 数を1つ足して、上限の中なら true
@@ -36,7 +38,8 @@ export class Guard {
     }
     if (url.pathname === '/blocked') {
       const [a, b] = pair(String(body.a || ''), String(body.b || ''));
-      return json({ blocked: !!a && !!b && this.sql.exec('SELECT 1 FROM blocks WHERE a = ? AND b = ?', a, b).toArray().length > 0 });
+      // ブロックの2人か、どちらかが出入り止め（bans）なら、同じ部屋にしない
+      return json({ blocked: !!a && !!b && this.sql.exec('SELECT 1 FROM blocks WHERE a = ? AND b = ? UNION ALL SELECT 1 FROM bans WHERE h = ? OR h = ? LIMIT 1', a, b, a, b).toArray().length > 0 });
     }
     if (url.pathname === '/report') {
       const by = String(body.by || '').slice(0, 64), who = String(body.who || '').slice(0, 64);
@@ -51,9 +54,22 @@ export class Guard {
     }
     if (url.pathname === '/reports') {   // 管理用（入口で合言葉を見てから来る）
       const id = Number(url.searchParams.get('id'));
+      // 見張り（.github/workflows/mihari.yml）は数だけきく：n＝残っている通報の数・max＝いちばん新しい番号（中身は返さない）
+      if (url.searchParams.get('count')) return json(this.sql.exec('SELECT COUNT(*) AS n, COALESCE(MAX(id), 0) AS max FROM reports').one());
       if (id) { const r = this.sql.exec('SELECT * FROM reports WHERE id = ?', id).toArray()[0]; return r ? json({ ...r, art: JSON.parse(r.art) }) : json({ err: 'none' }, 404); }
       return json({ reports: this.sql.exec('SELECT id, at, code, by, who, round, length(art) AS bytes FROM reports ORDER BY id DESC LIMIT 100').toArray(),
-        blocks: this.sql.exec('SELECT COUNT(*) AS n FROM blocks').one().n });
+        blocks: this.sql.exec('SELECT COUNT(*) AS n FROM blocks').one().n, bans: this.sql.exec('SELECT h, at FROM bans ORDER BY at DESC LIMIT 200').toArray() });
+    }
+    if (url.pathname === '/ban') {   // 管理用：端末（合鍵のハッシュ）を出入り止めにする・とく（on: false）
+      const h = String(body.h || '').slice(0, 64);
+      if (!h) return json({ ok: false });
+      if (body.on === false) this.sql.exec('DELETE FROM bans WHERE h = ?', h);
+      else this.sql.exec('INSERT OR IGNORE INTO bans(h, at) VALUES(?, ?)', h, now);
+      return json({ ok: true });
+    }
+    if (url.pathname === '/forget') {   // 管理用：通報の記録を1つ消す（確かめおわった・消してほしいと頼まれた）
+      this.sql.exec('DELETE FROM reports WHERE id = ?', Math.floor(Number(body.id)) || 0);
+      return json({ ok: true });
     }
     return json({ err: 'path' }, 404);
   }

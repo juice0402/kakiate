@@ -1,0 +1,36 @@
+# 通報の見張り：新しい通報があったら、数だけを issue「【通報】」で知らせる（GitHub がしょーくんに通知する）
+# - 中身（絵・部屋のコード）は公開の issue に書かない。確かめるのは管理ページ https://kakiate-api.juice-juice-0402.workers.dev/admin/
+# - 通報そのものは、人の手なしですぐ効く（試合が終わる・2人はもう同じ部屋にならない）。ここは、運営が絵を確かめるための知らせ
+# - 秘密 ADMIN_KEY（Worker の秘密と同じ合言葉）がないときは、何もしないで終わる
+name: 通報の見張り
+on:
+  schedule:
+    - cron: '23 */3 * * *'
+  workflow_dispatch:
+concurrency: { group: mihari, cancel-in-progress: false }
+permissions: { issues: write }
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      API: https://kakiate-api.juice-juice-0402.workers.dev
+      ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: 新しい通報を数える
+        run: |
+          if [ -z "$ADMIN_KEY" ]; then echo "::notice::秘密 ADMIN_KEY がまだないので、見張りはお休み"; exit 0; fi
+          got=$(curl -fsS --retry 3 --max-time 20 -H "Authorization: Bearer $ADMIN_KEY" "$API/v1/admin/reports?count=1") || { echo "::warning::管理の入口が答えない（合言葉がちがう・サーバーが止まっている）"; exit 0; }
+          max=$(printf '%s' "$got" | jq -r '.max // 0'); n=$(printf '%s' "$got" | jq -r '.n // 0')
+          # 前に知らせた番号は、いちばん新しい「【通報】」の issue の題（#<番号> まで）から読む
+          last=$(gh issue list --state all --search '【通報】 in:title' --limit 20 --json title --jq '[.[].title | capture("#(?<n>[0-9]+) まで")? | .n | tonumber] | max // 0' 2>/dev/null || echo 0)
+          echo "残っている通報 $n・いちばん新しい番号 $max・前に知らせた番号 ${last:-0}"
+          if [ "$max" -le "${last:-0}" ]; then exit 0; fi
+          gh issue create --title "【通報】新しい通報があります（#$max まで）" --body "ギスるバトルに新しい通報が来ました（前に知らせた番号 ${last:-0} → いま $max）。
+
+          - 通報は、もう効いています（試合は終わり・2人はもう同じ部屋になりません）
+          - 絵を確かめる：$API/admin/ （合言葉を入れる）→ ひどい内容なら「この端末を出入り止め」
+          - 確かめたら、この issue を閉じる
+          - 絵の中身や部屋のコードは、ここ（公開）に書かない"
