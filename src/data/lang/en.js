@@ -54,6 +54,7 @@ export const EN = {
   koboBack: "Back to Game Workshop",
   legal: "Terms & Privacy",
   gameCenter: "Game Center",
+  storeLink: "Get the app",
   terms: "Terms of Use",
   privacy: "Privacy Policy",
   agreeTitle: "Before You Play Online",

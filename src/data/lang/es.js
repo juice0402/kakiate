@@ -54,6 +54,7 @@ export const ES = {
   koboBack: "Volver al taller",
   legal: "Términos y privacidad",
   gameCenter: "Game Center",
+  storeLink: "Descarga la app",
   terms: "Términos de uso",
   privacy: "Política de privacidad",
   agreeTitle: "Antes de jugar en línea",

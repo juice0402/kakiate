@@ -54,6 +54,7 @@ export const FR = {
   koboBack: "Retour à l’Atelier",
   legal: "CGU et confidentialité",
   gameCenter: "Game Center",
+  storeLink: "Voir l’appli",
   terms: "Conditions d’utilisation",
   privacy: "Politique de confidentialité",
   agreeTitle: "Avant de jouer en ligne",

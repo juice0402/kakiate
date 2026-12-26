@@ -7,6 +7,9 @@ export const SOLO = { stepMs: 2000, steps: 6, delayMs: 4000 };
 // 利用規約とプライバシーポリシーのページ（ios-kobo の GitHub Pages・元の文は docs/kobo/online.json）。ver＝文を大きく変えたら上げる（もう一度「同意して始める」を出す）
 export const LEGAL = { ver: 1, terms: 'https://juice0402.github.io/ios-kobo/kakiate/terms.html', privacy: 'https://juice0402.github.io/ios-kobo/kakiate/privacy.html' };
 export const STAGE = { curtainMs: 10000 };
+// App Store のお店（アプリ版）：ウェブ版を iPhone・iPad で開いた人に、ホームの右上の小さい札で知らせる（src/game/index.js の storeChip・アプリの中では出さない）
+// open＝お店のページが開けるようになったら true にする（リリースのあと・RELEASES.md に版を足す）。それまでは出さない。見た目の確かめは `?store=ask`
+export const STORE = { url: 'https://apps.apple.com/jp/app/id6852297286', open: false };
 // 答えの札（見た目だけ）：side・top＝箱のはしからの場所（%）・tilt＝かたむき（度）・font＝字の大きさ［小さい・大きい・絵の幅にかける数］・markMs＝たたきつけてから ○✕ がのるまで・showMs＝印を見せる間・waitMs＝返事を待つ間・outMs＝落ちる動き
 // FUDA_MINE＝相手の答えの札（自分の紙に出る）：描くじゃまにならないように、小さく・四すみのどこかに
 export const FUDA_MINE = { side: [1, 5], top: [2, 6], tilt: [4, 13], font: [14, 22, 0.046], corners: 4, markMs: 340, showMs: 950, waitMs: 2600, outMs: 280 };

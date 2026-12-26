@@ -45,6 +45,7 @@ export const JA = {
   koboBack: 'ゲーム工房にもどる',
   legal: '利用規約・プライバシー',
   gameCenter: 'Game Center',
+  storeLink: 'アプリ版もあるよ',
   terms: '利用規約',
   privacy: 'プライバシーポリシー',
   agreeTitle: '対戦を始める前に',
