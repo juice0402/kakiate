@@ -17,6 +17,7 @@ import { resultScene } from './result.js';
 import { settingsScene } from './settings.js';
 import { pinField } from './kb.js';
 import { needAgree, closeAgree } from './agree.js';
+import { STORE } from '../data/game.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -37,11 +38,24 @@ function setLogo() {
 function fitTitle() {
   for (const el of document.querySelectorAll('.logo-text > *')) fitText(el, 0.6);
   fitText($('b-howto'), 0.74); fitText($('b-settings'), 0.74);
+  const chip = document.querySelector('[data-store]'); if (!chip.hidden) fitText(chip, 0.75);
   fitPh($('in-code'), 0.9375);
+}
+
+// アプリ版のお知らせ（ホームの右上の小さい札）：ウェブ版を iPhone・iPad で開いた人にだけ出す。アプリの中と、STORE.open が true になるまでは出さない
+// （部屋に入るとちゅうでは出さない＝待っている相手を置いていかないように、ホームだけ）。見た目の確かめは `?store=ask`（どの端末でも出る）
+function storeChip() {
+  const a = document.querySelector('[data-store]');
+  const asked = /[?&]store=ask(&|$)/.test(location.search);
+  const apple = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const show = !window.APP_PLATFORM && /^https:\/\/apps\.apple\.com\//.test(STORE.url) && (asked || (STORE.open && apple));
+  if (show) a.href = STORE.url;
+  a.hidden = !show;
 }
 
 export function setupGame() {
   initLang();
+  storeChip();
   setLogo();
   for (const el of document.querySelectorAll('img[data-art]')) { const u = mediaUrl(el.dataset.art); if (u) el.src = u; }   // キャラの絵（src/data/media.js の表から）
   const msg = $('t-msg'), input = $('in-code'), resume = $('b-resume');
