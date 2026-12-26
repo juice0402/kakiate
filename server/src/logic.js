@@ -126,7 +126,7 @@ export function report(room, seat, now) {
   return true;
 }
 
-// 通報の証拠：通報された人（seat）の絵と字だけ＝いまの絵と、終わったセットの絵・打った まちがいの字（said・多くて RULE.logMax こ）。
+// 通報の証拠：通報された人（seat）の絵だけ＝いまの絵と、終わったセットの絵。
 // セットが終わった直後は いまの絵＝さいごのセットの絵なので、同じ物を2回入れない。大きすぎるときは古いセットから外して max 文字に入れる
 // （入らないと見張り番が記録を残せない＝ブロックだけになる）
 export function evidence(M, seat, max) {
@@ -134,8 +134,6 @@ export function evidence(M, seat, max) {
   const now = M.art ? M.art[seat] : null, last = sets.length ? sets[sets.length - 1].lines : null;
   const dup = !!last && !!now && JSON.stringify(last) === JSON.stringify(now);
   const art = { now: dup ? null : now, word: M.players[seat] ? M.players[seat].word : null, sets };
-  const said = M.log && M.log[seat];   // 打った まちがいの字（相手に見えていた物）。絵といっしょに残す
-  if (said && said.length) art.said = said;
   if (dup) art.nowIsLast = true;
   // 外したセットの数 cut（古いほうから）も入れた形で長さをはかる（あとから足すと、ぎりぎりで上限をこえる）
   while (art.sets.length && JSON.stringify(art).length > max) { art.sets.shift(); art.cut = (art.cut || 0) + 1; }

@@ -1,7 +1,7 @@
 // 工房に出す前の総点検（codex-irai#46）で直した所の確かめ
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RULE, inkOf, newMatch, again, vote, view } from '../src/rules/match.js';
+import { RULE, inkOf, newMatch, startRound, draw, answer, again, vote, view } from '../src/rules/match.js';
 import { evidence } from '../server/src/logic.js';
 
 test('消しゴムの線は、描いた量に数えない（白紙に消しゴムだけで相手が答えられるようにならない）', () => {
@@ -73,9 +73,14 @@ test('星をおくったかは、自分の見え方（myStar）にも出る：�
   assert.equal(view(M, 1, 0).gotStar, true);
 });
 
-test('通報の証拠：通報された人が打った まちがいの字も入る（ないときは項目ごと出さない・長さの上限に入る）', () => {
-  const M = { players: [{ word: 1 }, { word: 2 }], history: [], gallery: [], art: [null, null], log: [['じぶんの'], ['あいての', 'へんなことば']] };
-  assert.deepEqual(evidence(M, 1, 1000).said, ['あいての', 'へんなことば']);
-  assert.equal('said' in evidence({ ...M, log: [['じぶんの'], []] }, 1, 1000), false);
-  assert.equal('said' in evidence({ ...M, log: undefined }, 1, 1000), false);
+test('人の字を届けない：k14 のころに始まったセット（tries がない）でも答えられ、相手に行くのは番号だけ', () => {
+  const rand = () => 0.5, M = newMatch(rand); startRound(M, 0, rand);
+  for (const p of M.players) delete p.tries;
+  const b = M.begin, line = [[0, 0, 0, 120, 120]];
+  draw(M, 0, line, b + 100); draw(M, 1, line, b + 100);
+  assert.equal(answer(M, 0, 'ひみつのことば', b + 300), 'miss');
+  const peer = view(M, 1, b + 400);
+  assert.deepEqual(peer.peerTries, [-1]);
+  assert.equal(JSON.stringify(peer).includes('ひみつ'), false);
+  assert.equal('peerSaid' in peer, false);
 });
