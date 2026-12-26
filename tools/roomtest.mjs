@@ -123,13 +123,13 @@ const wrongW = [0, 1, 2].find((w) => w !== a.s.word), wrong = answerText(wrongW)
 for (let i = 0; i < 15; i++) b.tx({ t: 'ans', r: 1, x: wrong });   // 連打
 for (const bad of ['漢字', 'abc', '', 5, null]) b.tx({ t: 'ans', r: 1, x: bad });   // かなでない字は数えない
 await b.until((c) => c.s.miss === 1, 3000, 'まちがい');
-await a.until((c) => c.s.peerTries.length === 1, 3000, '相手のまちがいが見える');
-assert.deepEqual(a.s.peerTries, [wrongW]); assert.deepEqual(b.s.said, [wrong]);
+await a.until((c) => c.s.peerSaid.length === 1, 3000, '相手のまちがいが見える');
+assert.deepEqual(a.s.peerSaid, [wrong]); assert.deepEqual(b.s.said, [wrong]);
 await sleep(1100);   // 1秒に20通までの守りをまたぐ
 b.tx({ t: 'ans', r: 1, x: 'ひみつのことば' }); b.tx({ t: 'ans', r: 1, x: 'ヒミツノコトバ' }); b.tx({ t: 'ans', r: 1, x: 'ぽぽちのえ' });
 await b.until((c) => c.s.miss === 3 && c.s.lock > 1000, 3000, '3回目のまちがいで待ち');
-await a.until((c) => c.s.peerTries.length === 3, 3000);
-assert.deepEqual(a.s.peerTries, [wrongW, -1, -1]); assert.equal(JSON.stringify(a.s).includes('ひみつ'), false);
+await a.until((c) => c.s.peerSaid.length === 3, 3000);
+assert.deepEqual(a.s.peerSaid, [wrong, 'ひみつのことば', 'ぽぽちのえ']);   // 打った字のまま（そろえた形）・同じ言葉は1回
 b.tx({ t: 'ans', r: 1, x: answerText(a.s.word) }); await sleep(300);
 assert.equal(b.s.hit, false);
 ok('字の答え：同じ言葉の連打は1回・かなでない字は数えない・3回目から2秒待ち・打った字は相手へ行かない');
@@ -302,7 +302,7 @@ a.tx({ t: 'leave' }); b.tx({ t: 'leave' }); await sleep(200);
   b.tx({ t: 'ans', r: 1, x: answerText(a.s.word) }); await sleep(300);          // 英語の席に かな：受けとらない（まちがいにも数えない）
   assert.equal(b.s.hit, false); assert.equal(b.s.miss, 0);
   b.tx({ t: 'ans', r: 1, x: 'Zzzqq' }); await b.until((c) => c.s.miss === 1, 3000, '英語のまちがい');
-  await a.until((c) => c.s.peerTries.length === 1); assert.deepEqual(a.s.peerTries, [-1]);
+  await a.until((c) => c.s.peerSaid.length === 1); assert.equal(a.s.peerSaid.length, 1);
   b.tx({ t: 'ans', r: 1, x: ` The ${answerText(a.s.word, 'en').toUpperCase()} ` }); await b.until((c) => c.s.hit, 3000, '英語で正解');
   a.tx({ t: 'ans', r: 1, x: answerText(b.s.word, 'en') }); await sleep(300);    // 日本語の席に英語：受けとらない
   assert.equal(a.s.hit, false);

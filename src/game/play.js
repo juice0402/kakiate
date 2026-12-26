@@ -20,6 +20,8 @@ import { lift, drop, calm } from './kb.js';
 const ANS_SHOWN = 32;   // ほかの言語の答え：札に出す長さ（こえた分は「…」。送る字と確かめる字は、打った全部）
 // iPhone・iPad（iPad は Mac と名のることがある → 指でさわれる Mac も入れる）。?apple=1 は確かめ用
 const APPLE = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) || /[?&]apple=1/.test(location.search);
+const PEER_SHOWN = 16;   // 相手の打った字：自分の紙の札と下の1行に出す長さ（こえた分は「…」＝紙と行の大きさを変えない）
+const cut = (x, n = PEER_SHOWN) => ([...x].length > n ? `${[...x].slice(0, n - 1).join('')}…` : x);
 const ANS_WAIT = 2600;   // 答えを送ったあと、返事（○✕）を待つ間。この間は次の答えを送らない（返事が来ればすぐ解ける・来なくても この長さで解ける＝FUDA.waitMs と同じ。そのあとに来た返事は judge が送った順にむすびつける）
 const ANS_RAW = 60;     // 打った字がこれより長ければ送らない。欄に maxlength はつけない（貼りつけた字の末尾をブラウザが切ると、ちがう答えが当たりになる）
 
@@ -127,7 +129,7 @@ export function playScene(el) {
     const key = answerKey(kana, L);
     if (v.said.some((x) => answerKey(x, L) === key)) { flash('ansDup'); return; }
     const sent = L === 'ja' ? kana : typed;   // 送る字（日本語は かな・ほかは打ったまま）
-    const shown = [...sent].length > ANS_SHOWN ? `${[...sent].slice(0, ANS_SHOWN - 1).join('')}…` : sent;
+    const shown = cut(sent, ANS_SHOWN);
     s.q.push({ key, shown, at: performance.now() });   // 返事待ちの列（返事は送った順に来る → judge でむすびつける）
     sendAnswer(sent);
     holdScene(fuda.slam(shown));   // 札をたたきつける（○✕ は、返事が来てから judge で）
@@ -158,7 +160,7 @@ export function playScene(el) {
     // 相手が答えた：自分の紙に札 → ✕（まちがい）か ○（当てられた）
     const pm = v.peerMiss || 0;
     if (v.solved && !s.solved) { holdScene(fudaMine.slam(wordName(v.word))); holdScene(fudaMine.judge(true)); }
-    else if (pm > s.peerMiss) { const w = v.peerTries[v.peerTries.length - 1]; holdScene(fudaMine.slam(w >= 0 ? wordName(w) : t('peerSaidOther'))); holdScene(fudaMine.judge(false)); }
+    else if (pm > s.peerMiss) { holdScene(fudaMine.slam(cut(v.peerSaid[v.peerSaid.length - 1] || t('peerSaidOther')))); holdScene(fudaMine.judge(false)); }
     s.solved = v.solved; s.peerMiss = pm;
   };
   // セットが終わった（結果へ進む前）：描く所と欄を止め、約2秒ごとの送りの間に描いた分を、作品用に1回だけ送る
@@ -278,9 +280,9 @@ export function playScene(el) {
       const peerOff = game.kind === 'net' && game.room && game.room.on && game.room.on[1 - v.i] === false;
       const blocked = lead > 0 || game.net !== 'ok' || !!peerOff;
       if (ui.reveal.disabled !== blocked) ui.reveal.disabled = blocked;
-      // 相手のまちがい（お題の表にある言葉だけ・ほかは「？？？」）：描いている人が見て、絵を足せる
+      // 相手のまちがい（打った字のまま・新しい3こ）：描いている人が見て、絵を足せる・「惜しい！」と言える
       // この行も いつも1行：相手の答えは、新しいほうから入る数だけ出す。それでも長ければ字を小さく
-      const tries = v.solved ? [] : v.peerTries.slice(-3).map((w) => (w < 0 ? t('peerSaidOther') : t('peerSaidWord', wordName(w))));
+      const tries = v.solved ? [] : v.peerSaid.map((x) => t('peerSaidWord', cut(x)));
       const other = game.net === 'retry' ? t('netRetry') : peerOff ? t('peerOff') : v.reveal ? t('revealWait') : v.peerReveal ? t('revealPeer') : s.full ? t('hintFull') : '';
       if (put('hint', ui.hint, other || (tries.length ? t('peerSaid', tries.join(' ')) : ''))) {
         ui.hint.style.fontSize = '';

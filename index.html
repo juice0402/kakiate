@@ -5489,7 +5489,7 @@ return { fitText, fitPh };
 // src/data/net.js
 __m["src/data/net.js"] = (function () {
 const NET = {
-  ver: 'k13',
+  ver: 'k14',
   api: 'https://kakiate-api.juice-juice-0402.workers.dev',   // 部屋のサーバー（server/）。このページ自体がそこから出ているときは、同じ所を使う
   sendMs: 2000,        // 絵を送る間（約2秒ごと＝12/24 しょーくん「反映が少し遅い気がするから2秒くらいに」。はじめは5秒）
   firstMs: 1000,       // 描きはじめてから、はじめの絵を送るまで（点のような絵が届かないように）
@@ -5735,7 +5735,7 @@ return { ANS_MAX, cleanLang, ansMax, readAnswer, soundKey, answerKey, wordOf, is
 __m["src/rules/match.js"] = (function () {
 const { newIce, scoreIce, ICE } = __m["src/rules/hockey.js"];
 const { applyArt } = __m["src/rules/art-sync.js"];
-const { readAnswer, answerKey, wordOf, isHit, hintOf } = __m["src/rules/answer.js"];
+const { readAnswer, answerKey, isHit, hintOf } = __m["src/rules/answer.js"];
 const { WORDS, WORD_LV } = __m["src/data/words.js"];
 const MATCH_V = 4;   // 試合の形の版（サーバーに残っている古い形の部屋は閉じる）
 const RULE = {
@@ -5755,7 +5755,7 @@ const RULE = {
   lockMs: 2000,       // そのあとは、まちがえるたびに答えられない間（連打よけ）
   hintLen: 45000,     // 始まってからこの時間で、字の数のヒント
   hintHead: 60000,    // 始まってからこの時間で、最初の字のヒント
-  triesMax: 6, saidMax: 40,   // 相手に見せるまちがいの数・おぼえておく答えの数
+  peerSaidMax: 3, saidMax: 40, logMax: 60,   // 相手に見せるまちがいの数・おぼえておく答えの数・通報の証拠に残す まちがいの数（試合ごと）
   offMs: 20000,       // この間つながらないと放置
 };
 const range = (n) => Array.from({ length: n }, (_, i) => i);
@@ -5816,7 +5816,7 @@ function startRound(M, t, rand) {
   M.reveal = [false, false];
   M.ready = [false, false];
   M.hint = 0;
-  M.players = M.deck.splice(0, 2).map((word) => ({ word, miss: 0, tries: [], said: [], lock: 0, hit: 0, first: 0, sync: 0 }));
+  M.players = M.deck.splice(0, 2).map((word) => ({ word, miss: 0, said: [], lock: 0, hit: 0, first: 0, sync: 0 }));
   M.art = [[], []];
 }
 function finishRound(M, t, loser = null) {
@@ -5949,7 +5949,7 @@ function answer(M, i, text, t, lang) {
   }
   p.miss++;
   p.said.push(said); if (p.said.length > RULE.saidMax) p.said.shift();
-  p.tries.push(wordOf(said, lang)); if (p.tries.length > RULE.triesMax) p.tries.shift();
+  const log = (M.log || (M.log = [[], []]))[i]; log.push(said); if (log.length > RULE.logMax) log.shift();
   if (p.miss > RULE.freeMiss) p.lock = t + RULE.lockMs;
   return 'miss';
 }
@@ -5990,7 +5990,7 @@ function view(M, i, t, lang) {
     again: M.again[i], peerAgain: M.again[1 - i], peerGone: M.gone[1 - i], ...swap };
   const p = M.players[i] || {}, q = M.players[1 - i] || {};
   return { ...swap, phase: M.phase, g: M.g || 1, i, round: M.round, lead: Math.max(0, M.begin - t),
-    word: p.word, miss: p.miss || 0, said: p.said || [], peerTries: q.tries || [], peerMiss: q.miss || 0, lock: Math.max(0, (p.lock || 0) - t),
+    word: p.word, miss: p.miss || 0, said: p.said || [], peerSaid: (q.said || []).slice(-RULE.peerSaidMax), peerMiss: q.miss || 0, lock: Math.max(0, (p.lock || 0) - t),
     artRev: p.rev || 0, hit: !!p.hit, sent: !!p.first, available: !!q.first, solved: !!q.hit,
     hint: M.phase === 'play' && M.hint && !p.hit && q.first ? hintOf(q.word, M.hint, lang) : null, gotStar: M.phase === 'done' && !!M.voted[1 - i],
     reveal: !!M.reveal?.[i], peerReveal: !!M.reveal?.[1-i],
@@ -6985,6 +6985,8 @@ const { game, lockLeft, leadLeft, sendDraw, sendFinal, sendAnswer, sendReveal, l
 const { lift, drop, calm } = __m["src/game/kb.js"];
 const ANS_SHOWN = 32;   // ほかの言語の答え：札に出す長さ（こえた分は「…」。送る字と確かめる字は、打った全部）
 const APPLE = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) || /[?&]apple=1/.test(location.search);
+const PEER_SHOWN = 16;   // 相手の打った字：自分の紙の札と下の1行に出す長さ（こえた分は「…」＝紙と行の大きさを変えない）
+const cut = (x, n = PEER_SHOWN) => ([...x].length > n ? `${[...x].slice(0, n - 1).join('')}…` : x);
 const ANS_WAIT = 2600;   // 答えを送ったあと、返事（○✕）を待つ間。この間は次の答えを送らない（返事が来ればすぐ解ける・来なくても この長さで解ける＝FUDA.waitMs と同じ。そのあとに来た返事は judge が送った順にむすびつける）
 const ANS_RAW = 60;     // 打った字がこれより長ければ送らない。欄に maxlength はつけない（貼りつけた字の末尾をブラウザが切ると、ちがう答えが当たりになる）
 function playScene(el) {
@@ -7071,7 +7073,7 @@ function playScene(el) {
     const key = answerKey(kana, L);
     if (v.said.some((x) => answerKey(x, L) === key)) { flash('ansDup'); return; }
     const sent = L === 'ja' ? kana : typed;   // 送る字（日本語は かな・ほかは打ったまま）
-    const shown = [...sent].length > ANS_SHOWN ? `${[...sent].slice(0, ANS_SHOWN - 1).join('')}…` : sent;
+    const shown = cut(sent, ANS_SHOWN);
     s.q.push({ key, shown, at: performance.now() });   // 返事待ちの列（返事は送った順に来る → judge でむすびつける）
     sendAnswer(sent);
     holdScene(fuda.slam(shown));   // 札をたたきつける（○✕ は、返事が来てから judge で）
@@ -7095,7 +7097,7 @@ function playScene(el) {
     s.hit = v.hit; s.miss = v.miss;
     const pm = v.peerMiss || 0;
     if (v.solved && !s.solved) { holdScene(fudaMine.slam(wordName(v.word))); holdScene(fudaMine.judge(true)); }
-    else if (pm > s.peerMiss) { const w = v.peerTries[v.peerTries.length - 1]; holdScene(fudaMine.slam(w >= 0 ? wordName(w) : t('peerSaidOther'))); holdScene(fudaMine.judge(false)); }
+    else if (pm > s.peerMiss) { holdScene(fudaMine.slam(cut(v.peerSaid[v.peerSaid.length - 1] || t('peerSaidOther')))); holdScene(fudaMine.judge(false)); }
     s.solved = v.solved; s.peerMiss = pm;
   };
   const finish = () => {
@@ -7201,7 +7203,7 @@ function playScene(el) {
       const peerOff = game.kind === 'net' && game.room && game.room.on && game.room.on[1 - v.i] === false;
       const blocked = lead > 0 || game.net !== 'ok' || !!peerOff;
       if (ui.reveal.disabled !== blocked) ui.reveal.disabled = blocked;
-      const tries = v.solved ? [] : v.peerTries.slice(-3).map((w) => (w < 0 ? t('peerSaidOther') : t('peerSaidWord', wordName(w))));
+      const tries = v.solved ? [] : v.peerSaid.map((x) => t('peerSaidWord', cut(x)));
       const other = game.net === 'retry' ? t('netRetry') : peerOff ? t('peerOff') : v.reveal ? t('revealWait') : v.peerReveal ? t('revealPeer') : s.full ? t('hintFull') : '';
       if (put('hint', ui.hint, other || (tries.length ? t('peerSaid', tries.join(' ')) : ''))) {
         ui.hint.style.fontSize = '';
