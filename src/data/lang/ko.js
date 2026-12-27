@@ -1,6 +1,7 @@
 // 自動で作るファイル・手で直さない（元は i18n/ko.json・node tools/lang.mjs）
-import { KO_WORDS, KO_ALT } from './ko-words.js';
-export const KO = {
+import { KO_RAW } from './ko-words.js';
+import { withWords } from './pack.js';
+export const KO = withWords({
   name: "한국어",
   title: "티격태격 그림배틀",
   sub: "사이좋게 놀자!",
@@ -177,6 +178,4 @@ export const KO = {
   lang: "언어",
   langAuto: "자동",
   rotate: "화면을 세로로 돌려 줘",
-  words: KO_WORDS,
-  alt: KO_ALT,
-};
+}, KO_RAW);

@@ -41,19 +41,21 @@ const lit = (v) => JSON.stringify(v);
 function uiFile(lang, ui, ja, hasWords) {
   const id = ident(lang), rows = [];
   for (const k of Object.keys(ja)) if (ui[k] !== undefined) rows.push(`  ${k}: ${lit(ui[k])},`);
-  return [HEAD(lang, ''), hasWords ? `import { ${id}_WORDS, ${id}_ALT } from './${lang}-words.js';` : null,
-    `export const ${id} = {`, `  name: ${lit(NAMES[lang])},`, ...rows,
-    hasWords ? `  words: ${id}_WORDS,\n  alt: ${id}_ALT,` : null, '};', ''].filter((x) => x !== null).join('\n');
+  // お題は <言語>-words.js の1本の字から、はじめて使うときに作る（src/data/lang/pack.js）
+  return [HEAD(lang, ''), hasWords ? `import { ${id}_RAW } from './${lang}-words.js';\nimport { withWords } from './pack.js';` : null,
+    hasWords ? `export const ${id} = withWords({` : `export const ${id} = {`, `  name: ${lit(NAMES[lang])},`, ...rows,
+    hasWords ? `}, ${id}_RAW);` : '};', ''].filter((x) => x !== null).join('\n');
 }
 function wordsFile(lang, words, ids) {
-  const id = ident(lang), main = [], alt = [];
+  // 小さく持つ：お題の表（src/data/words.js の WORDS）と同じ順に、1行に「名前|別の言い方|…」。id は書かない（pack.js の unpack が id をつける）
+  const id = ident(lang), rows = [];
   for (const w of ids) {
     const [name, rest] = splitWord(words[w]);
-    if (name) main.push(`${w}: ${lit(name)}`);
-    if (rest.length) alt.push(`${w}: ${lit(rest)}`);
+    const line = name ? [name, ...rest].join('|') : '';
+    if (/[\n]/.test(line)) throw new Error(`${lang} ${w}：改行が入っている`);
+    rows.push(line);
   }
-  const pack = (list, n) => { const out = []; for (let i = 0; i < list.length; i += n) out.push(`  ${list.slice(i, i + n).join(', ')},`); return out; };
-  return [HEAD(lang, '-words'), `export const ${id}_WORDS = {`, ...pack(main, 8), '};', `export const ${id}_ALT = {`, ...pack(alt, 6), '};', ''].join('\n');
+  return [HEAD(lang, '-words'), `export const ${id}_RAW = ${lit(rows.join('\n'))};`, ''].join('\n');
 }
 
 // いまの i18n/ から、作るファイルのならび { 相対パス: 中身 }

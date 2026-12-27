@@ -1,6 +1,7 @@
 // 自動で作るファイル・手で直さない（元は i18n/zh-Hant.json・node tools/lang.mjs）
-import { ZH_HANT_WORDS, ZH_HANT_ALT } from './zh-Hant-words.js';
-export const ZH_HANT = {
+import { ZH_HANT_RAW } from './zh-Hant-words.js';
+import { withWords } from './pack.js';
+export const ZH_HANT = withWords({
   name: "繁體中文",
   title: "畫畫不服輸",
   sub: "玩歸玩，感情要好喔！",
@@ -177,6 +178,4 @@ export const ZH_HANT = {
   lang: "語言",
   langAuto: "自動",
   rotate: "把螢幕轉直喔",
-  words: ZH_HANT_WORDS,
-  alt: ZH_HANT_ALT,
-};
+}, ZH_HANT_RAW);

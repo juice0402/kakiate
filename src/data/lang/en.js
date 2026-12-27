@@ -1,6 +1,7 @@
 // 自動で作るファイル・手で直さない（元は i18n/en.json・node tools/lang.mjs）
-import { EN_WORDS, EN_ALT } from './en-words.js';
-export const EN = {
+import { EN_RAW } from './en-words.js';
+import { withWords } from './pack.js';
+export const EN = withWords({
   name: "English",
   title: "Doodle Duel",
   sub: "Play nice, you two!",
@@ -177,6 +178,4 @@ export const EN = {
   lang: "Language",
   langAuto: "Auto",
   rotate: "Turn your device upright",
-  words: EN_WORDS,
-  alt: EN_ALT,
-};
+}, EN_RAW);

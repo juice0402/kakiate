@@ -45,6 +45,7 @@
 | src/data/net.js | 通信の数字と版（NET.ver・サーバーの場所・絵を送る間） |
 | src/data/words.js | お題の表（12/24 に 60 → 938・**12/27 に 938 → 3,002**＝段1 1,183・段2 1,098・段3 721。足した分は いちばん下の3つのかたまり。「ばいおりん」は入れない＝テストと確かめの道具が「表にない言葉」として使う）：かたまり BLOCKS［段, id のならび］→ WORDS（通信では番号）・WORD_LV（番号 → 段。1＝見てすぐ描ける 362・2＝動き・しごと・場所・行事 351・3＝気持ちや概念 225）と、ひとり練習の見本の絵 SAMPLES。**足すときは いちばん下に新しいかたまり**（とちゅうに入れない）→ lang/ja-words.js に名前 → NET.ver を上げる |
 | src/data/lang/ja.js・index.js | 言葉の表（日本語がもと）と、言語のならび LANGS（9つ：ja・en・de・fr・es・pt-BR・ko・zh-Hans・zh-Hant） |
+| src/data/lang/pack.js | **お題の表を小さく持つ**（12/27・お題 3,002こ で index.html が 2,422KB になった → 1,890KB）：日本語のほかの言語は、WORDS の順にならべた1本の字（<言語>-words.js の `<ID>_RAW`＝1行に「名前\|別の言い方\|…」・id は書かない）で持ち、withWords が words・alt を はじめて使うときに作る（使わない言語は作らない）。日本語（ja-words.js）は手で直す元なので、今までどおり id つき |
 | src/data/lang/<言語>.js・<言語>-words.js | **自動で作るファイル・手で直さない**（元は i18n/<言語>.json と i18n/<言語>-words.json・`node tools/lang.mjs`）。読むのは i18n/ のほう |
 | i18n/ | 言葉の表の元（日本語のほか）と、翻訳の係に見せる日本語の写し ja.json・ja-words.json。お題の値は「名前 \| 別の言い方 \| …」 |
 | tools/lang.mjs | 言葉の表の道具：作りなおす・`--check`（npm test の前に）・`--report`（足りない字・{0} の数・同じ答えのお題・打てない字）・`--take <フォルダ>`（翻訳の係の <言語>.json を取りこむ） |

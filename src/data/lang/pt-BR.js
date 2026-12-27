@@ -1,6 +1,7 @@
 // 自動で作るファイル・手で直さない（元は i18n/pt-BR.json・node tools/lang.mjs）
-import { PT_BR_WORDS, PT_BR_ALT } from './pt-BR-words.js';
-export const PT_BR = {
+import { PT_BR_RAW } from './pt-BR-words.js';
+import { withWords } from './pack.js';
+export const PT_BR = withWords({
   name: "Português (Brasil)",
   title: "Duelo de Rabiscos",
   sub: "Sem perder a amizade, hein!",
@@ -177,6 +178,4 @@ export const PT_BR = {
   lang: "Idioma",
   langAuto: "Automático",
   rotate: "Vire a tela na vertical",
-  words: PT_BR_WORDS,
-  alt: PT_BR_ALT,
-};
+}, PT_BR_RAW);
