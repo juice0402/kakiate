@@ -997,9 +997,18 @@ let queued = false, holdHeight = false, release = 0;
 const isField = (el) => !!el && (el.tagName === 'TEXTAREA' || el.isContentEditable
   || (el.tagName === 'INPUT' && !/^(button|checkbox|radio|range|submit|reset|file|color|image|hidden)$/.test(el.type)));
 const touch = () => (navigator.maxTouchPoints || 0) > 0;
+function heldTall() {
+  try {
+    if (!touch() || Math.min(screen.width, screen.height) >= 600) return false;
+    const so = screen.orientation && screen.orientation.type;
+    if (typeof so === 'string') return so.indexOf('portrait') === 0;
+    if (typeof window.orientation === 'number') return window.orientation % 180 === 0;
+  } catch (e) { /* 聞けない端末 */ }
+  return false;
+}
 function measure() {
   const w = innerWidth, h = innerHeight, root = document.documentElement;
-  const portrait = h >= w || (w === info.w && info.portrait && touch());
+  const portrait = h >= w || (w === info.w && info.portrait && touch()) || heldTall();
   Object.assign(info, { w, h, portrait, phone: Math.min(w, h) < 600, inApp: window.APP_PLATFORM === 'ios' });
   root.style.setProperty('--vh', `${h}px`);
   root.style.setProperty('--vw', `${w}px`);
