@@ -43,7 +43,7 @@
 | src/data/game.js | ゲームの数字（ペンの色 PEN・ひとり練習 SOLO・幕 STAGE・答えの札 FUDA・利用規約とプライバシーポリシーの住所と版 LEGAL） |
 | src/data/shot.js | App Store のスクショ用の決め打ち（お題のならび・自分の紙に出す絵） |
 | src/data/net.js | 通信の数字と版（NET.ver・サーバーの場所・絵を送る間） |
-| src/data/words.js | お題の表（12/24 に 60 → 938）：かたまり BLOCKS［段, id のならび］→ WORDS（通信では番号）・WORD_LV（番号 → 段。1＝見てすぐ描ける 362・2＝動き・しごと・場所・行事 351・3＝気持ちや概念 225）と、ひとり練習の見本の絵 SAMPLES。**足すときは いちばん下に新しいかたまり**（とちゅうに入れない）→ lang/ja-words.js に名前 → NET.ver を上げる |
+| src/data/words.js | お題の表（12/24 に 60 → 938・**12/27 に 938 → 3,002**＝段1 1,183・段2 1,098・段3 721。足した分は いちばん下の3つのかたまり。「ばいおりん」は入れない＝テストと確かめの道具が「表にない言葉」として使う）：かたまり BLOCKS［段, id のならび］→ WORDS（通信では番号）・WORD_LV（番号 → 段。1＝見てすぐ描ける 362・2＝動き・しごと・場所・行事 351・3＝気持ちや概念 225）と、ひとり練習の見本の絵 SAMPLES。**足すときは いちばん下に新しいかたまり**（とちゅうに入れない）→ lang/ja-words.js に名前 → NET.ver を上げる |
 | src/data/lang/ja.js・index.js | 言葉の表（日本語がもと）と、言語のならび LANGS（9つ：ja・en・de・fr・es・pt-BR・ko・zh-Hans・zh-Hant） |
 | src/data/lang/<言語>.js・<言語>-words.js | **自動で作るファイル・手で直さない**（元は i18n/<言語>.json と i18n/<言語>-words.json・`node tools/lang.mjs`）。読むのは i18n/ のほう |
 | i18n/ | 言葉の表の元（日本語のほか）と、翻訳の係に見せる日本語の写し ja.json・ja-words.json。お題の値は「名前 \| 別の言い方 \| …」 |
