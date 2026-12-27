@@ -128,29 +128,24 @@ export function playScene(el) {
   const clearBox = () => {
     if (!s.composing) { ui.ans.value = ''; return; }
     if (!APPLE) { ui.ans.blur(); ui.ans.value = ''; ui.ans.focus(); return; }
-    // ―― ためし用（調べるページだけ・main には入れない）：window.__mode で やり方を切りかえる ――
-    const m = window.__mode || 'A';
-    if (m === 'B') {   // 毎回 あたらしい欄を作って移る（古い欄は消す）
-      const old = ui.ans, next = old.cloneNode(false);
-      next.value = ''; next.disabled = false; next.hidden = false; wire(next);
-      old.parentNode.insertBefore(next, old);
-      next.focus({ preventScroll: true });
-      old.remove(); ui.ans = next; s.composing = false;
-      return;
-    }
-    if (m === 'C') {   // 入れかえるが、古い欄を display:none にしない（見えない形で のこす）
+    // ―― ためし用（調べるページ3・main には入れない）：window.__mode で やり方を切りかえる ――
+    const m = window.__mode || 'E';
+    if (m === 'G') { ui.ans.value = ''; s.composing = false; return; }   // 空にするだけ（欄から出ない）
+    if (m === 'H') {   // 入れかえ改：古い欄を先に消す・新しい欄は種類と場所を少し変える
       const old = ui.ans, next = old === boxes[0] ? boxes[1] : boxes[0];
-      old.style.removeProperty('position'); old.style.removeProperty('opacity'); old.style.removeProperty('pointer-events'); old.style.removeProperty('width'); old.style.removeProperty('flex');
-      next.value = ''; next.disabled = false; next.style.cssText = old.style.cssText; next.hidden = false;
+      next.type = old.type === 'text' ? 'search' : 'text';
+      next.value = ''; next.disabled = false; next.style.cssText = old.style.cssText;
+      next.style.marginLeft = old.style.marginLeft ? '' : '3px';
+      old.hidden = true; next.hidden = false;
       next.focus({ preventScroll: true });
-      old.value = ''; old.style.position = 'absolute'; old.style.opacity = '0'; old.style.pointerEvents = 'none'; old.style.width = '1px'; old.style.flex = 'none';
+      old.value = '';
       old.removeAttribute('data-ans'); old.setAttribute('data-ans-twin', '');
       next.removeAttribute('data-ans-twin'); next.setAttribute('data-ans', '');
       ui.ans = next; s.composing = false;
       return;
     }
-    if (m === 'D') { ui.ans.blur(); ui.ans.value = ''; s.composing = false; return; }   // 欄から出て確定（キーボードは閉じる）→ もう一度 欄をタップ
-    swapBox();
+    // E・F なのに 指でさわった合図が来なかった（マウスなど）：欄から出て確定
+    ui.ans.blur(); ui.ans.value = ''; s.composing = false; return;
   };
   const submit = () => {
     const v = game.view, raw = ui.ans.value;
@@ -173,7 +168,22 @@ export function playScene(el) {
     holdScene(fuda.slam(shown));   // 札をたたきつける（○✕ は、返事が来てから judge で）
   };
   // ここだけ act を使わない（Enter でも送るので form の submit で受ける）。連打は、欄が空になることとサーバーの待ちで止まる
-  ui.form.addEventListener('submit', (ev) => { ev.preventDefault(); submit(); });
+  ui.form.addEventListener('submit', (ev) => {
+    ev.preventDefault(); submit();
+    // ―― ためし用：2段のあと半分（指をはなしたとき＝人の操作の中）：欄へ入りなおす ――
+    if (s.two) {
+      s.two = false; clearTimeout(s.twoTimer);
+      if ((window.__mode || 'E') === 'F') { const keep = ui.ans.value; swapBox(); ui.ans.value = keep; }
+      else ui.ans.focus({ preventScroll: true });
+    }
+  });
+  // ―― ためし用：2段のまえ半分（指がふれたとき）：変換のとちゅうなら、欄から出て 端末に変換を終わらせてもらう ――
+  ui.send.addEventListener('touchstart', () => {
+    const m = window.__mode || 'E';
+    if (!APPLE || !s.composing || (m !== 'E' && m !== 'F')) return;
+    s.two = true; s.composing = false; ui.ans.blur();
+    clearTimeout(s.twoTimer); s.twoTimer = setTimeout(() => { s.two = false; }, 1500);
+  }, { passive: true });
   // 「答える」を押しても、欄から出ない（キーボードを閉じない）
   for (const ev of ['pointerdown', 'mousedown']) ui.send.addEventListener(ev, (e) => e.preventDefault());
 
