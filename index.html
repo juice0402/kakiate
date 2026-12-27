@@ -218,9 +218,7 @@ html[lang=ko] .logo-text, html[lang^=zh] .logo-text { font-size: clamp(2.2rem, 1
 .curtain i { position: absolute; top: 0; bottom: 0; width: 50.5%; background: repeating-linear-gradient(90deg, #8a1020 0, #d42a3a 10px, #f0495a 16px, #c21f31 23px, #8a1020 32px); box-shadow: inset 0 -9px 0 #f6c445, inset 0 -12px 0 #9a6c12; }
 .curtain i:first-of-type { left: 0; }
 .curtain i:last-of-type { right: 0; }
-.curtain::before { content: ''; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: 2rem; filter: drop-shadow(0 3px 0 #5c091466);
-  background: linear-gradient(#a3152a, #a3152a) 0 0 / 100% 46% no-repeat,
-    radial-gradient(ellipse 50% 100% at 50% 0, #a3152a 0 84%, #f6c445 85% 97%, transparent 98%) 50% 0 / 2.75rem 100% repeat-x; }
+.curtain::before { content: ''; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: 1.75rem; filter: drop-shadow(0 3px 1px #3d060fb0); background: radial-gradient(ellipse at 50% 0, #a3152a 0 68%, #f6c445 69% 77%, transparent 78%) 50% 0 / 2.75rem 100% repeat-x; }
 .curtain p { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 0.375rem; padding: 0 0.75rem; text-align: center; color: #fff; }
 .curtain b { font-size: 1.375rem; line-height: 1.3; font-weight: 900; text-shadow: 0 2px 0 #5c0914, 0 0 6px #5c0914; }
 .curtain span { min-width: 2.5em; font-size: 3rem; line-height: 1.1; font-weight: 900; font-variant-numeric: tabular-nums; color: #ffe07a; text-shadow: 0 3px 0 #5c0914, 0 0 8px #5c0914; }
@@ -232,8 +230,7 @@ html[lang=ko] .logo-text, html[lang^=zh] .logo-text { font-size: clamp(2.2rem, 1
 .curtain.open::before { opacity: 0; transition: opacity 0.2s 0.5s; }   
 @media (prefers-reduced-motion: reduce) { .curtain.open, .curtain.open i, .curtain.open p, .curtain.open::before { transition: none; } }
 #sc-play.typing { position: fixed; z-index: 5; left: 50%; top: var(--kb-top, 0px); width: 100%; max-width: var(--maxw); height: var(--kb-h, 100%); transform: translateX(-50%); padding: calc(var(--sa-t) + 0.5rem) calc(var(--sa-r) + 1rem) 0.5rem calc(var(--sa-l) + 1rem); background: var(--bg); }
-#sc-play.typing .sheet.mine, #sc-play.typing .hint { display: none; }
-.hint { height: 1.25rem; line-height: 1.25rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; font-size: 0.8125rem; color: var(--muted); }   
+#sc-play.typing .sheet.mine { display: none; }
 #sc-result { gap: 0.625rem; }
 #sc-result .card { display: flex; flex-direction: column; gap: 0.25rem; flex: none; }
 .note { min-height: 1.5rem; font-weight: 700; color: #07575a; }
@@ -343,13 +340,11 @@ button:focus-visible,input:focus {outline:3px solid #006a84;outline-offset:2px;}
 html:not([lang=ja]) .pen.eraser {font-size:.625rem;letter-spacing:-.02em;padding-inline:0;overflow:hidden;}
 html[lang=ko] .pen.eraser,html[lang^=zh] .pen.eraser {font-size:.75rem;}
 .pen.eraser[aria-pressed="true"] {outline-color:var(--line);background:#ffe380;}
-.hint {font-weight:700;}
 #sc-play.typing {
   position:relative;inset:auto;z-index:auto;width:auto;max-width:none;
   height:100%;transform:none;padding:0;background:transparent;
 }
 #sc-play.typing .sheet.mine {display:flex;}
-#sc-play.typing .hint {display:block;}
 .card {margin:.6rem .125rem .35rem;padding:1.1rem .875rem .875rem;}
 .code {color:#07575a;background:var(--tape),#c6f4e9;border-radius:5px;}
 .galhead {background:#a7eddd;color:var(--text);border-radius:4px;}
@@ -372,7 +367,6 @@ html[lang=ko] .pen.eraser,html[lang^=zh] .pen.eraser {font-size:.75rem;}
 html.is-short #sc-play {gap:5px;}
 html.is-short .sheet {padding:4px;gap:4px;}
 html.is-short .status {height:1.40625rem;line-height:1.40625rem;font-size:.875rem;}   
-html.is-short .hint {font-size:.75rem;height:1rem;line-height:1rem;}
 @media (max-width:359px) {
   .tools {gap:2px;}
   .bar {gap:3px;}
@@ -464,9 +458,9 @@ html.is-short .hint {font-size:.75rem;height:1rem;line-height:1rem;}
 #sc-result [data-continue] [data-exit],#sc-result [data-judge] [data-skip] {flex:0 0 34%;background:#f7f5ff;}
 @media (min-width:900px) and (min-aspect-ratio:5/4) {
   #app:has(#sc-play:not([hidden])) {max-width:min(96vw,calc(var(--vh,100vh) * 1.7));}
-  #sc-play:not([hidden]) {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:.5rem .75rem;}   
+  #sc-play:not([hidden]) {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:.5rem .75rem;}   
   #sc-play .sheet {min-width:0;}
-  #sc-play > .bar,#sc-play > .hint {grid-column:1/-1;}
+  #sc-play > .bar {grid-column:1/-1;}
   #sc-play .sheet.other .answer {order:-2;}
 }
 .roombar { flex: none; display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; }
@@ -680,7 +674,6 @@ html:not(:lang(ja)):not(:lang(ko)):not(:lang(zh)) #sc-wait.paired [data-state] {
     </div>
     <div class="tools" data-tools></div>
   </div>
-  <p class="hint" data-hint></p>
 </section>
 
 <section class="scene" id="sc-result" hidden>
@@ -7195,13 +7188,12 @@ const { game, lockLeft, leadLeft, sendDraw, sendFinal, sendAnswer, sendReveal, l
 const { lift, drop, calm } = __m["src/game/kb.js"];
 const ANS_SHOWN = 32;   // ほかの言語の答え：札に出す長さ（こえた分は「…」。送る字と確かめる字は、打った全部）
 const APPLE = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) || /[?&]apple=[12]/.test(location.search);
-const PHONE = /iP(hone|od)/.test(navigator.userAgent) || /[?&]apple=2/.test(location.search)
-  || (APPLE && !/[?&]apple=1/.test(location.search) && Math.min(screen.width, screen.height) < 600);
+const two = () => /[?&]apple=2/.test(location.search) || (APPLE && !/[?&]apple=1/.test(location.search) && window.APP_PLATFORM !== 'ios');
 const ANS_WAIT = 2600;   // 答えを送ったあと、返事（○✕）を待つ間。この間は次の答えを送らない（返事が来ればすぐ解ける・来なくても この長さで解ける＝FUDA.waitMs と同じ。そのあとに来た返事は judge が送った順にむすびつける）
 const ANS_RAW = 60;     // 打った字がこれより長ければ送らない。欄に maxlength はつけない（貼りつけた字の末尾をブラウザが切ると、ちがう答えが当たりになる）
 function playScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
-  const ui = { set: q('set'), reveal: q('reveal'), topic: q('topic'), status: q('status'), hint: q('hint'),
+  const ui = { set: q('set'), reveal: q('reveal'), topic: q('topic'), status: q('status'),
     ready: q('ready'), report: q('report'), tools: q('tools'), form: q('answer'), ans: q('ans'), send: q('send'), curtain: q('curtain'), count: q('count'), other: q('other'), boxMine: el.querySelector('[data-box="mine"]'), boxOther: el.querySelector('[data-box="other"]') };
   const s = { q: [], rev: -1, peerRev: -1, mineRev: -1, round: 0, dirty: false, sentAt: -1e9, sentOnce: false, ow: 80, oh: 50, txt: {}, full: false, asking: 0, began: 0, net: 'ok',
     hit: false, miss: 0, veilEnd: 0, veil: null, flash: '', flashEnd: 0, focus: false, composing: false, baseH: 0, kbTimer: 0, blurTimer: 0 };
@@ -7263,7 +7255,7 @@ function playScene(el) {
     [s.ow, s.oh] = fitBox(b.width, b.height);
     showArt(ui.other, game.peer, s.ow, s.oh);
     fuda.place(); fudaMine.place();
-    if (ui.topic.parentElement.clientWidth !== s.topicW) { fitTopic(); s.txt.status = s.txt.hint = undefined; fitPh(ui.ans, 1.0625, 700); }
+    if (ui.topic.parentElement.clientWidth !== s.topicW) { fitTopic(); s.txt.status = undefined; fitPh(ui.ans, 1.0625, 700); }
   };
   onResize(size);
   if (window.ResizeObserver) { const ro = new ResizeObserver(size); ro.observe(ui.boxMine); ro.observe(ui.boxOther); }
@@ -7282,7 +7274,7 @@ function playScene(el) {
     s.clearedAt = performance.now();
     if (!s.composing) { ui.ans.value = ''; return; }
     if (!APPLE) { ui.ans.blur(); ui.ans.value = ''; ui.ans.focus(); return; }
-    if (PHONE) { ui.ans.blur(); ui.ans.value = ''; s.composing = false; return; }
+    if (two()) { ui.ans.blur(); ui.ans.value = ''; s.composing = false; return; }
     swapBox();
   };
   const submit = () => {
@@ -7313,9 +7305,9 @@ function playScene(el) {
       ui.ans.focus({ preventScroll: true });
     }
   });
-  if (PHONE) {
+  if (APPLE) {
     ui.send.addEventListener('touchstart', () => {
-      if (!s.composing || ui.send.disabled) return;
+      if (!two() || !s.composing || ui.send.disabled) return;
       s.two = true; s.twoRaw = ui.ans.value; s.composing = false; ui.ans.blur();
       clearTimeout(s.twoTimer); s.twoTimer = setTimeout(() => { s.two = false; }, 1500);
     }, { passive: true });
@@ -7444,17 +7436,12 @@ function playScene(el) {
       if (ui.ans.disabled !== shut) ui.ans.disabled = shut;
       const dot = t('hintDot'), hint = v.hint ? t('stHint', (v.hint.head || dot) + dot.repeat(Math.max(0, v.hint.n - 1))) : '';
       const hitKey = !v.solo ? (v.solved ? 'stHitBoth' : 'stHit') : v.sent || pad.ink() >= RULE.firstInk ? 'stHitBoth' : 'stHitDraw';
-      if (put('status', ui.status, lock > 0 && !v.hit ? t('stLockSec', Math.ceil(lock / 1000)) : performance.now() < s.flashEnd ? s.flash : v.hit ? t(hitKey) : !v.available ? t('stWait') : hint || (v.solved ? t('stSolved') : t('stGuess')))) fitText(ui.status, 0.56);
       const peerOff = game.kind === 'net' && game.room && game.room.on && game.room.on[1 - v.i] === false;
       const blocked = lead > 0 || game.net !== 'ok' || !!peerOff;
       if (ui.reveal.disabled !== blocked) ui.reveal.disabled = blocked;
-      const tries = v.solved ? [] : v.peerTries.slice(-3).map((w) => (w < 0 ? t('peerSaidOther') : t('peerSaidWord', wordName(w))));
-      const other = game.net === 'retry' ? t('netRetry') : peerOff ? t('peerOff') : v.reveal ? t('revealWait') : v.peerReveal ? t('revealPeer') : s.full ? t('hintFull') : '';
-      if (put('hint', ui.hint, other || (tries.length ? t('peerSaid', tries.join(' ')) : ''))) {
-        ui.hint.style.fontSize = '';
-        if (!other) for (let n = tries.length - 1; n >= 1 && ui.hint.scrollWidth > ui.hint.clientWidth + 1; n--) ui.hint.textContent = t('peerSaid', tries.slice(-n).join(' '));
-        fitText(ui.hint, 0.76);
-      }
+      const netNote = game.net === 'retry' ? t('netRetry') : peerOff ? t('peerOff') : '';
+      const note = v.reveal ? t('revealWait') : v.peerReveal ? t('revealPeer') : s.full ? t('hintFull') : '';
+      if (put('status', ui.status, netNote || (lock > 0 && !v.hit ? t('stLockSec', Math.ceil(lock / 1000)) : performance.now() < s.flashEnd ? s.flash : v.hit ? t(hitKey) : !v.available ? t('stWait') : note || hint || (v.solved ? t('stSolved') : t('stGuess'))))) fitText(ui.status, 0.56);
       send();
     },
   };

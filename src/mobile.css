@@ -92,14 +92,12 @@ button:focus-visible,input:focus {outline:3px solid #006a84;outline-offset:2px;}
 html:not([lang=ja]) .pen.eraser {font-size:.625rem;letter-spacing:-.02em;padding-inline:0;overflow:hidden;}
 html[lang=ko] .pen.eraser,html[lang^=zh] .pen.eraser {font-size:.75rem;}
 .pen.eraser[aria-pressed="true"] {outline-color:var(--line);background:#ffe380;}
-.hint {font-weight:700;}
 /* 入力中も同じレイアウト。キーボードは下の紙に重ねる。 */
 #sc-play.typing {
   position:relative;inset:auto;z-index:auto;width:auto;max-width:none;
   height:100%;transform:none;padding:0;background:transparent;
 }
 #sc-play.typing .sheet.mine {display:flex;}
-#sc-play.typing .hint {display:block;}
 /* 待合、作品帳、設定 */
 .card {margin:.6rem .125rem .35rem;padding:1.1rem .875rem .875rem;}
 .code {color:#07575a;background:var(--tape),#c6f4e9;border-radius:5px;}
@@ -123,7 +121,6 @@ html[lang=ko] .pen.eraser,html[lang^=zh] .pen.eraser {font-size:.75rem;}
 html.is-short #sc-play {gap:5px;}
 html.is-short .sheet {padding:4px;gap:4px;}
 html.is-short .status {height:1.40625rem;line-height:1.40625rem;font-size:.875rem;}   /* 22.5px＝前の実測（印の高さ）と同じ */
-html.is-short .hint {font-size:.75rem;height:1rem;line-height:1rem;}
 @media (max-width:359px) {
   .tools {gap:2px;}
   .bar {gap:3px;}
@@ -225,8 +222,8 @@ html.is-short .hint {font-size:.75rem;height:1rem;line-height:1rem;}
 /* 横にひろい画面（iPad の横）：相手の絵と自分の紙を左右にならべて、紙を大きく。答えの欄は絵の上（キーボードにかくれない） */
 @media (min-width:900px) and (min-aspect-ratio:5/4) {
   #app:has(#sc-play:not([hidden])) {max-width:min(96vw,calc(var(--vh,100vh) * 1.7));}
-  #sc-play:not([hidden]) {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:.5rem .75rem;}   /* minmax(0,…)＝長いお題で右の紙が画面の外へ広がらない */
+  #sc-play:not([hidden]) {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:.5rem .75rem;}   /* minmax(0,…)＝長いお題で右の紙が画面の外へ広がらない */
   #sc-play .sheet {min-width:0;}
-  #sc-play > .bar,#sc-play > .hint {grid-column:1/-1;}
+  #sc-play > .bar {grid-column:1/-1;}
   #sc-play .sheet.other .answer {order:-2;}
 }

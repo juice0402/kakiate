@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """続けて答える確かめ：変換のとちゅうで「答える」を押しても、さいごは答えの欄にいる・欄が空になる・すぐ次が打てる
-iPad のふり（?apple=1）は、もう1つの答えの欄へ移って そちらを使いつづける（見えている欄はいつも1つ・data-ans がついているほう）
-iPhone のふり（?apple=2・指で「答える」をタップ）は 2段：指がふれたときに欄から出て、はなしたときに同じ欄へ入りなおす（欄は入れかえない）
+アプリの中のふり（?apple=1）は、もう1つの答えの欄へ移って そちらを使いつづける（見えている欄はいつも1つ・data-ans がついているほう）
+iPhone・iPad のブラウザのふり（?apple=2・指で「答える」をタップ）は 2段：指がふれたときに欄から出て、はなしたときに同じ欄へ入りなおす（欄は入れかえない）
 使い方:  python3 tests/renzoku.py        （CI には入っていない。本物の iPad のキーボードは、ここでは ためせない）
 """
 import asyncio, pathlib, sys
@@ -36,7 +36,7 @@ async def run(p, kind):   # kind＝'ipad'・'iphone'・''（ふつう）
         st = await pg.evaluate("""() => { const a = document.querySelector('[data-ans]'), all = [...document.querySelectorAll('.ansbox')];
           return [document.activeElement === a, a.value, all.filter((x) => !x.hidden).length, all.length, document.querySelectorAll('[data-ans]').length, all.indexOf(a)]; }""")
         if st[:5] != [True, '', 1, 2, 1]: bad.append(f'{i + 1}回目：欄にいる・空・見えている欄の数・欄の数・data-ans の数 = {st[:5]}')
-        if apple and st[5] != (i + 1) % 2: bad.append(f'{i + 1}回目：iPad のふりなのに、もう1つの欄へ移っていない（いまの欄 {st[5]}）')
+        if apple and st[5] != (i + 1) % 2: bad.append(f'{i + 1}回目：アプリの中のふりなのに、もう1つの欄へ移っていない（いまの欄 {st[5]}）')
         if not apple and st[5] != 0: bad.append(f'{i + 1}回目：欄を入れかえない端末なのに、欄が入れかわった')
         if phone:   # 2段：欄から出る（指がふれたとき）→ 送る → 入りなおす（はなしたとき）の順
             ev = await pg.evaluate('window.__ev')
@@ -52,8 +52,8 @@ async def run(p, kind):   # kind＝'ipad'・'iphone'・''（ふつう）
 
 async def main():
     async with async_playwright() as p:
-        bad = [f'iPad のふり：{x}' for x in await run(p, 'ipad')] + [f'iPhone のふり：{x}' for x in await run(p, 'iphone')] + [f'ふつう：{x}' for x in await run(p, '')]
-    print('\n'.join(bad) if bad else 'OK 続けて答える（iPad のふり・iPhone のふり・ふつう）')
+        bad = [f'アプリの中のふり：{x}' for x in await run(p, 'ipad')] + [f'ブラウザのふり：{x}' for x in await run(p, 'iphone')] + [f'ふつう：{x}' for x in await run(p, '')]
+    print('\n'.join(bad) if bad else 'OK 続けて答える（アプリの中のふり・iPhone と iPad のブラウザのふり・ふつう）')
     sys.exit(1 if bad else 0)
 
 asyncio.run(main())
