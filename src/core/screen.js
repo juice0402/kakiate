@@ -2,16 +2,26 @@
 // - CSS 変数：--vh・--vw（いまの大きさ）・--maxw（縦のゲームの列の幅）。セーフエリアは base.css の --sa-t など
 // - html の印：is-portrait / is-landscape・is-phone / is-tablet・is-app（App Store のアプリの中）
 // - 大きさが変わったら1回だけ並べなおす（resize・orientationchange・visualViewport をまとめる）
+// - キーボードで向きを変えない（12/27 iPhone のブラウザ：キーボードでページの高さが幅より小さくなり、「縦にしてね」の札が出て打てなかった）：
+//   ① 字を打つ欄（どの欄でも）にいる間は高さを止める。欄から欄へ移っただけなら止めたまま
+//   ② 指でさわる端末は、高さだけが ちぢんでも縦のまま（回すと幅が変わるので、そのときに決めなおす）。確かめは python3 tests/muki.py
 import { CONFIG } from '../data/config.js';
 import { safe } from './log.js';
 
 export const info = { w: 0, h: 0, portrait: true, phone: true, inApp: false };
 const fns = [];
-let queued = false, holdHeight = false;
+let queued = false, holdHeight = false, release = 0;
+
+// 字を打つ欄（キーボードが出る物）
+const isField = (el) => !!el && (el.tagName === 'TEXTAREA' || el.isContentEditable
+  || (el.tagName === 'INPUT' && !/^(button|checkbox|radio|range|submit|reset|file|color|image|hidden)$/.test(el.type)));
+const touch = () => (navigator.maxTouchPoints || 0) > 0;
 
 function measure() {
   const w = innerWidth, h = innerHeight, root = document.documentElement;
-  Object.assign(info, { w, h, portrait: h >= w, phone: Math.min(w, h) < 600, inApp: window.APP_PLATFORM === 'ios' });
+  // 縦か横か：幅が同じまま 高さだけが ちぢんだ（キーボード・ツールバー）なら、縦のまま。高さが幅より大きければ いつでも縦
+  const portrait = h >= w || (w === info.w && info.portrait && touch());
+  Object.assign(info, { w, h, portrait, phone: Math.min(w, h) < 600, inApp: window.APP_PLATFORM === 'ios' });
   root.style.setProperty('--vh', `${h}px`);
   root.style.setProperty('--vw', `${w}px`);
   root.classList.toggle('is-portrait', info.portrait);
@@ -32,7 +42,9 @@ function queue() {
   queued = true;
   requestAnimationFrame(() => {
     queued = false;
-    // 回答中はキーボードやツールバーで高さを変えない。幅が変わる回転や分割表示は反映。
+    // 字の欄にいる間はキーボードやツールバーで高さを変えない。幅が変わる回転や分割表示は反映。
+    // 欄が、出た知らせ（focusout）なしで消えた・使えなくなったときは、ここで止めるのをやめる
+    if (holdHeight && !release && !isField(document.activeElement)) holdHeight = false;
     if (innerWidth === info.w && (innerHeight === info.h || holdHeight)) return;
     measure();
     for (const f of fns) safe(() => f(info), 'resize');
@@ -41,18 +53,23 @@ function queue() {
 
 export function onResize(fn) { fns.push(fn); }
 
-export function initScreen(overlayInput) {
-  if (overlayInput) {
-    let release;
-    overlayInput.addEventListener('focus', () => {
-      clearTimeout(release);
-      holdHeight = true;
-    });
-    overlayInput.addEventListener('blur', () => {
-      // 閉じるアニメーションや、かな変換で一瞬だけフォーカスが外れる場合を待つ。
-      release = setTimeout(() => { holdHeight = false; queue(); }, 500);
-    });
-  }
+export function initScreen() {
+  // 字の欄（答えの欄2つ・招待コードなど どれでも）にいる間は、高さを止める
+  document.addEventListener('focusin', (e) => {
+    if (!isField(e.target)) return;
+    clearTimeout(release); release = 0;
+    holdHeight = true;
+  });
+  document.addEventListener('focusout', (e) => {
+    if (!isField(e.target)) return;
+    clearTimeout(release);
+    // 閉じるアニメーションや、かな変換で一瞬だけフォーカスが外れる場合を待つ。その間に ほかの欄へ移っていたら、止めたまま
+    release = setTimeout(() => {
+      release = 0;
+      if (isField(document.activeElement)) return;
+      holdHeight = false; queue();
+    }, 500);
+  });
   // 列の幅は rem で（iPad は字といっしょに少し広く）
   document.documentElement.style.setProperty('--maxw', CONFIG.maxWidth ? `${CONFIG.maxWidth / 16}rem` : 'none');
   measure();

@@ -993,10 +993,14 @@ const { CONFIG } = __m["src/data/config.js"];
 const { safe } = __m["src/core/log.js"];
 const info = { w: 0, h: 0, portrait: true, phone: true, inApp: false };
 const fns = [];
-let queued = false, holdHeight = false;
+let queued = false, holdHeight = false, release = 0;
+const isField = (el) => !!el && (el.tagName === 'TEXTAREA' || el.isContentEditable
+  || (el.tagName === 'INPUT' && !/^(button|checkbox|radio|range|submit|reset|file|color|image|hidden)$/.test(el.type)));
+const touch = () => (navigator.maxTouchPoints || 0) > 0;
 function measure() {
   const w = innerWidth, h = innerHeight, root = document.documentElement;
-  Object.assign(info, { w, h, portrait: h >= w, phone: Math.min(w, h) < 600, inApp: window.APP_PLATFORM === 'ios' });
+  const portrait = h >= w || (w === info.w && info.portrait && touch());
+  Object.assign(info, { w, h, portrait, phone: Math.min(w, h) < 600, inApp: window.APP_PLATFORM === 'ios' });
   root.style.setProperty('--vh', `${h}px`);
   root.style.setProperty('--vw', `${w}px`);
   root.classList.toggle('is-portrait', info.portrait);
@@ -1015,23 +1019,28 @@ function queue() {
   queued = true;
   requestAnimationFrame(() => {
     queued = false;
+    if (holdHeight && !release && !isField(document.activeElement)) holdHeight = false;
     if (innerWidth === info.w && (innerHeight === info.h || holdHeight)) return;
     measure();
     for (const f of fns) safe(() => f(info), 'resize');
   });
 }
 function onResize(fn) { fns.push(fn); }
-function initScreen(overlayInput) {
-  if (overlayInput) {
-    let release;
-    overlayInput.addEventListener('focus', () => {
-      clearTimeout(release);
-      holdHeight = true;
-    });
-    overlayInput.addEventListener('blur', () => {
-      release = setTimeout(() => { holdHeight = false; queue(); }, 500);
-    });
-  }
+function initScreen() {
+  document.addEventListener('focusin', (e) => {
+    if (!isField(e.target)) return;
+    clearTimeout(release); release = 0;
+    holdHeight = true;
+  });
+  document.addEventListener('focusout', (e) => {
+    if (!isField(e.target)) return;
+    clearTimeout(release);
+    release = setTimeout(() => {
+      release = 0;
+      if (isField(document.activeElement)) return;
+      holdHeight = false; queue();
+    }, 500);
+  });
   document.documentElement.style.setProperty('--maxw', CONFIG.maxWidth ? `${CONFIG.maxWidth / 16}rem` : 'none');
   measure();
   addEventListener('resize', queue);
@@ -7789,7 +7798,7 @@ const q = new URLSearchParams(location.search);
 const fixed = q.get('scene') || '';
 if (fixed || q.has('seed')) setSeed(Number(q.get('seed')) || 7);
 load({ off: !!fixed });
-initScreen(document.querySelector('[data-ans]'));
+initScreen();
 initSound();
 setupGame();
 initApp();

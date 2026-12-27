@@ -26,7 +26,7 @@
 | src/core/save.js（114） | セーブ：load・markDirty・flush・saveNow・saveOpt・resetAll・snap・awayMs |
 | src/core/shape.js（38） | セーブの形の道具：int・num・bool・str・list・map・clean・fresh |
 | src/core/input.js（103） | 操作：bindInput（tap・stick・swipe）・classify・releaseAll |
-| src/core/screen.js（85） | 画面：initScreen（回答中は幅が同じなら高さを固定。確認は python3 tests/keyboard.py）・onResize・fitCanvas・reducedMotion・「縦にしてね」の札 |
+| src/core/screen.js（102） | 画面：initScreen（字を打つ欄〔どの欄でも〕にいる間は、幅が同じなら高さを固定＝document の focusin・focusout で見る。確認は python3 tests/keyboard.py）・onResize・fitCanvas・reducedMotion・「縦にしてね」の札。**キーボードで向きを変えない**（12/27 iPhone のブラウザ：キーボードでページの高さが幅より小さくなり、札が出て打てなかった）＝指でさわる端末は、高さだけが ちぢんでも縦のまま・回すと幅が変わるので そのときに決めなおす。確認は `python3 tests/muki.py`（CI には入っていない） |
 | src/core/sound.js（171） | 音：initSound・unlock・se・bgm・setMute・setVolume（もどったら鳴らしなおす） |
 | src/core/art.js（55） | 絵と音のファイル：img・mediaBuffer・hasMedia（使うときに1枚ずつ） |
 | src/core/app.js（64） | アプリのつなぎ：haptic・share・review・score・achieve・openRanking・notify・data-gc |
