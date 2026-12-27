@@ -7192,7 +7192,9 @@ const { fitText, fitPh } = __m["src/game/fit.js"];
 const { game, lockLeft, leadLeft, sendDraw, sendFinal, sendAnswer, sendReveal, leaveGame, reportPeer, demo, holdScene } = __m["src/game/flow.js"];
 const { lift, drop, calm } = __m["src/game/kb.js"];
 const ANS_SHOWN = 32;   // ほかの言語の答え：札に出す長さ（こえた分は「…」。送る字と確かめる字は、打った全部）
-const APPLE = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) || /[?&]apple=1/.test(location.search);
+const APPLE = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) || /[?&]apple=[12]/.test(location.search);
+const PHONE = /iP(hone|od)/.test(navigator.userAgent) || /[?&]apple=2/.test(location.search)
+  || (APPLE && !/[?&]apple=1/.test(location.search) && Math.min(screen.width, screen.height) < 600);
 const ANS_WAIT = 2600;   // 答えを送ったあと、返事（○✕）を待つ間。この間は次の答えを送らない（返事が来ればすぐ解ける・来なくても この長さで解ける＝FUDA.waitMs と同じ。そのあとに来た返事は judge が送った順にむすびつける）
 const ANS_RAW = 60;     // 打った字がこれより長ければ送らない。欄に maxlength はつけない（貼りつけた字の末尾をブラウザが切ると、ちがう答えが当たりになる）
 function playScene(el) {
@@ -7275,12 +7277,14 @@ function playScene(el) {
     ui.ans = next; s.composing = false;
   };
   const clearBox = () => {
+    s.clearedAt = performance.now();
     if (!s.composing) { ui.ans.value = ''; return; }
     if (!APPLE) { ui.ans.blur(); ui.ans.value = ''; ui.ans.focus(); return; }
+    if (PHONE) { ui.ans.blur(); ui.ans.value = ''; s.composing = false; return; }
     swapBox();
   };
   const submit = () => {
-    const v = game.view, raw = ui.ans.value;
+    const v = game.view, raw = ui.ans.value || (s.two ? s.twoRaw : '');   // 2段のとちゅうで、端末が字を入れなおす前に指がはなれたら、ふれたときの字で
     if (!v || v.phase !== 'play' || !raw.trim() || v.hit || leadLeft() > 0 || game.net !== 'ok') return;
     if (!v.available) { flash('stWait'); return; }
     if (lockLeft() > 0) return;   // 待ちの間：字は残しておく
@@ -7298,7 +7302,26 @@ function playScene(el) {
     sendAnswer(sent);
     holdScene(fuda.slam(shown));   // 札をたたきつける（○✕ は、返事が来てから judge で）
   };
-  ui.form.addEventListener('submit', (ev) => { ev.preventDefault(); submit(); });
+  ui.form.addEventListener('submit', (ev) => {
+    ev.preventDefault(); submit();
+    if (s.two) {
+      const now = performance.now();
+      s.two = false; clearTimeout(s.twoTimer); s.twoAt = now;
+      s.twoGuard = now - (s.clearedAt || 0) < 50 ? s.twoRaw : '';   // 送って欄を空にしたときだけ、下の「おくれて もどった字」を見はる
+      ui.ans.focus({ preventScroll: true });
+    }
+  });
+  if (PHONE) {
+    ui.send.addEventListener('touchstart', () => {
+      if (!s.composing || ui.send.disabled) return;
+      s.two = true; s.twoRaw = ui.ans.value; s.composing = false; ui.ans.blur();
+      clearTimeout(s.twoTimer); s.twoTimer = setTimeout(() => { s.two = false; }, 1500);
+    }, { passive: true });
+    for (const b of boxes) b.addEventListener('compositionend', () => {
+      if (b === ui.ans && s.twoGuard && b.value === s.twoGuard && performance.now() - s.twoAt < 400) b.value = '';
+      s.twoGuard = '';
+    });
+  }
   for (const ev of ['pointerdown', 'mousedown']) ui.send.addEventListener(ev, (e) => e.preventDefault());
   const miss = () => { se('ng'); flash('stLock'); ui.form.classList.remove('ng'); void ui.form.offsetWidth; ui.form.classList.add('ng'); };
   const judge = (v) => {

@@ -19,7 +19,10 @@ import { lift, drop, calm } from './kb.js';
 
 const ANS_SHOWN = 32;   // ほかの言語の答え：札に出す長さ（こえた分は「…」。送る字と確かめる字は、打った全部）
 // iPhone・iPad（iPad は Mac と名のることがある → 指でさわれる Mac も入れる）。?apple=1 は確かめ用
-const APPLE = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) || /[?&]apple=1/.test(location.search);
+const APPLE = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) || /[?&]apple=[12]/.test(location.search);
+// iPhone（画面の短い辺が 600 より小さい Apple の端末＝パソコン用の表示にした iPhone も入る）。?apple=2 は確かめ用
+const PHONE = /iP(hone|od)/.test(navigator.userAgent) || /[?&]apple=2/.test(location.search)
+  || (APPLE && !/[?&]apple=1/.test(location.search) && Math.min(screen.width, screen.height) < 600);
 const ANS_WAIT = 2600;   // 答えを送ったあと、返事（○✕）を待つ間。この間は次の答えを送らない（返事が来ればすぐ解ける・来なくても この長さで解ける＝FUDA.waitMs と同じ。そのあとに来た返事は judge が送った順にむすびつける）
 const ANS_RAW = 60;     // 打った字がこれより長ければ送らない。欄に maxlength はつけない（貼りつけた字の末尾をブラウザが切ると、ちがう答えが当たりになる）
 
@@ -114,6 +117,10 @@ export function playScene(el) {
   // - 同じ欄から出てすぐ入りなおす／見えない欄へ移ってすぐ もどる → キーボードは出たままなのに、打った字がどこにも入らない
   // - 欄を空にするだけ → キーボードの中に変換のとちゅうの字（候補の行）が残り、次に打った字が欄に出ない
   // → もどらない：もう1つの答えの欄へ移って、そちらを使いつづける（入力欄から次の入力欄へ進むのと同じ動き＝キーボードは出たまま・変換は端末が終わらせる）
+  // iPhone（12/27 しょーくんの iPhone・iOS 18.7 の Safari・かなのフリックで、やり方を8つ ためした）：
+  // - 変換のとちゅうに ほかの欄へ移る（上の入れかえ・毎回あたらしい欄・古い欄を消さない・種類を変える）→ キーボードは出たままなのに、キーを押しても何も届かない
+  // - 欄を空にするだけ → 候補の行に前の字が残り、打てない
+  // → 2段：「答える」に指がふれたとき（touchstart）に欄から出る＝端末が変換を終わらせる → 指をはなしたとき（click・人の操作の中）に同じ欄へ入りなおす（下の twoStep）
   const swapBox = () => {
     const old = ui.ans, next = old === boxes[0] ? boxes[1] : boxes[0];
     next.value = ''; next.disabled = false; next.style.cssText = old.style.cssText;   // 入力例の字の大きさ（--ph）も写す
@@ -125,12 +132,15 @@ export function playScene(el) {
     ui.ans = next; s.composing = false;
   };
   const clearBox = () => {
+    s.clearedAt = performance.now();
     if (!s.composing) { ui.ans.value = ''; return; }
     if (!APPLE) { ui.ans.blur(); ui.ans.value = ''; ui.ans.focus(); return; }
+    // iPhone で 2段の前半が来なかった（指でない押し方 など）：欄から出て終わらせる（キーボードは閉じる → 欄をタップして続き）
+    if (PHONE) { ui.ans.blur(); ui.ans.value = ''; s.composing = false; return; }
     swapBox();
   };
   const submit = () => {
-    const v = game.view, raw = ui.ans.value;
+    const v = game.view, raw = ui.ans.value || (s.two ? s.twoRaw : '');   // 2段のとちゅうで、端末が字を入れなおす前に指がはなれたら、ふれたときの字で
     if (!v || v.phase !== 'play' || !raw.trim() || v.hit || leadLeft() > 0 || game.net !== 'ok') return;
     if (!v.available) { flash('stWait'); return; }
     if (lockLeft() > 0) return;   // 待ちの間：字は残しておく
@@ -150,7 +160,29 @@ export function playScene(el) {
     holdScene(fuda.slam(shown));   // 札をたたきつける（○✕ は、返事が来てから judge で）
   };
   // ここだけ act を使わない（Enter でも送るので form の submit で受ける）。連打は、欄が空になることとサーバーの待ちで止まる
-  ui.form.addEventListener('submit', (ev) => { ev.preventDefault(); submit(); });
+  ui.form.addEventListener('submit', (ev) => {
+    ev.preventDefault(); submit();
+    // 2段のあと半分：同じ欄へ入りなおす（送らなかったとき＝待ちの間 なども。字は残っている）
+    if (s.two) {
+      const now = performance.now();
+      s.two = false; clearTimeout(s.twoTimer); s.twoAt = now;
+      s.twoGuard = now - (s.clearedAt || 0) < 50 ? s.twoRaw : '';   // 送って欄を空にしたときだけ、下の「おくれて もどった字」を見はる
+      ui.ans.focus({ preventScroll: true });
+    }
+  });
+  // 2段のまえ半分（iPhone だけ）：変換のとちゅうで「答える」に指がふれたら、欄から出る（端末が変換を終わらせる）。指がそれて click が来なければ、何もしない
+  if (PHONE) {
+    ui.send.addEventListener('touchstart', () => {
+      if (!s.composing || ui.send.disabled) return;
+      s.two = true; s.twoRaw = ui.ans.value; s.composing = false; ui.ans.blur();
+      clearTimeout(s.twoTimer); s.twoTimer = setTimeout(() => { s.two = false; }, 1500);
+    }, { passive: true });
+    // 送って欄を空にしたあとに、端末が おくれて前の字を入れなおしたら 消す（送った字と同じ字が 0.4秒より前に もどってきたときだけ）
+    for (const b of boxes) b.addEventListener('compositionend', () => {
+      if (b === ui.ans && s.twoGuard && b.value === s.twoGuard && performance.now() - s.twoAt < 400) b.value = '';
+      s.twoGuard = '';
+    });
+  }
   // 「答える」を押しても、欄から出ない（キーボードを閉じない）
   for (const ev of ['pointerdown', 'mousedown']) ui.send.addEventListener(ev, (e) => e.preventDefault());
 
