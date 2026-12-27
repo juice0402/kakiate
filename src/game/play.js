@@ -77,13 +77,14 @@ export function playScene(el) {
   if (vv) { vv.addEventListener('resize', fitKb); vv.addEventListener('scroll', fitKb); }
   // 答えの欄は2つある（見えているのは1つ＝ui.ans・data-ans がついているほう）。もう1つ（data-ans-twin）は、iPhone・iPad の入れかえ用（下の swapBox）
   const boxes = [ui.ans, el.querySelector('[data-ans-twin]')];
-  for (const b of boxes) {
+  const wire = (b) => {
     b.addEventListener('focus', () => { clearTimeout(s.blurTimer); s.focus = true; fitKb(); });
     b.addEventListener('blur', () => { s.blurTimer = setTimeout(() => { s.focus = false; fitKb(); }, 200); });
     b.lang = lang(); b.removeAttribute('maxlength');   // 答えの欄：キーボードの言語の手がかり。長さは submit で見る（ANS_RAW）
     b.addEventListener('compositionstart', () => { if (b === ui.ans) s.composing = true; });
     b.addEventListener('compositionend', () => { if (b === ui.ans) s.composing = false; });
-  }
+  };
+  boxes.forEach(wire);
 
   // 札：打った答えを相手の絵にたたきつけ、返事が来たら ○ か ✕ をかぶせる。音とひとこと（miss）は、印がのった瞬間に
   calm(ui.boxMine); calm(ui.boxOther);   // 紙の上では iOS のルーペを出さない
@@ -127,6 +128,28 @@ export function playScene(el) {
   const clearBox = () => {
     if (!s.composing) { ui.ans.value = ''; return; }
     if (!APPLE) { ui.ans.blur(); ui.ans.value = ''; ui.ans.focus(); return; }
+    // ―― ためし用（調べるページだけ・main には入れない）：window.__mode で やり方を切りかえる ――
+    const m = window.__mode || 'A';
+    if (m === 'B') {   // 毎回 あたらしい欄を作って移る（古い欄は消す）
+      const old = ui.ans, next = old.cloneNode(false);
+      next.value = ''; next.disabled = false; next.hidden = false; wire(next);
+      old.parentNode.insertBefore(next, old);
+      next.focus({ preventScroll: true });
+      old.remove(); ui.ans = next; s.composing = false;
+      return;
+    }
+    if (m === 'C') {   // 入れかえるが、古い欄を display:none にしない（見えない形で のこす）
+      const old = ui.ans, next = old === boxes[0] ? boxes[1] : boxes[0];
+      old.style.removeProperty('position'); old.style.removeProperty('opacity'); old.style.removeProperty('pointer-events'); old.style.removeProperty('width'); old.style.removeProperty('flex');
+      next.value = ''; next.disabled = false; next.style.cssText = old.style.cssText; next.hidden = false;
+      next.focus({ preventScroll: true });
+      old.value = ''; old.style.position = 'absolute'; old.style.opacity = '0'; old.style.pointerEvents = 'none'; old.style.width = '1px'; old.style.flex = 'none';
+      old.removeAttribute('data-ans'); old.setAttribute('data-ans-twin', '');
+      next.removeAttribute('data-ans-twin'); next.setAttribute('data-ans', '');
+      ui.ans = next; s.composing = false;
+      return;
+    }
+    if (m === 'D') { ui.ans.blur(); ui.ans.value = ''; s.composing = false; return; }   // 欄から出て確定（キーボードは閉じる）→ もう一度 欄をタップ
     swapBox();
   };
   const submit = () => {
