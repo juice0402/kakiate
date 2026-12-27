@@ -144,7 +144,10 @@ html[lang=ko] .logo-text, html[lang^=zh] .logo-text { font-size: clamp(2.2rem, 1
 .curtain i { position: absolute; top: 0; bottom: 0; width: 50.5%; background: repeating-linear-gradient(90deg, #8a1020 0, #d42a3a 10px, #f0495a 16px, #c21f31 23px, #8a1020 32px); box-shadow: inset 0 -9px 0 #f6c445, inset 0 -12px 0 #9a6c12; }
 .curtain i:first-of-type { left: 0; }
 .curtain i:last-of-type { right: 0; }
-.curtain::before { content: ''; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: 1.75rem; background: radial-gradient(ellipse at 50% 0, #a3152a 0 68%, #f6c445 69% 77%, transparent 78%) 50% 0 / 2.75rem 100% repeat-x; }
+/* 上から垂れている幕（ひだ）：上は1枚の帯・下のふちだけ半円のひだ（金のふちどりは ひだの下だけ）。横に開く幕より手前＝すきまから うしろの幕が見えない・下に影 */
+.curtain::before { content: ''; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: 2rem; filter: drop-shadow(0 3px 0 #5c091466);
+  background: linear-gradient(#a3152a, #a3152a) 0 0 / 100% 46% no-repeat,
+    radial-gradient(ellipse 50% 100% at 50% 0, #a3152a 0 84%, #f6c445 85% 97%, transparent 98%) 50% 0 / 2.75rem 100% repeat-x; }
 .curtain p { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 0.375rem; padding: 0 0.75rem; text-align: center; color: #fff; }
 .curtain b { font-size: 1.375rem; line-height: 1.3; font-weight: 900; text-shadow: 0 2px 0 #5c0914, 0 0 6px #5c0914; }
 .curtain span { min-width: 2.5em; font-size: 3rem; line-height: 1.1; font-weight: 900; font-variant-numeric: tabular-nums; color: #ffe07a; text-shadow: 0 3px 0 #5c0914, 0 0 8px #5c0914; }

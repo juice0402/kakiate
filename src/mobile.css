@@ -71,7 +71,7 @@ button:focus-visible,input:focus {outline:3px solid #006a84;outline-offset:2px;}
 }
 #sc-play {gap:.5rem;}
 .bar {padding:0 .125rem;gap:.375rem;}
-.setno {white-space:nowrap;font-size:.94rem;}
+.setno {white-space:nowrap;font-size:.94rem;margin-left:.625rem;}   /* 「ホーム」とくっつかないように（12/27 しょーくん） */
 .sheet {padding:.4rem;box-shadow:0 2px var(--line);}
 .sheet.other {background:#c6f4e9;flex:1 1 0;}
 .sheet.mine {background:#ffe3b3;flex:1.08 1 0;}
