@@ -102,6 +102,28 @@ async def run(p):
     await card(pg, 'パソコンの窓を低くした', True)
     await cx.close()
 
+    # 7) 幅まで変わる端末（欄に入るとページが拡大される など）：スマホそのものが縦なら、ページが横長に見えても札を出さない
+    #    端末の向き（screen.orientation）は、ここでは にせ物を入れる（window.__so）。横に持ちかえたら札が出る
+    cx = await b.new_context(locale='ja-JP', viewport={'width': 390, 'height': 664}, screen={'width': 390, 'height': 844}, has_touch=True)
+    await cx.add_init_script("window.__so = 'portrait-primary'; Object.defineProperty(screen, 'orientation', { get: () => ({ type: window.__so }), configurable: true });")
+    pg = await cx.new_page()
+    await pg.goto(base); await pg.wait_for_function('() => window.__hina && __hina.ready'); await pg.wait_for_timeout(350)
+    for field in [True, False]:
+        t = '幅も変わる（欄に入っている）' if field else '幅も変わる（欄の外）'
+        if field: await pg.focus('#in-code')
+        else: await pg.evaluate("document.activeElement.blur()")
+        await pg.set_viewport_size({'width': 354, 'height': 300}); await pg.wait_for_timeout(700)
+        await card(pg, t)
+        await pg.set_viewport_size({'width': 390, 'height': 664}); await pg.wait_for_timeout(300)
+        await card(pg, f'{t}：もどした')
+    await pg.evaluate("window.__so = 'landscape-primary'")
+    await pg.set_viewport_size({'width': 844, 'height': 390}); await pg.wait_for_timeout(300)
+    await card(pg, '端末を横に持ちかえた', True)
+    await pg.evaluate("window.__so = 'portrait-primary'")
+    await pg.set_viewport_size({'width': 390, 'height': 664}); await pg.wait_for_timeout(300)
+    await card(pg, '端末を縦にもどした')
+    await cx.close()
+
     await b.close(); srv.shutdown()
     return bad
 

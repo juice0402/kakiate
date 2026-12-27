@@ -19,13 +19,16 @@ import { lift, drop, calm } from './kb.js';
 
 const ANS_SHOWN = 32;   // ほかの言語の答え：札に出す長さ（こえた分は「…」。送る字と確かめる字は、打った全部）
 // iPhone・iPad（iPad は Mac と名のることがある → 指でさわれる Mac も入れる）。?apple=1 は確かめ用
-const APPLE = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) || /[?&]apple=1/.test(location.search);
+const APPLE = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) || /[?&]apple=[12]/.test(location.search);
+// 2段を使う端末：iPhone・iPad の「ブラウザ」（Safari など）。App Store のアプリの中（APP_PLATFORM）は 欄の入れかえで動くので、そのまま
+// ?apple=1＝アプリの中のふり（入れかえ）・?apple=2＝ブラウザのふり（2段）。どちらも確かめ用
+const two = () => /[?&]apple=2/.test(location.search) || (APPLE && !/[?&]apple=1/.test(location.search) && window.APP_PLATFORM !== 'ios');
 const ANS_WAIT = 2600;   // 答えを送ったあと、返事（○✕）を待つ間。この間は次の答えを送らない（返事が来ればすぐ解ける・来なくても この長さで解ける＝FUDA.waitMs と同じ。そのあとに来た返事は judge が送った順にむすびつける）
 const ANS_RAW = 60;     // 打った字がこれより長ければ送らない。欄に maxlength はつけない（貼りつけた字の末尾をブラウザが切ると、ちがう答えが当たりになる）
 
 export function playScene(el) {
   const q = (k) => el.querySelector(`[data-${k}]`);
-  const ui = { set: q('set'), reveal: q('reveal'), topic: q('topic'), status: q('status'), hint: q('hint'),
+  const ui = { set: q('set'), reveal: q('reveal'), topic: q('topic'), status: q('status'),
     ready: q('ready'), report: q('report'), tools: q('tools'), form: q('answer'), ans: q('ans'), send: q('send'), curtain: q('curtain'), count: q('count'), other: q('other'), boxMine: el.querySelector('[data-box="mine"]'), boxOther: el.querySelector('[data-box="other"]') };
   const s = { q: [], rev: -1, peerRev: -1, mineRev: -1, round: 0, dirty: false, sentAt: -1e9, sentOnce: false, ow: 80, oh: 50, txt: {}, full: false, asking: 0, began: 0, net: 'ok',
     hit: false, miss: 0, veilEnd: 0, veil: null, flash: '', flashEnd: 0, focus: false, composing: false, baseH: 0, kbTimer: 0, blurTimer: 0 };
@@ -101,7 +104,7 @@ export function playScene(el) {
     showArt(ui.other, game.peer, s.ow, s.oh);
     fuda.place(); fudaMine.place();
     // 幅が変わったら、字の合わせなおし（お題・ヒントの行・相手の答えの行・入力例）
-    if (ui.topic.parentElement.clientWidth !== s.topicW) { fitTopic(); s.txt.status = s.txt.hint = undefined; fitPh(ui.ans, 1.0625, 700); }
+    if (ui.topic.parentElement.clientWidth !== s.topicW) { fitTopic(); s.txt.status = undefined; fitPh(ui.ans, 1.0625, 700); }
   };
   onResize(size);
   // 択やひとことの行数で箱の高さが変わったら、絵の大きさを合わせなおす
@@ -114,6 +117,12 @@ export function playScene(el) {
   // - 同じ欄から出てすぐ入りなおす／見えない欄へ移ってすぐ もどる → キーボードは出たままなのに、打った字がどこにも入らない
   // - 欄を空にするだけ → キーボードの中に変換のとちゅうの字（候補の行）が残り、次に打った字が欄に出ない
   // → もどらない：もう1つの答えの欄へ移って、そちらを使いつづける（入力欄から次の入力欄へ進むのと同じ動き＝キーボードは出たまま・変換は端末が終わらせる）
+  //   ＝この入れかえが効くのは App Store のアプリの中だけ（12/26 TestFlight の iPad）。Safari では iPhone でも iPad でも効かない（12/27）
+  // Safari（12/27 しょーくんの iPhone と iPad mini・iOS 18.7・ためし用のページで やり方を8つ ためした）：
+  // - 変換のとちゅうに ほかの欄へ移る（上の入れかえ・毎回あたらしい欄・古い欄を消さない・種類を変える）→ キーボードは出たままなのに、キーを押しても何も届かない
+  // - 欄を空にするだけ → 候補の行に前の字が残り、打てない
+  // → 2段：「答える」に指がふれたとき（touchstart）に欄から出る＝端末が変換を終わらせる → 指をはなしたとき（click・人の操作の中）に同じ欄へ入りなおす
+  //   （iPad ではキーボードが一瞬ちらつく。iPhone と iPad の Safari で 3回続けて打てた）
   const swapBox = () => {
     const old = ui.ans, next = old === boxes[0] ? boxes[1] : boxes[0];
     next.value = ''; next.disabled = false; next.style.cssText = old.style.cssText;   // 入力例の字の大きさ（--ph）も写す
@@ -125,12 +134,15 @@ export function playScene(el) {
     ui.ans = next; s.composing = false;
   };
   const clearBox = () => {
+    s.clearedAt = performance.now();
     if (!s.composing) { ui.ans.value = ''; return; }
     if (!APPLE) { ui.ans.blur(); ui.ans.value = ''; ui.ans.focus(); return; }
+    // 2段の端末で 前半が来なかった（指でない押し方 など）：欄から出て終わらせる（キーボードは閉じる → 欄をタップして続き）
+    if (two()) { ui.ans.blur(); ui.ans.value = ''; s.composing = false; return; }
     swapBox();
   };
   const submit = () => {
-    const v = game.view, raw = ui.ans.value;
+    const v = game.view, raw = ui.ans.value || (s.two ? s.twoRaw : '');   // 2段のとちゅうで、端末が字を入れなおす前に指がはなれたら、ふれたときの字で
     if (!v || v.phase !== 'play' || !raw.trim() || v.hit || leadLeft() > 0 || game.net !== 'ok') return;
     if (!v.available) { flash('stWait'); return; }
     if (lockLeft() > 0) return;   // 待ちの間：字は残しておく
@@ -150,7 +162,29 @@ export function playScene(el) {
     holdScene(fuda.slam(shown));   // 札をたたきつける（○✕ は、返事が来てから judge で）
   };
   // ここだけ act を使わない（Enter でも送るので form の submit で受ける）。連打は、欄が空になることとサーバーの待ちで止まる
-  ui.form.addEventListener('submit', (ev) => { ev.preventDefault(); submit(); });
+  ui.form.addEventListener('submit', (ev) => {
+    ev.preventDefault(); submit();
+    // 2段のあと半分：同じ欄へ入りなおす（送らなかったとき＝待ちの間 なども。字は残っている）
+    if (s.two) {
+      const now = performance.now();
+      s.two = false; clearTimeout(s.twoTimer); s.twoAt = now;
+      s.twoGuard = now - (s.clearedAt || 0) < 50 ? s.twoRaw : '';   // 送って欄を空にしたときだけ、下の「おくれて もどった字」を見はる
+      ui.ans.focus({ preventScroll: true });
+    }
+  });
+  // 2段のまえ半分（iPhone・iPad のブラウザだけ）：変換のとちゅうで「答える」に指がふれたら、欄から出る（端末が変換を終わらせる）。指がそれて click が来なければ、何もしない
+  if (APPLE) {
+    ui.send.addEventListener('touchstart', () => {
+      if (!two() || !s.composing || ui.send.disabled) return;
+      s.two = true; s.twoRaw = ui.ans.value; s.composing = false; ui.ans.blur();
+      clearTimeout(s.twoTimer); s.twoTimer = setTimeout(() => { s.two = false; }, 1500);
+    }, { passive: true });
+    // 送って欄を空にしたあとに、端末が おくれて前の字を入れなおしたら 消す（送った字と同じ字が 0.4秒より前に もどってきたときだけ）
+    for (const b of boxes) b.addEventListener('compositionend', () => {
+      if (b === ui.ans && s.twoGuard && b.value === s.twoGuard && performance.now() - s.twoAt < 400) b.value = '';
+      s.twoGuard = '';
+    });
+  }
   // 「答える」を押しても、欄から出ない（キーボードを閉じない）
   for (const ev of ['pointerdown', 'mousedown']) ui.send.addEventListener(ev, (e) => e.preventDefault());
 
@@ -189,6 +223,7 @@ export function playScene(el) {
     s.retryRev = game.retryRev; s.round = v.round; s.dirty = false; s.sentAt = -1e9; s.sentOnce = false; s.full = false; s.began = 0;
     s.hit = v.hit; s.miss = v.miss; s.q = []; s.flashEnd = 0; ui.ans.value = ''; s.ended = false; fuda.clear(); fudaMine.clear();
     s.solved = v.solved; s.peerMiss = v.peerMiss || 0;
+    pad.setColor(0); pens();   // 次のお題は、いつも黒のペンから（12/27 しょーくん）
     // 幕：セットのはじめだけ（入り直しで、もう絵が届いている・答えたあとなら出さない）
     s.veilEnd = v.available || v.hit || v.miss ? 0 : performance.now() + leadLeft() + STAGE.curtainMs;
     pad.set([]);
@@ -291,19 +326,14 @@ export function playScene(el) {
       // ヒントの行は いつも1行（長いヒントは字を小さく＝紙の大きさを変えない）
       // 待ちの間は「あと○秒」（待てばよいと分かるように）。ひとり練習で当てたあと、自分の絵がまだなら「下の紙にも描いてね」（描くと次へ進む）
       const hitKey = !v.solo ? (v.solved ? 'stHitBoth' : 'stHit') : v.sent || pad.ink() >= RULE.firstInk ? 'stHitBoth' : 'stHitDraw';
-      if (put('status', ui.status, lock > 0 && !v.hit ? t('stLockSec', Math.ceil(lock / 1000)) : performance.now() < s.flashEnd ? s.flash : v.hit ? t(hitKey) : !v.available ? t('stWait') : hint || (v.solved ? t('stSolved') : t('stGuess')))) fitText(ui.status, 0.56);
       const peerOff = game.kind === 'net' && game.room && game.room.on && game.room.on[1 - v.i] === false;
       const blocked = lead > 0 || game.net !== 'ok' || !!peerOff;
       if (ui.reveal.disabled !== blocked) ui.reveal.disabled = blocked;
-      // 相手のまちがい（お題の表にある言葉だけ・ほかは「？？？」）：描いている人が見て、絵を足せる
-      // この行も いつも1行：相手の答えは、新しいほうから入る数だけ出す。それでも長ければ字を小さく
-      const tries = v.solved ? [] : v.peerTries.slice(-3).map((w) => (w < 0 ? t('peerSaidOther') : t('peerSaidWord', wordName(w))));
-      const other = game.net === 'retry' ? t('netRetry') : peerOff ? t('peerOff') : v.reveal ? t('revealWait') : v.peerReveal ? t('revealPeer') : s.full ? t('hintFull') : '';
-      if (put('hint', ui.hint, other || (tries.length ? t('peerSaid', tries.join(' ')) : ''))) {
-        ui.hint.style.fontSize = '';
-        if (!other) for (let n = tries.length - 1; n >= 1 && ui.hint.scrollWidth > ui.hint.clientWidth + 1; n--) ui.hint.textContent = t('peerSaid', tries.slice(-n).join(' '));
-        fitText(ui.hint, 0.76);
-      }
+      // 知らせも この行に出す（12/27 自分の紙の下の行をなくした＝相手のまちがいは、自分の紙の札で分かる）
+      // つながりの知らせが いちばん先・答え合わせの待ちと 絵の上限は、ふだんのひとこと（ヒント・「何を描いているかな？」）のかわりに
+      const netNote = game.net === 'retry' ? t('netRetry') : peerOff ? t('peerOff') : '';
+      const note = v.reveal ? t('revealWait') : v.peerReveal ? t('revealPeer') : s.full ? t('hintFull') : '';
+      if (put('status', ui.status, netNote || (lock > 0 && !v.hit ? t('stLockSec', Math.ceil(lock / 1000)) : performance.now() < s.flashEnd ? s.flash : v.hit ? t(hitKey) : !v.available ? t('stWait') : note || hint || (v.solved ? t('stSolved') : t('stGuess'))))) fitText(ui.status, 0.56);
       send();
     },
   };

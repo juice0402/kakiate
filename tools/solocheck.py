@@ -44,6 +44,11 @@ async def main(webkit, out):
             await wait_for(pg, '() => __hina.kaki().view.sent', 3000)   # はじめの絵は すぐ送る
             k = await pg.evaluate(K)
             if not (k['view']['available'] and k['peer'] > 0): bad.append(f'セット{n}：見本の絵が出ていない')
+            # ペン：セットのはじめは いつも黒。赤にしておいて、次のセットで黒にもどるのを見る
+            pen = await pg.evaluate("[...document.querySelectorAll('[data-tools] .pen')].findIndex((b) => b.getAttribute('aria-pressed') === 'true')")
+            if pen != 0: bad.append(f'セット{n}：はじめのペンが黒でない（{pen}番）')
+            await pg.click('[data-tools] .pen:nth-child(2)')
+            if await pg.evaluate("document.querySelector('[data-tools] .pen:nth-child(2)').getAttribute('aria-pressed')") != 'true': bad.append(f'セット{n}：赤のペンがえらべない')
             if n == 1:
                 await pg.screenshot(path=str(out / 'solo-play.png'))
                 # かなでない字は送らない（まちがいに数えない）・カタカナはひらがなにそろえて数える

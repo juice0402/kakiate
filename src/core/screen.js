@@ -5,6 +5,7 @@
 // - キーボードで向きを変えない（12/27 iPhone のブラウザ：キーボードでページの高さが幅より小さくなり、「縦にしてね」の札が出て打てなかった）：
 //   ① 字を打つ欄（どの欄でも）にいる間は高さを止める。欄から欄へ移っただけなら止めたまま
 //   ② 指でさわる端末は、高さだけが ちぢんでも縦のまま（回すと幅が変わるので、そのときに決めなおす）。確かめは python3 tests/muki.py
+//   ③ スマホは、端末そのものの向き（screen.orientation・window.orientation）が縦なら、ページが横長に見えても縦（幅まで変わる端末でも札を出さない）
 import { CONFIG } from '../data/config.js';
 import { safe } from './log.js';
 
@@ -16,11 +17,21 @@ let queued = false, holdHeight = false, release = 0;
 const isField = (el) => !!el && (el.tagName === 'TEXTAREA' || el.isContentEditable
   || (el.tagName === 'INPUT' && !/^(button|checkbox|radio|range|submit|reset|file|color|image|hidden)$/.test(el.type)));
 const touch = () => (navigator.maxTouchPoints || 0) > 0;
+// スマホ（画面そのものの短い辺が 600 より小さい・指でさわる）が、いま縦に持たれているか。分からない端末は false（ページの形で決める）
+function heldTall() {
+  try {
+    if (!touch() || Math.min(screen.width, screen.height) >= 600) return false;
+    const so = screen.orientation && screen.orientation.type;
+    if (typeof so === 'string') return so.indexOf('portrait') === 0;
+    if (typeof window.orientation === 'number') return window.orientation % 180 === 0;
+  } catch (e) { /* 聞けない端末 */ }
+  return false;
+}
 
 function measure() {
   const w = innerWidth, h = innerHeight, root = document.documentElement;
   // 縦か横か：幅が同じまま 高さだけが ちぢんだ（キーボード・ツールバー）なら、縦のまま。高さが幅より大きければ いつでも縦
-  const portrait = h >= w || (w === info.w && info.portrait && touch());
+  const portrait = h >= w || (w === info.w && info.portrait && touch()) || heldTall();
   Object.assign(info, { w, h, portrait, phone: Math.min(w, h) < 600, inApp: window.APP_PLATFORM === 'ios' });
   root.style.setProperty('--vh', `${h}px`);
   root.style.setProperty('--vw', `${w}px`);

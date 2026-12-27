@@ -67,7 +67,7 @@ async def main(webkit, out, base):
         if await B.locator('#b-resume').is_hidden(): bad.append('リロードのあと「対戦にもどる」が出ない')
         await wait_for(A, '() => __hina.kaki().room.on[1] === false', 4000)
         await A.wait_for_timeout(150)
-        if '相手' not in await A.locator('[data-hint]').inner_text(): bad.append('相手が切れた知らせが出ない')
+        if '相手' not in await A.locator('[data-status]').inner_text(): bad.append('相手が切れた知らせが出ない')
         await B.click('#b-resume')
         await wait_for(B, "() => { const k = __hina.kaki(); return k.phase === 'play' && k.peer > 0; }", 6000)
         await B.wait_for_timeout(300)
@@ -82,8 +82,7 @@ async def main(webkit, out, base):
         await wait_for(A, '() => __hina.kaki().view.miss === 1', 3000)
         await wait_for(B, '() => __hina.kaki().view.peerTries.length === 1', 3000)
         await B.wait_for_timeout(150)
-        seen = await B.locator('[data-hint]').inner_text()
-        if '？？？' not in seen or 'ばいおりん' in seen: bad.append(f'相手のまちがいの出し方がちがう（{seen}）')
+        if 'ばいおりん' in await B.inner_text('#sc-play'): bad.append('相手の打った字が、描いた人の画面に出ている')
         # 札：答えた人（A）は相手の絵の上・描いた人（B）は自分の紙の上（打った字そのものは届かない＝「？？？」）
         FU = "(k) => { const f = document.querySelector(k); return [f.hidden, f.textContent.trim(), f.classList.contains('ng'), f.classList.contains('ok')]; }"
         try: await wait_for(B, "() => document.querySelector('[data-fuda-mine]').classList.contains('ng')", 2000)
