@@ -1,6 +1,7 @@
 // 自動で作るファイル・手で直さない（元は i18n/fr.json・node tools/lang.mjs）
-import { FR_WORDS, FR_ALT } from './fr-words.js';
-export const FR = {
+import { FR_RAW } from './fr-words.js';
+import { withWords } from './pack.js';
+export const FR = withWords({
   name: "Français",
   title: "Duel de gribouillis",
   sub: "On reste copains, hein !",
@@ -177,6 +178,4 @@ export const FR = {
   lang: "Langue",
   langAuto: "Auto",
   rotate: "Écran à la verticale, s’il te plaît !",
-  words: FR_WORDS,
-  alt: FR_ALT,
-};
+}, FR_RAW);

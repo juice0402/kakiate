@@ -1,6 +1,7 @@
 // 自動で作るファイル・手で直さない（元は i18n/zh-Hans.json・node tools/lang.mjs）
-import { ZH_HANS_WORDS, ZH_HANS_ALT } from './zh-Hans-words.js';
-export const ZH_HANS = {
+import { ZH_HANS_RAW } from './zh-Hans-words.js';
+import { withWords } from './pack.js';
+export const ZH_HANS = withWords({
   name: "简体中文",
   title: "画画别急眼",
   sub: "说好一起开心玩哦！",
@@ -177,6 +178,4 @@ export const ZH_HANS = {
   lang: "语言",
   langAuto: "跟随系统",
   rotate: "请竖屏玩哦",
-  words: ZH_HANS_WORDS,
-  alt: ZH_HANS_ALT,
-};
+}, ZH_HANS_RAW);

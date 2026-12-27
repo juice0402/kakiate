@@ -1,6 +1,7 @@
 // 自動で作るファイル・手で直さない（元は i18n/de.json・node tools/lang.mjs）
-import { DE_WORDS, DE_ALT } from './de-words.js';
-export const DE = {
+import { DE_RAW } from './de-words.js';
+import { withWords } from './pack.js';
+export const DE = withWords({
   name: "Deutsch",
   title: "Kritzel Duell",
   sub: "Schön lieb bleiben!",
@@ -177,6 +178,4 @@ export const DE = {
   lang: "Sprache",
   langAuto: "Automatisch",
   rotate: "Bitte hochkant halten!",
-  words: DE_WORDS,
-  alt: DE_ALT,
-};
+}, DE_RAW);

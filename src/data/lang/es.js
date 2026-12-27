@@ -1,6 +1,7 @@
 // 自動で作るファイル・手で直さない（元は i18n/es.json・node tools/lang.mjs）
-import { ES_WORDS, ES_ALT } from './es-words.js';
-export const ES = {
+import { ES_RAW } from './es-words.js';
+import { withWords } from './pack.js';
+export const ES = withWords({
   name: "Español",
   title: "Duelo de garabatos",
   sub: "¡A jugar sin enojarse!",
@@ -177,6 +178,4 @@ export const ES = {
   lang: "Idioma",
   langAuto: "Automático",
   rotate: "Pon la pantalla en vertical",
-  words: ES_WORDS,
-  alt: ES_ALT,
-};
+}, ES_RAW);
